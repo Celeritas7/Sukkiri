@@ -74,3 +74,104 @@ await output('component.js',shim+source+'\nwindow.SkN5CComponent=Component;\n');
 for(const [from,to] of [['sukkiri-writer.js','sukkiri-writer.js'],['calendar-collection-cache.js','calendar-collection-cache.js'],['synthetic-sdk.js','synthetic-sdk.js'],['sukkiri-adapter.js','sukkiri-adapter.js'],['preview.js','preview.js'],['preview.html','index.html'],['preview.css','preview.css']])
  await output(to,await readFile(new URL('./staging/'+from,import.meta.url)));
 console.log('Prepared pinned Sukkiri caller preview at access/.n5c-stage (loopback synthetic only).');
+
+if(process.argv.includes('--runtime')){
+ // Use the exact original runtime, with its own pinned React UMD pair.
+ // No generated runtime edits or replacement DCLogic implementation.
+ const runtime=sources['support.js'];
+ for(const [pkg,filename,pin] of [
+  ['react','react.production.min.js','REACT_SRI'],
+  ['react-dom','react-dom.production.min.js','REACT_DOM_SRI']
+ ]){
+  const bytes=await readFile(path.join(root,'node_modules',pkg,'umd',filename));
+  const expected=runtime.match(new RegExp('var '+pin+' = "sha384-([^"]+)"'))?.[1];
+  if(!expected||createHash('sha384').update(bytes).digest('base64')!==expected)
+   throw Error('Pinned runtime dependency integrity mismatch: '+pkg);
+  await output(filename,bytes);
+ }
+ await output('support.js',runtime);
+ const a=html.indexOf('<x-dc>'),b=html.lastIndexOf('</x-dc>');
+ if(a<0||b<=a)throw Error('Full Sukkiri template missing');
+ let template=html.slice(a+6,b);
+ const helmet=template.match(/<helmet>[\s\S]*?<\/helmet>/g);
+ if(helmet?.length!==1)throw Error('Sukkiri helmet drift');
+ // Isolate external integrations; keep original template and styles.
+ template=template.replace(helmet[0],helmet[0].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,''));
+ const actions=['goNav','markDone','toggleWk','deleteCycle','addCycle','toggleGDay','toggleGWeek','deleteGCat','addGCat','pushNow','pushNowLocal','pickPhoto','goCheckin'];
+ for(const action of actions){
+  const literal='onClick="{{ '+action+' }}"';
+  if(!template.includes(literal))throw Error('Original runtime action missing: '+action);
+  template=template.replaceAll(literal,literal+' data-g2-action="'+action+'"');
+ }
+ // The same reviewed G1 storage/transport boundary used by the earlier
+ // harness, but now loaded by support.js as a real design component.
+ once('load() { return window.SkN5CPreview.load(this.seed()); }',
+      'load() { return window.SkN5CPreview.load(this.seed(),this); }','runtime owner token');
+ once('  componentDidMount() { /* no automatic seed, timers, weather, cost or backup work in this preview */ }',`  componentDidMount() {
+    if(!window.SkN5CPreview.runtimeMount(this))return;
+    this._onFitResize=()=>{if(window.SkN5CPreview.runtimeActive(this)&&this.state.screen==='print')this.fitSheets();};
+    window.addEventListener('resize',this._onFitResize);
+    // Retain local timer rendering; hosted timer polling, notifications,
+    // automatic seed adoption, penalties and other integrations are excluded.
+    this._tick=setInterval(()=>{
+      if(window.SkN5CPreview.runtimeActive(this)&&(this.state.timers||[]).length)this.forceUpdate();
+    },1000);
+  }`,'runtime mount');
+ once('  componentWillUnmount() { /* preview owns account cleanup */ }',`  componentWillUnmount() {
+    clearInterval(this._tick);clearTimeout(this._fitT);clearTimeout(this._noticeT);
+    if(this._onFitResize)window.removeEventListener('resize',this._onFitResize);
+    this.pending=null;this.fileEl=null;
+    window.SkN5CPreview.runtimeUnmount(this);
+  }`,'runtime unmount');
+ once("  componentDidUpdate() {\n    if (this.state.screen !== 'print') return;",
+      "  componentDidUpdate() {\n    if(!window.SkN5CPreview.runtimeActive(this))return;\n    window.SkN5CPreview.runtimeUpdate(this);\n    if (this.state.screen !== 'print') return;",'runtime commit');
+ method('\n  adoptLocal() {','\n  minsFor(name) {',`
+  adoptLocal() { /* no unscoped timer adoption */ }
+  writeTimers(timers,entry) { return this.save({timers,timerRev:Date.now()},entry); }
+  async pushTimers() { /* hosted timers outside G2 */ }
+  async pullTimers() { /* hosted timers outside G2 */ }`);
+ method('\n  ring(t) {','\n  timerVals(', '\n  ring(t) { /* no notifications or audio in loopback qualification */ }');
+ once("    if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }",
+      "    /* notification permission is not requested in G2 */",'notification isolation');
+ once(`        const { area, kind } = this.pending;
+        this.compress(f).then(url => {
+          this.save({ areas: this.state.areas.map(a => a.id === area ? { ...a, [kind]: url } : a) });
+        }).catch(() => this.setState({ inspectError: 'Could not read that image.' }));`,
+ `        const { area, kind } = this.pending;this.pending=null;
+        void window.SkN5CPreview.runtimePhoto(this,area,kind,f);`,'owner-bound asynchronous photo');
+ // Explicitly block external photo inspection and Cost dispatch.
+ once("  inspectAvailable() { return !!(window.claude && typeof window.claude.complete === 'function'); }",
+      "  inspectAvailable() { return false; }",'external inspection disabled');
+ method('\n  async sendCostHub(rec) {','\n  async cloudSignOut() {',
+ '\n  async sendCostHub() { throw Error("Hosted Cost requests are disabled in G2."); }');
+ // No credentials or live SDK are loaded. The runtime requires unsafe-eval
+ // for its original template evaluator, only on this synthetic loopback page.
+ await output('runtime-template.html',template);
+ await output('runtime-logic.js',source);
+ const panel=await readFile(new URL('./staging/preview.html',import.meta.url),'utf8');
+ const runtimePage=panel
+  .replace("script-src 'self'; style-src 'self';","script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline';")
+  .replace("img-src 'self' data:;","img-src 'self' data: blob:; form-action 'none'; frame-src 'none';")
+  .replace('<title>Sukkiri — N5C synthetic caller review</title><link rel="stylesheet" href="preview.css">',
+   '<title>Sukkiri — G2 actual runtime</title><link rel="stylesheet" href="runtime.css"><script src="react.production.min.js"></script><script src="react-dom.production.min.js"></script><script src="support.js"></script>')
+  .replace('<body><main>','<body><x-dc><span aria-hidden="true"></span></x-dc><div id="runtime-host"></div><main class="g2-panel">')
+  .replace('Original scheduling actions, local preview. No real credentials or hosted writes.','Actual Sukkiri template and pinned DC/React runtime · synthetic owner and backend only.')
+  .replace('<script src="component.js"></script>','');
+ if(!runtimePage.includes('id="runtime-host"')||runtimePage.includes('src="component.js"'))throw Error('Runtime shell drift');
+ await output('runtime.html',runtimePage);
+ await output('runtime.css',`
+#dc-root{display:none!important}
+#runtime-host{min-width:0}
+.g2-panel{max-width:1100px;padding:12px;margin:auto;color:#3b4038;font:15px/1.5 system-ui,sans-serif}
+.g2-panel header,.g2-panel section{border:1px solid #dde0d1;border-radius:12px;background:#fcfcf9;padding:12px;margin-bottom:10px;min-width:0;overflow-wrap:anywhere}
+.g2-panel h1,.g2-panel h2,.g2-panel h3,.g2-panel p{margin:0 0 8px}
+.g2-panel .columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g2-panel .item{border:1px solid #dde0d1;border-radius:10px;padding:8px;margin:6px 0;min-width:0}
+.g2-panel button{min-height:40px;max-width:100%;white-space:normal;margin:3px;padding:7px 10px;color:#3f5540;background:#e7eee4;border:1px solid #aab7a4;border-radius:8px;cursor:pointer}
+.g2-panel button:disabled{opacity:.55}
+.g2-panel textarea{display:block;max-width:100%;width:100%;min-height:100px}
+.g2-panel .value{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:white;border:1px solid #dde0d1;padding:8px}
+@media(max-width:720px){.g2-panel .columns{grid-template-columns:minmax(0,1fr)}}
+`);
+ console.log('Prepared actual pinned Sukkiri DC and React runtime; external integrations disabled.');
+}

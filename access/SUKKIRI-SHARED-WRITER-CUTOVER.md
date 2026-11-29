@@ -307,3 +307,39 @@ is still current can acknowledge the original capture without creating a
 duplicate draft. A different before/after, modified journal or malformed
 transition remains blocked. This is local recovery evidence, not an RPC
 receipt. Both the original byte and record-count journal limits still apply.
+
+### N5R-G2 — Actual component runtime acceptance (preparation only)
+
+Keep the N5C/D1/D2/F2/G1 extracted-callback tests and add a second
+loopback-only page running the original full Sukkiri template with the
+unchanged pinned `support.js` design-component runtime and React/ReactDOM
+18.3.1 UMD bytes checked against the runtime's own SHA-384 integrity pins.
+The original production component, runtime, adapter and reference PR #4
+remain unchanged. The generated qualification page uses the same reviewed
+owner-scoped writer, private IndexedDB store, synthetic transport and
+recovery controls. Only explicit persistence/transport/lifecycle entry
+points are adapted; real template rendering, React events and commit
+lifecycle, original scheduling controls and image compression are exercised.
+
+The actual DC wrapper immediately updates logic state but commits React
+renders asynchronously. Capture uses the last captured durable/queued
+domain baseline rather than transient render-only changes. Save failures
+remain visible and copyable. A distinct React root is unmounted on owner
+switch before new asynchronous hydration; generation checks fence reads,
+renders, old callbacks and the original owner queue. A photo result
+finishing after unmount remains in the original owner's RAM recovery
+list until explicitly attached/copied; it never writes into the next
+account. RAM-only unsaved work is not claimed to survive reload, and
+beforeunload warns while it remains. Once captured, G1 transition recovery
+continues to protect private bytes and draft IDs.
+
+This is full original template/DC runtime acceptance for the reviewed local
+scheduling and recovery boundary, not production deployment qualification.
+Hosted Auth/backup/restore, Cost dispatch, weather, seed import, automatic
+penalties, remote timers, notifications/audio and external photo inspection
+are deliberately excluded. No external credentials/scripts or network
+requests are allowed by the isolated browser harness. The original runtime
+requires dynamic evaluation; that CSP allowance applies only to the
+synthetic local page. The real shared Supabase caller/backend, physical
+devices, candidate-29 cross-row replacement issue, and hosted activation
+remain separate Review 1R/later work.
