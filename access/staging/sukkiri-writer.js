@@ -239,7 +239,7 @@
    if(raw()!==previous)throw Error('Sukkiri recovery changed in another tab. Original work retained.');
    storage.setItem(key,encoded);if(raw()!==encoded)throw Error('Sukkiri recovery was not durably saved.');
   }
-  function locked(work){scope.assert();if(!locks?.request)throw Error('Sukkiri saves paused: Web Locks are required.');
+  async function locked(work){scope.assert();if(!locks?.request)throw Error('Sukkiri saves paused: Web Locks are required.');
    return locks.request(key,{signal:scope.signal},async()=>{scope.assert();return work();});}
   function find(s,id){const d=s.drafts.find(x=>x.id===id);if(!d)throw Error('Sukkiri draft changed or already resolved.');return d;}
   function fresh(){const id=newId();if(!uuid(id))throw Error('Stable Sukkiri UUID required.');return id;}
@@ -301,7 +301,7 @@
   }
   return {
    owner,scope,storageKey:key,state:()=>clone(state()),inventory,
-   capture(before,after){
+   async capture(before,after){
     const a=clone(before),b=clone(after),edits=diff(a,b,project);
     return locked(async()=>{
      const previous=raw(),s=parse(previous);
@@ -310,7 +310,7 @@
      s.local=b;save(s,previous);return clone(s);
     });
    },
-   stageItem(path,id,local){
+   async stageItem(path,id,local){
     const a=clone(local),v=project(a)[path]?.find(x=>x.id===id);if(!v)throw Error('Select an existing local Sukkiri item.');
     return locked(async()=>{
      const previous=raw(),s=parse(previous);
@@ -330,7 +330,7 @@
     scope.assert();const p={id,base:clone(b),change:exactChange(d,b),desired:clone(d.desired),hold:d.hold};
     reviewProof.set(p,canonical(p));return p;
    },
-   prepare(id,review){
+   async prepare(id,review){
     return locked(async()=>{
      const previous=raw(),s=parse(previous),d=find(s,id);
      let b,change;
@@ -346,7 +346,7 @@
      ensureReady(s,d,b,change);save(s,previous);return clone(d);
     });
    },
-   prepareMigration(v){
+   async prepareMigration(v){
     proved(v);
     if(v.path!=='garbage'||v.records.length!==1||v.records[0].target.key!=='')throw Error('Mixed legacy garbage requires reconciliation.');
     const b=v.records[0];migrationValues(b);
@@ -368,7 +368,7 @@
      const displayed={result,currentInventory};resultProof.set(displayed,{raw:previous,id,encoded:canonical(displayed)});return displayed;
     });
    },
-   resolve(id,displayed,action){
+   async resolve(id,displayed,action){
     return locked(async()=>{
      const previous=raw(),s=parse(previous),d=find(s,id),proof=resultProof.get(displayed);
      if(!proof||proof.raw!==previous||proof.id!==id||proof.encoded!==canonical(displayed)||!d.intent)
@@ -392,7 +392,7 @@
      save(s,previous,action!=='reapply');return clone(s);
     });
    },
-   localOnly(id){
+   async localOnly(id){
     return locked(async()=>{const previous=raw(),s=parse(previous),d=find(s,id);
      if(d.intent)throw Error('Prepared Sukkiri request requires an exact result.');
      archive(s,d,'local-only');save(s,previous,true);return clone(s);
