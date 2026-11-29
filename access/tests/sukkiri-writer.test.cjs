@@ -315,3 +315,99 @@ test('N5R-D2 malformed release evidence and missing locks fail closed, ordinary 
  await w2.capture(w2.state().local,{...v,garbage:[{...rule,days:[]},{...rule,id:'g2',days:[4]}]});
  await assert.rejects(()=>prepare(w2,d),/held locally/);assert.equal(writes(f2).length,0);
 });
+
+test('N5R-F2 exact rejection is permanent across lost reply, reload, and changed current row; uncertainty is not terminal',async()=>{
+ const f=fixture(),w=f.writer(),v=local(),d=await edit(w,v,{...v,cycles:[{...cycle,days:8}]});
+ const p=await prepare(w,d),raw=f.storage.getItem(w.storageKey),before=f.server.state();
+ f.server.failNextWrite('22023');await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.server.state(),before);
+ f.server.rejectNextWrite('invalid_value');f.server.loseNextReply();await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ const server=f.server.state();assert.equal(server.seq,before.seq);assert.deepEqual(server.rows,before.rows);assert.deepEqual(server.receipts,before.receipts);
+ assert.equal(Object.keys(server.rejections).length,1);assert.equal(f.storage.getItem(w.storageKey),raw);
+ const latest=f.server.legacy(A,t,put({...p.intent.change.value,name:'New remote'}));
+ const reload=f.writer();assert.deepEqual(reload.state().drafts[0].intent,p.intent);
+ f.server.malformNextReply();await assert.rejects(()=>reload.run(d.id),/identity was not confirmed/);
+ const proof=await reload.run(d.id);assert.equal(proof.result.status,'rejected');assert.equal(proof.result.replayed,true);assert.deepEqual(proof.result.current,latest);
+ assert.equal(proof.result.rejected_revision,p.intent.expectedRevision);assert.equal(proof.currentInventory,null);
+ await assert.rejects(()=>reload.resolve(d.id,C.clone(proof),'keep-rejected'),/Original displayed/);
+ await assert.rejects(()=>reload.resolve(d.id,proof,'confirm'),/definitive/);
+ await assert.rejects(()=>reload.localOnly(d.id),/Prepared Sukkiri request/);
+ f.storage.fail=true;await assert.rejects(()=>reload.resolve(d.id,proof,'keep-rejected'),/quota/);assert.equal(f.storage.getItem(w.storageKey),raw);f.storage.fail=false;
+ const closed=await reload.resolve(d.id,proof,'keep-rejected');
+ assert.deepEqual(closed.history.at(-1),{draft:p,resolution:'rejected-local-only',rejection:proof.result});
+ assert.deepEqual(closed.local,w.state().local);assert.equal(closed.drafts.length,0);
+ assert.deepEqual(f.writer().state(),closed);assert.ok(writes(f).every(x=>x.args.p_request_id===p.intent.requestId));
+});
+test('N5R-F2 malformed rejection fields and contradictory outcomes cannot authorize archival',async()=>{
+ const f=fixture(),w=f.writer(),v=local(),d=await edit(w,v,{...v,cycles:[{...cycle,days:8}]});
+ f.server.legacy(A,t,put(project(v).cycles[0]));const p=await prepare(w,d);
+ f.server.rejectNextWrite('invalid_value');const {result}=await w.run(d.id);
+ assert.equal(result.replayed,false);const raw=f.storage.getItem(w.storageKey);
+ for(const alter of [r=>delete r.rejection_code,r=>{r.rejection_code='unknown';},r=>{r.owner=B;},r=>{r.target.key='other';},r=>{r.request_id=randomUUID();},
+  r=>{r.expected_revision=null;},r=>{r.rejected_revision=null;},r=>{r.change.value.every=99;},r=>{r.replayed='false';},
+  r=>{r.applied_revision=p.base.revision;},r=>{r.applied_items=[];},r=>{r.current.owner=B;},r=>{r.current.extra=true;},
+  r=>{r.current.record.updated_at='bad';},r=>{r.current.record.value.name='Changed without revision';},r=>{r.current.revision='f'.repeat(32);}]){
+  const malformed=C.clone(result);alter(malformed);assert.throws(()=>C.checkResult(malformed,A,p.intent,p.base));
+ }
+ for(const alter of [h=>delete h.rejection,h=>{h.rejection.rejection_code='unknown';},h=>{h.rejection.change.value.every=99;}]){
+  const st=C.clone(w.state());st.drafts=[];st.history.push({draft:p,resolution:'rejected-local-only',rejection:result});alter(st.history.at(-1));
+  f.storage.setItem(w.storageKey,C.canonical(st));const corrupt=f.storage.getItem(w.storageKey);assert.throws(()=>w.state());assert.equal(f.storage.getItem(w.storageKey),corrupt);f.storage.setItem(w.storageKey,raw);
+ }
+ f.server.failNextWrite('42501');await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ await assert.rejects(()=>w.resolve(d.id,{result,currentInventory:null},'keep-rejected'),/Original displayed/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);
+});
+test('N5R-F2 correction keeps independent local draft and requires fresh inventory, review, and UUID',async()=>{
+ const f=fixture(),w=f.writer(),v=local();f.server.legacy(A,t,put(project(v).cycles[0]));
+ const d=await edit(w,v,{...v,cycles:[{...cycle,days:8}]});const p=await prepare(w,d);
+ f.server.rejectNextWrite('invalid_value');const original=await w.run(d.id);
+ const before=w.state().local,after={...before,cycles:[{...cycle,days:9}],points:111};
+ const n=await edit(w,before,after);const oldInventory=await w.inventory('cycles'),oldReview=await w.review(n.id,oldInventory);
+ await assert.rejects(()=>w.resolve(d.id,original,'correct-rejected',n.id),/Original displayed/);
+ const replay=await w.run(d.id);const closed=await w.resolve(d.id,replay,'correct-rejected',n.id);
+ assert.deepEqual(closed.drafts,[n]);assert.deepEqual(closed.local,after);
+ assert.deepEqual(closed.history.at(-1),{draft:p,resolution:'rejected-corrected',rejection:replay.result,correctedDraftId:n.id});
+ await assert.rejects(()=>w.prepare(n.id),/Review current/);
+ await assert.rejects(()=>w.prepare(n.id,oldReview),/Review current/);
+ await assert.rejects(()=>w.review(n.id,oldInventory),/Review current/);
+ const next=await prepare(w,n);assert.notEqual(next.intent.requestId,p.intent.requestId);assert.equal(next.intent.change.value.every,9);
+ const result=await w.run(n.id);assert.equal(result.result.status,'saved');await w.resolve(n.id,result,'confirm');
+ assert.deepEqual(f.writer().state().local,after);assert.equal(f.writer().state().history.at(-2).correctedDraftId,n.id);
+});
+test('N5R-F2 held deletion rejection retains original hold, attempted marker and exact replacement across reload',async()=>{
+ const {f,w,original,g2,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original),before=w.state().local;f.server.rejectNextWrite('legacy_reconciliation');f.server.loseNextReply();
+ await assert.rejects(()=>w.run(original.id),/not confirmed/);
+ const pending=w.state().drafts.find(x=>x.id===original.id);assert.equal(pending.release.attempted,true);assert.deepEqual(pending.intent,p.intent);
+ const replacement=f.server.snapshot(A,g2).record.value;f.server.legacy(A,g2,put({...replacement,days:[0]}));
+ const reload=f.writer();await assert.rejects(()=>reload.resetHeldDeletion(original.id),/attempted deletion/);
+ const proof=await reload.run(original.id);assert.equal(proof.result.status,'rejected');assert.equal(proof.result.replayed,true);
+ const closed=await reload.resolve(original.id,proof,'keep-rejected');assert.deepEqual(closed.history.at(-1).draft,pending);
+ assert.deepEqual(closed.history.at(-1).rejection,proof.result);assert.deepEqual(closed.local,before);
+ assert.equal(f.server.snapshot(A,g).record.deleted_at,null);assert.equal(f.server.snapshot(A,g2).record.value.days[0],0);
+});
+test('N5R-F2 rejected legacy migration is not conversion and requires a freshly reviewed inventory for a new request',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ f.server.legacy(A,scalar,put(project(v).garbage));const inv=await w.inventory('garbage'),d=await w.prepareMigration(inv);
+ f.server.legacy(A,g,put(project(v).garbage[0]));const result=await w.run(d.id);
+ assert.equal(result.result.status,'rejected');assert.equal(result.result.rejection_code,'legacy_reconciliation');assert.equal(result.currentInventory,null);
+ assert.equal(f.server.snapshot(A,scalar).record.deleted_at,null);assert.equal(Object.keys(f.server.state().receipts).length,0);
+ await assert.rejects(()=>w.resolve(d.id,result,'confirm'),/definitive/);
+ f.server.purge(A,g);const stale=await w.inventory('garbage');
+ const closed=await w.resolve(d.id,result,'keep-rejected');assert.deepEqual(closed.local,v);assert.deepEqual(closed.history.at(-1).rejection,result.result);
+ await assert.rejects(()=>w.prepareMigration(stale),/Review current/);
+ const fresh=await w.prepareMigration(await w.inventory('garbage'));assert.notEqual(fresh.intent.requestId,d.intent.requestId);
+ const saved=await w.run(fresh.id);assert.equal(saved.result.status,'saved');await w.resolve(fresh.id,saved,'confirm');
+ assert.ok(f.server.snapshot(A,scalar).record.deleted_at);
+});
+test('N5R-F2 concurrent tabs, account switches and failed retry invalidate exact displayed recovery choices',async()=>{
+ const f=fixture(),a=f.writer(),b=f.writer(),v=local(),d=await edit(a,v,{...v,cycles:[{...cycle,days:8}]});
+ const p=await prepare(a,d);f.server.rejectNextWrite('invalid_value');const proof=await a.run(d.id);
+ f.server.failNextWrite('22023');await assert.rejects(()=>a.run(d.id),/not confirmed/);await assert.rejects(()=>a.resolve(d.id,proof,'keep-rejected'),/Original displayed/);
+ const next=await a.run(d.id);await b.capture(b.state().local,{...b.state().local,points:123});
+ await assert.rejects(()=>a.resolve(d.id,next,'keep-rejected'),/Original displayed/);
+ const h=f.server.holdNextWrite(),run=a.run(d.id);await h.begun;f.bind(B);assert.equal(f.writer().state().drafts.length,0);h.release();await assert.rejects(run,/account changed/);
+ f.bind(A);const reload=f.writer();assert.deepEqual(reload.state().drafts[0].intent,p.intent);
+ await assert.rejects(()=>reload.resolve(d.id,next,'keep-rejected'),/Original displayed/);
+ const replay=await reload.run(d.id);await reload.resolve(d.id,replay,'keep-rejected');assert.equal(reload.state().local.points,123);
+});

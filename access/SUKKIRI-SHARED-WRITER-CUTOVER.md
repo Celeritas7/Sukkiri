@@ -225,3 +225,37 @@ publishing a replacement, explicit review and lost-response reload. All
 prior N5C and N5R-D1 tests remain. Full DC runtime, physical device and
 hosted acceptance remain gated; original deployed app and Sukkiri #4
 unchanged. Hosted installation, activation and enrollment remain on hold.
+
+### N5R-F2 — Exact definitive rejection recovery
+
+Candidate 29 (Commonplace `29_calendar_rejection_evidence.sql`) introduces
+a terminal rejection ledger separate from saved receipts. Follow
+`CALENDAR-REJECTION-EVIDENCE-READINESS.md` and Calendar #8, adapted to
+the Sukkiri owner-scoped scheduling journal. Only an exact candidate-29
+response can authorize explicit archival: validate original request UUID,
+owner, target, expected revision, change, code, replay flag, rejected
+revision and complete current snapshot. Reject contradictory applied
+fields and malformed or mixed outcomes. Generic SQLSTATE 22023,
+authorization/transport errors and missing evidence remain uncertain.
+
+Keep the original intent pending until the exact latest displayed proof is
+resolved under the owner lock. Rejection history stores the full envelope,
+original draft and immutable request, including any held deletion provenance,
+replacement snapshot and attempted marker. Local-only archival or selection
+of an existing different unprepared editor-created draft sends nothing.
+Retain the corrected draft's own hold semantics. Subsequent preparation
+requires a fresh inventory and review bound to the current journal, and a
+new UUID. A rejected migration is not confirmed conversion: no applied
+items or inventory adoption; review a newly fetched scalar inventory before
+any later migration. No private state, completion history, read cache,
+unrelated draft or legacy unscoped bytes are rewritten. A quota refusal or
+stale display retains the original bytes.
+
+The added synthetic tests exercise exact replay after lost replies, malformed
+proofs, new current rows, quota failures, concurrent tabs/account switches,
+held deletions and rejected scalar migration. The isolated browser harness
+uses extracted original cycle controls and explicit recovery actions.
+This is not full actual DC runtime or real combined caller/backend acceptance;
+N5R-G1, N5R-G2 and Review 1R remain pending. The candidate 29 target-only
+CAS limitation is unchanged. No hosted SQL, activation, private-state
+capacity change, production component modification, or reference PR change.

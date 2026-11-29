@@ -220,7 +220,9 @@
     'No garbage weekdays configured when edited. Held locally; Calendar fallback preserved.'));
    const review=s.reviews.get(d.id),displayed=s.results.get(d.id);
    if(!d.intent){
-    if(d.base&&d.path==='cycles')button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
+    const fresh=st.history.some(h=>['rejected-local-only','rejected-corrected'].includes(h.resolution)&&h.draft.path===d.path&&h.draft.itemId===d.itemId);
+    if(fresh)item.appendChild(el('p','Review the current server inventory again after the definitive rejection.'));
+    if(d.base&&d.path==='cycles'&&!fresh)button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
     button(item,'Review exact server row and proposed payload','review-draft',async()=>{
      requireStored(s);const v=await s.writer.inventory(d.path);if(!active(s))return;s.inventory[d.path]=v;
      const p=await s.writer.review(d.id,v);if(active(s)){s.reviews.set(d.id,p);say(s,'Compare the displayed exact server row and proposed payload.');}
@@ -247,13 +249,31 @@
      },d.id,s);
     }
     button(item,'Send / retry original request','send',async()=>{
-     requireStored(s);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
+     requireStored(s);s.results.delete(d.id);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='rejected'?'Definitive rejection confirmed. Review the original request and current server data.':r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
     },d.id,s);
     if(displayed){
-     item.append(el('strong',displayed.result.status==='conflict'?'Conflict — current state':'Saved receipt — current state'),pre(displayed));
+     item.append(el('strong',displayed.result.status==='rejected'?'Definitive rejection — original request and current state':displayed.result.status==='conflict'?'Conflict — current state':'Saved receipt — current state'),pre(displayed));
      const resolve=async action=>{requireStored(s);await s.writer.resolve(d.id,displayed,action);if(active(s)){s.results.delete(d.id);s.reviews.delete(d.id);say(s,action==='reapply'?'Original request archived; review new draft before preparing.':'Original intent retained in history. Private Sukkiri history was not rewritten.');}};
      if(displayed.result.status==='saved')button(item,'Confirm displayed result','confirm',()=>resolve('confirm'),d.id,s);
-     else{
+     else if(displayed.result.status==='rejected'){
+      item.appendChild(el('p',d.desired.op==='migrate_garbage'?
+       'Conversion was rejected, not confirmed. Archive the exact rejection and review a newly fetched inventory before considering another migration.':
+       'The original UUID cannot become saved. Keep the local work or select a different draft saved through the local editor. Retry the original to refresh its proof after any local edit.'));
+      const close=async(action,correctedId)=>{
+       requireStored(s);
+       if(!confirm(action==='correct-rejected'?'Archive the exact rejection and retain the displayed corrected draft for fresh review? Nothing will be sent.':'Archive the exact rejection and retain local work? Nothing will be sent.'))return;
+       await s.writer.resolve(d.id,displayed,action,correctedId);
+       if(!active(s))return;
+       s.results.delete(d.id);s.reviews.clear();s.inventory={};
+       say(s,action==='correct-rejected'?'Exact rejection archived. Corrected draft retained; review the current server inventory before preparing a new UUID.':'Exact rejection archived. Original local work and private history retained; no correction sent.');
+      };
+      button(item,'Keep local only; archive definitive rejection','keep-rejected',()=>close('keep-rejected'),d.id,s);
+      if(d.desired.op!=='migrate_garbage')for(const n of st.drafts.filter(x=>x.id!==d.id&&!x.intent&&x.path===d.path&&x.itemId===d.itemId&&!same(x.desired,d.desired))){
+       const choice=el('div',undefined,'item');choice.append(el('p','Corrected saved draft '+n.id),pre(n));
+       const b=button(choice,'Archive rejection and retain this corrected draft','correct-rejected',()=>close('correct-rejected',n.id),d.id,s);
+       b.dataset.correction=n.id;item.appendChild(choice);
+      }
+     }else{
       button(item,'Keep server value; retain draft history','keep',()=>resolve('keep'),d.id,s);
       if(d.desired.op!=='migrate_garbage')button(item,'Reapply after new explicit review','reapply',()=>resolve('reapply'),d.id,s);
      }
