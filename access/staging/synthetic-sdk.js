@@ -6,11 +6,11 @@
  const clone=C.clone,same=C.same;
  function server(storage){
   const key='sk-n5c-synthetic-server',calls=[];
-  const get=()=>JSON.parse(storage.getItem(key)||'{"seq":0,"rows":{},"receipts":{}}');
+  const get=()=>{const s=JSON.parse(storage.getItem(key)||'{"seq":0,"rows":{},"receipts":{}}');s.rejections??={};return s;};
   const save=s=>storage.setItem(key,JSON.stringify(s));
   const address=t=>JSON.stringify([t.doc,t.path,t.key]);
   const revision=n=>n.toString(16).padStart(32,'0');
-  let offline=false,lost=false,malform=false,hold=null,remoteHold=null;
+  let offline=false,lost=false,malform=false,hold=null,remoteHold=null,writeError=null,rejectNext=null;
   const remoteOverrides=new Map();
   const ok=data=>({data:clone(data),error:null}),err=(code,message)=>({data:null,error:{code,message}});
   function snap(s,owner,t){
@@ -56,28 +56,39 @@
     if(name==='ga_calendar_shared_list')return ok(list(s,owner,args.p_path));
     if(name==='ga_calendar_shared_read')return ok(snap(s,owner,args.p_target));
     if(name!=='ga_calendar_shared_write')return err('42501','unreviewed synthetic RPC');
+    if(writeError){const code=writeError;writeError=null;return err(code,'Synthetic uncertain write error');}
     const {p_target:t,p_expected_revision:rev,p_change:c,p_request_id:id}=args;
     if(t.app!=='sukkiri'||t.doc!==C.doc||!['cycles','garbage'].includes(t.path))return err('42501','unreviewed target');
-    const current=snap(s,owner,t),receipt=s.receipts[owner+':'+id],envelope={protocol:C.protocol,owner,target:t,request_id:id,expected_revision:rev,change:c};
+    const current=snap(s,owner,t),receipt=s.receipts[owner+':'+id],rejected=s.rejections[owner+':'+id],envelope={protocol:C.protocol,owner,target:t,request_id:id,expected_revision:rev,change:c};
     let result;
     if(receipt){
      if(!same(receipt.envelope,envelope))return err('22023','original calendar request changed');
      result={...envelope,status:'saved',replayed:true,applied_revision:receipt.applied_revision,applied_items:receipt.applied_items,current};
+    }else if(rejected){
+     if(!same(rejected.envelope,envelope))return err('22023','original calendar request changed');
+     result={...envelope,status:'rejected',replayed:true,rejection_code:rejected.reason,rejected_revision:rev,current};
     }else if(rev!==current.revision)result={...envelope,status:'conflict',replayed:false,current};
     else{
-     let applied=[];
-     if(t.path==='garbage'&&t.key!==''&&list(s,owner,'garbage').records.some(r=>r.target.key===''&&r.record.deleted_at===null))
-      return err('22023','live legacy garbage requires reconciliation');
-     if(c.op==='migrate_garbage'){
-      if(list(s,owner,'garbage').records.some(r=>r.target.key!==''))return err('22023','mixed legacy garbage requires reconciliation');
-      const values=C.migrationValues(current);
-      applied=values.map(v=>mutate(s,owner,C.target('garbage',v.id),{op:'put',value:v}));
+     // Bounded synthetic reproduction, not the real SQL validator.
+     let reason=rejectNext;rejectNext=null;
+     if(!reason&&c.op==='remove'&&(!current.record||current.record.deleted_at!==null))reason='not_live_item';
+     if(!reason&&t.path==='garbage'&&t.key!==''&&list(s,owner,'garbage').records.some(r=>r.target.key===''&&r.record.deleted_at===null))reason='legacy_reconciliation';
+     let values=[];
+     if(!reason&&c.op==='migrate_garbage'){
+      if(list(s,owner,'garbage').records.some(r=>r.target.key!==''))reason='legacy_reconciliation';
+      else try{values=C.migrationValues(current);}catch{reason='legacy_reconciliation';}
      }
-     if(t.path==='cycles'&&c.op==='put'&&list(s,owner,'cycles').records.some(r=>r.target.key!==t.key&&r.record.value?.id===c.value.id&&
-      (r.record.deleted_at===null||current.record===null)))return err('22023','duplicate cycle identity requires review');
-     const after=mutate(s,owner,t,c.op==='migrate_garbage'?{op:'remove'}:c);
-     s.receipts[owner+':'+id]={envelope:clone(envelope),applied_revision:after.revision,applied_items:clone(applied)};
-     save(s);result={...envelope,status:'saved',replayed:false,applied_revision:after.revision,applied_items:applied,current:after};
+     if(!reason&&t.path==='cycles'&&c.op==='put'&&list(s,owner,'cycles').records.some(r=>r.target.key!==t.key&&r.record.value?.id===c.value.id&&
+      (r.record.deleted_at===null||current.record===null)))reason='duplicate_cycle';
+     if(reason){
+      s.rejections[owner+':'+id]={envelope:clone(envelope),reason};save(s);
+      result={...envelope,status:'rejected',replayed:false,rejection_code:reason,rejected_revision:rev,current};
+     }else{
+      const applied=values.map(v=>mutate(s,owner,C.target('garbage',v.id),{op:'put',value:v}));
+      const after=mutate(s,owner,t,c.op==='migrate_garbage'?{op:'remove'}:c);
+      s.receipts[owner+':'+id]={envelope:clone(envelope),applied_revision:after.revision,applied_items:clone(applied)};
+      save(s);result={...envelope,status:'saved',replayed:false,applied_revision:after.revision,applied_items:applied,current:after};
+     }
     }
     if(hold){const h=hold;hold=null;h.started();await h.wait;}
     if(lost){lost=false;return err('NETWORK','Synthetic reply lost');}
@@ -91,7 +102,7 @@
    holdNextRemote(path='away'){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);remoteHold={path,wait,started};return {begun,release};},
    purge(owner,t){const s=get();delete s.rows[owner]?.[address(t)];save(s);},
    legacy(owner,t,c){const s=get(),r=mutate(s,owner,t,c);save(s);return r;},
-   offline(v){offline=!!v;},loseNextReply(){lost=true;},malformNextReply(){malform=true;},
+   offline(v){offline=!!v;},loseNextReply(){lost=true;},malformNextReply(){malform=true;},failNextWrite(code){writeError=code;},rejectNextWrite(code){rejectNext=code;},
    holdNextWrite(){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);hold={wait,started};return {begun,release};}};
  }
  function browserFixture(storage,sessionStorage){

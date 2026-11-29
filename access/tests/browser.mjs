@@ -325,4 +325,48 @@ try{
  }finally{await heldCtx.close();}
 
 
+
+ // N5R-F2: use original cycle callbacks and the actual recovery controls.
+ const rejectionCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external}=await pageFor(rejectionCtx,360);
+  await x.locator('#sign-a').click();await idle(x);
+  await click(x,'weekend','c1');const d=(await state(x)).drafts[0];
+  await prepare(x,d.id);const original=(await state(x)).drafts[0].intent;
+  await x.evaluate(()=>SkN5CPreview.fixture.failNextWrite('22023'));await click(x,'send',d.id);
+  assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  assert.equal(await action(x,'keep-rejected',d.id).count(),0);
+  await x.evaluate(()=>{SkN5CPreview.fixture.rejectNextWrite('invalid_value');SkN5CPreview.fixture.loseNextReply();});
+  await click(x,'send',d.id);assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  assert.deepEqual((await state(x)).drafts[0].intent,original);
+  await x.evaluate(()=>SkN5CPreview.fixture.malformNextReply());await click(x,'send',d.id);
+  assert.equal(await action(x,'keep-rejected',d.id).count(),0);
+  await click(x,'send',d.id);assert.equal(await action(x,'keep-rejected',d.id).count(),1);
+  assert.equal(await action(x,'confirm',d.id).count(),0);assert.equal(await action(x,'reapply',d.id).count(),0);
+  const proof=await x.evaluate(id=>SkN5CPreview.context.results.get(id),d.id);
+  assert.equal(proof.result.status,'rejected');assert.equal(proof.result.replayed,true);
+  const card=x.locator('[data-draft="'+d.id+'"]');
+  assert.deepEqual((await card.locator('pre').allTextContents()).map(JSON.parse).find(v=>v.result),proof);
+  await x.screenshot({path:path.join(out,'n5r-f2-definitive-rejection-mobile.png'),fullPage:true});
+  await click(x,'weekend','c1');const corrected=(await state(x)).drafts.find(n=>n.id!==d.id);
+  assert.ok(corrected);const privateBefore=(await state(x)).local;
+  await click(x,'review-draft',corrected.id);
+  await click(x,'correct-rejected',d.id);assert.match(await x.locator('#status').textContent(),/Original displayed/);
+  await click(x,'send',d.id);await click(x,'correct-rejected',d.id);
+  const closed=await state(x);assert.deepEqual(closed.local,privateBefore);assert.deepEqual(closed.drafts,[corrected]);
+  assert.equal(closed.history.at(-1).resolution,'rejected-corrected');assert.equal(closed.history.at(-1).correctedDraftId,corrected.id);
+  assert.equal(closed.history.at(-1).draft.intent.requestId,original.requestId);
+  assert.equal(await action(x,'prepare-captured',corrected.id).count(),0);assert.equal(await action(x,'prepare-reviewed',corrected.id).count(),0);
+  await prepare(x,corrected.id);const next=(await state(x)).drafts[0].intent;
+  assert.notEqual(next.requestId,original.requestId);await click(x,'send',corrected.id);await click(x,'confirm',corrected.id);
+  assert.equal((await state(x)).drafts.length,0);assert.deepEqual((await state(x)).local,privateBefore);
+  assert.equal(Object.keys(await x.evaluate(()=>SkN5CPreview.fixture.state().rejections)).length,1);
+  await x.locator('#sign-b').click();assert.equal((await state(x)).history.length,0);
+  await x.locator('#sign-a').click();assert.equal((await state(x)).history.at(-2).resolution,'rejected-corrected');
+  assert.equal(await x.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log('PASS N5R-F2 actual extracted cycle controls, exact rejection recovery, uncertain and malformed responses, reload, fresh correction and owner isolation');
+ }finally{await rejectionCtx.close();}
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}
