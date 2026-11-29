@@ -155,3 +155,163 @@ test('N5C JSONB bounds and corrupted pending slots refuse unsafe sends, preserve
  const p=await review(w,d);await assert.rejects(()=>w.prepare(d.id,p),/input bound/);assert.equal(writes(f).length,0);
  f.storage.setItem(w.storageKey,'{corrupt');assert.throws(()=>w.state());assert.equal(f.storage.getItem(w.storageKey),'{corrupt');
 });
+
+async function heldFixture(){
+ const f=fixture(),w=f.writer(),v=local(),old=project(v).garbage[0];
+ f.server.legacy(A,g,put(old));
+ await w.capture(v,{...v,garbage:[]});const original=w.state().drafts[0];
+ assert.equal(original.hold,true);assert.equal(original.desired.op,'remove');assert.equal(original.intent,null);
+ const replacement={...rule,id:'g2',label:'Paper',days:[5],weeks:[2,4]};
+ const add=async()=>{const before=w.state().local;await w.capture(before,{...before,garbage:[replacement]});return w.state().drafts.find(d=>d.itemId==='g2'&&d.desired.op==='put');};
+ const publish=async()=>{const d=await add();await prepare(w,d);const result=await w.run(d.id);assert.equal(result.result.status,'saved');await w.resolve(d.id,result,'confirm');};
+ return {f,w,v,old,original,replacement,g2:C.target('garbage','g2'),add,publish};
+}
+test('N5R-D2 originally held last-category deletion recovers only after publishing another configured local rule',async()=>{
+ const {f,w,old,original,g2,add}=await heldFixture(),originalBytes=C.clone(w.state().drafts[0]);
+ await assert.rejects(()=>review(w,original),/held locally/);
+ const replacement=await add();
+ await assert.rejects(()=>review(w,original),/Publish and confirm/);
+ assert.deepEqual(w.state().drafts.find(d=>d.id===original.id),originalBytes);assert.equal(writes(f).length,0);
+ const replacementIntent=await prepare(w,replacement);
+ await assert.rejects(()=>review(w,original),/pending garbage requests/);
+ const result=await w.run(replacement.id);
+ // A committed reply is not enough while the local replacement intent
+ // still awaits explicit confirmation.
+ await assert.rejects(()=>review(w,original),/pending garbage requests/);
+ await w.resolve(replacement.id,result,'confirm');
+ const reviewed=await review(w,original);
+ assert.deepEqual(reviewed.release.replacement,result.result.current);
+ assert.deepEqual(reviewed.release.localRule,project(w.state().local).garbage[0]);
+ assert.equal(reviewed.base.target.key,g.key);assert.deepEqual(reviewed.base.record.value,old);
+ assert.deepEqual(w.state().drafts.find(d=>d.id===original.id),originalBytes);
+ const prepared=await w.prepare(original.id,reviewed);
+ assert.equal(prepared.id,original.id);assert.equal(prepared.hold,true);assert.equal(prepared.release.attempted,false);
+ assert.deepEqual(prepared.before,original.before);assert.deepEqual(prepared.intent.change,remove);assert.equal(prepared.intent.expectedRevision,reviewed.base.revision);
+ assert.notEqual(prepared.intent.requestId,replacementIntent.intent.requestId);assert.equal(writes(f).length,1);
+ const done=await w.run(original.id);assert.equal(done.result.status,'saved');assert.ok(done.result.current.record.deleted_at);assert.deepEqual(done.result.current.record.value,old);
+ const final=await w.resolve(original.id,done,'confirm');assert.equal(final.drafts.length,0);assert.deepEqual(final.local.garbage,[{...rule,id:'g2',label:'Paper',days:[5],weeks:[2,4]}]);
+ assert.equal(final.history.at(-1).draft.hold,true);assert.equal(final.history.at(-1).draft.release.attempted,true);
+ assert.deepEqual(f.server.snapshot(A,g2),result.result.current);assert.equal(writes(f).length,2);
+});
+test('N5R-D2 replacement requires exact local and live remote schedule, not an unrelated row, pending draft, or mixed inventory',async()=>{
+ const {f,w,original,replacement,g2,add}=await heldFixture(),d=await add(),projected=project(w.state().local).garbage[0];
+ const raw=f.storage.getItem(w.storageKey);
+ f.server.legacy(A,C.target('garbage','foreign'),put({...projected,id:'foreign'}));
+ await assert.rejects(()=>review(w,original),/Publish and confirm/);
+ f.server.legacy(A,g2,put({...projected,days:[]}));
+ await assert.rejects(()=>review(w,original),/Publish and confirm/);
+ f.server.legacy(A,g2,put(projected));
+ await assert.rejects(()=>review(w,original),/Publish and confirm/); // unconfirmed replacement draft
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.equal(writes(f).length,0);
+ await w.localOnly(d.id); // separately confirmed live remote data now matches local
+ const reviewable=await review(w,original);assert.equal(reviewable.release.replacement.target.key,'g2');
+ f.server.legacy(A,C.target('garbage','foreign'),put({...projected,id:'foreign',icon:'constructor'}));
+ await assert.rejects(()=>review(w,original),/needs reconciliation/);
+ f.server.legacy(A,C.target('garbage','foreign'),remove);
+ f.server.legacy(A,scalar,put([projected]));
+ await assert.rejects(()=>review(w,original),/Live legacy garbage/);
+ f.server.legacy(A,scalar,remove);
+ f.server.legacy(A,g2,put({...projected,days:[2]}));
+ await assert.rejects(()=>review(w,original),/Publish and confirm/);
+ const before=w.state().local;await w.capture(before,{...before,garbage:[replacement,rule]});
+ await assert.rejects(()=>review(w,original),/exists locally again/);
+ assert.equal(writes(f).length,0);
+});
+test('N5R-D2 held deletion review is exact, stale replacement or target cannot prepare or replace the original draft',async()=>{
+ const {f,w,original,g2,publish}=await heldFixture();await publish();
+ const rv=await review(w,original),raw=f.storage.getItem(w.storageKey);
+ await assert.rejects(()=>w.prepare(original.id,C.clone(rv)),/Review the exact/);
+ const changed=C.clone(rv);changed.release.localRule.days=[0];await assert.rejects(()=>w.prepare(original.id,changed),/Review the exact/);
+ const replacement=f.server.snapshot(A,g2).record.value;
+ f.server.legacy(A,g2,put({...replacement,extra:{newer:true}}));
+ await assert.rejects(()=>w.prepare(original.id,rv),/replacement garbage category changed/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);
+ const refreshed=await review(w,original);
+ f.server.legacy(A,g,put({...refreshed.base.record.value,label:'New remote category'}));
+ await assert.rejects(()=>w.prepare(original.id,refreshed),/target changed/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.equal(writes(f).length,1);
+ const p=await prepare(w,original);assert.equal(p.intent.expectedRevision,f.server.snapshot(A,g).revision);assert.equal(p.release.replacement.record.value.extra.newer,true);
+});
+test('N5R-D2 first-send refusal keeps unsent preparation, explicit reopen retains history and creates a new reviewed UUID',async()=>{
+ const {f,w,original,replacement,g2,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original),raw=f.storage.getItem(w.storageKey);
+ const remote=f.server.snapshot(A,g2).record.value;
+ f.server.legacy(A,g2,put({...remote,days:[0]}));
+ await assert.rejects(()=>w.run(original.id),/Publish and confirm|replacement garbage category changed/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.equal(writes(f).length,1);
+ f.server.legacy(A,g2,put(remote));
+ await assert.rejects(()=>w.run(original.id),/replacement garbage category changed/);
+ const reopened=await w.resetHeldDeletion(original.id),fresh=reopened.drafts.find(d=>d.itemId==='g1');
+ assert.notEqual(fresh.id,original.id);assert.equal(fresh.hold,true);assert.equal(fresh.intent,null);
+ assert.deepEqual(reopened.history.at(-1).draft.intent,p.intent);assert.equal(reopened.history.at(-1).draft.release.attempted,false);
+ const second=await prepare(w,fresh);assert.notEqual(second.intent.requestId,p.intent.requestId);
+ // A local change also invalidates the unsent preparation.
+ const before=w.state().local;await w.capture(before,{...before,garbage:[{...replacement,days:[]}]});
+ await assert.rejects(()=>w.run(fresh.id),/held locally/);
+ assert.equal(w.state().drafts.find(d=>d.id===fresh.id).release.attempted,false);
+ assert.equal(writes(f).length,1);
+ await w.resetHeldDeletion(fresh.id);assert.equal(w.state().drafts.find(d=>d.itemId==='g1').hold,true);
+});
+test('N5R-D2 dispatch marker persists before write; lost reply reload retries same UUID even if replacement later changes',async()=>{
+ const {f,w,original,g2,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original),bytes=f.storage.getItem(w.storageKey);
+ f.storage.fail=true;await assert.rejects(()=>w.run(original.id),/quota/);f.storage.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),bytes);assert.equal(writes(f).length,1);
+ f.server.loseNextReply();await assert.rejects(()=>w.run(original.id),/not confirmed/);
+ const reload=f.writer(),pending=reload.state().drafts.find(d=>d.id===original.id);
+ assert.equal(pending.release.attempted,true);assert.deepEqual(pending.intent,p.intent);
+ assert.ok(f.server.snapshot(A,g).record.deleted_at);assert.equal(Object.keys(f.server.state().receipts).length,2);
+ await assert.rejects(()=>reload.resetHeldDeletion(original.id),/attempted deletion/);
+ await assert.rejects(()=>reload.localOnly(original.id),/Prepared Sukkiri request/);
+ const replacement=f.server.snapshot(A,g2).record.value;
+ f.server.legacy(A,g2,put({...replacement,days:[1]}));
+ const before=reload.state().local;await reload.capture(before,{...before,garbage:[{...before.garbage[0],days:[2]}]});
+ const competing=reload.state().drafts.find(d=>d.itemId==='g2');
+ await assert.rejects(()=>prepare(reload,competing),/Resolve the original recovered/);
+ const replay=await reload.run(original.id);assert.equal(replay.result.replayed,true);assert.equal(replay.result.request_id,p.intent.requestId);
+ await reload.resolve(original.id,replay,'confirm');
+ const sent=writes(f).filter(x=>x.args.p_target.key==='g1');assert.deepEqual(sent.map(x=>x.args.p_request_id),[p.intent.requestId,p.intent.requestId]);assert.ok(sent.every(x=>C.same(x.args.p_change,p.intent.change)));
+ assert.equal(Object.keys(f.server.state().receipts).length,2);
+ assert.equal(f.server.snapshot(A,g2).record.value.days[0],1);
+});
+test('N5R-D2 target race at dispatch produces conflict, and reapply is a new held draft requiring fresh review',async()=>{
+ const {f,w,original,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original);let raced=false;
+ const writer=C.createWriter({scope:f.scope(),storage:f.storage,locks:f.l,project,newId:randomUUID,client:{rpc:(n,a)=>{
+  if(n==='ga_calendar_shared_write'&&!raced){raced=true;const v=f.server.snapshot(A,g).record.value;f.server.legacy(A,g,put({...v,label:'Concurrent remote edit'}));}
+  return f.server.rpc(A,n,a);
+ }}});
+ const result=await writer.run(original.id);assert.equal(result.result.status,'conflict');assert.equal(result.result.current.record.value.label,'Concurrent remote edit');
+ const resolved=await writer.resolve(original.id,result,'reapply'),d=resolved.drafts.find(x=>x.itemId==='g1');
+ assert.equal(d.hold,true);assert.equal(d.intent,null);assert.notEqual(d.id,original.id);
+ assert.deepEqual(resolved.history.at(-1).draft.intent,p.intent);
+ await assert.rejects(()=>writer.prepare(d.id),/Review current/);
+ const replacement=await prepare(writer,d);assert.notEqual(replacement.intent.requestId,p.intent.requestId);
+ assert.equal(replacement.intent.expectedRevision,result.result.current.revision);
+});
+test('N5R-D2 recovery survives account re-entry without transferring proof or reusing a possibly dispatched request',async()=>{
+ const {f,w,original,publish}=await heldFixture();await publish();
+ const rv=await review(w,original);f.bind(B);const b=f.writer();assert.equal(b.state().drafts.length,0);
+ await assert.rejects(()=>b.prepare(original.id,rv),/draft changed/);
+ f.bind(A);const a=f.writer();await assert.rejects(()=>a.prepare(original.id,rv),/Review the exact/);
+ const p=await prepare(a,original);
+ const h=f.server.holdNextWrite(),run=a.run(original.id);await h.begun;
+ f.bind(B);assert.equal(f.writer().state().drafts.length,0);
+ h.release();await assert.rejects(run,/account changed/);
+ f.bind(A);const back=f.writer(),pending=back.state().drafts.find(d=>d.id===original.id);
+ assert.deepEqual(pending.intent,p.intent);assert.equal(pending.release.attempted,true);
+ const replay=await back.run(original.id);assert.equal(replay.result.replayed,true);await back.resolve(original.id,replay,'confirm');
+});
+test('N5R-D2 malformed release evidence and missing locks fail closed, ordinary held puts remain held',async()=>{
+ const {f,w,original,publish}=await heldFixture();await publish();const p=await prepare(w,original),raw=f.storage.getItem(w.storageKey);
+ const noLock=f.writer(f.scope(),{});await assert.rejects(()=>noLock.run(original.id),/Web Locks/);
+ for(const alter of [d=>delete d.release,d=>{d.release.attempted='false';},d=>{d.release.replacement.owner=B;},d=>{d.release.localRule.days=[];}]){
+  const s=C.clone(w.state()),d=s.drafts.find(x=>x.id===original.id);alter(d);f.storage.setItem(w.storageKey,C.canonical(s));const corrupt=f.storage.getItem(w.storageKey);
+  await assert.rejects(()=>w.run(original.id));assert.equal(f.storage.getItem(w.storageKey),corrupt);f.storage.setItem(w.storageKey,raw);
+ }
+ assert.deepEqual(w.state().drafts.find(d=>d.id===original.id).intent,p.intent);
+ assert.equal(writes(f).length,1);
+ const f2=fixture(),w2=f2.writer(),v=local();const d=await edit(w2,v,{...v,garbage:[{...rule,days:[]}]});assert.equal(d.hold,true);
+ await w2.capture(w2.state().local,{...v,garbage:[{...rule,days:[]},{...rule,id:'g2',days:[4]}]});
+ await assert.rejects(()=>prepare(w2,d),/held locally/);assert.equal(writes(f2).length,0);
+});

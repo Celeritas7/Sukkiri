@@ -199,7 +199,7 @@
   let st;try{st=s.writer.state();}catch(e){host.appendChild(el('p',e.message));return;}
   for(const path of ['cycles','garbage']){
    const v=s.inventory[path];if(!v)continue;
-   const item=el('div',undefined,'item');item.appendChild(el('h3','Reviewed '+path+' inventory'),pre(v));
+   const item=el('div',undefined,'item');item.append(el('h3','Reviewed '+path+' inventory'),pre(v));
    if(path==='garbage'&&v.records.some(x=>x.target.key===''&&x.record.deleted_at===null)){
     if(v.records.length===1){
      button(item,'Prepare exact legacy scalar conversion','migrate',async()=>{
@@ -213,8 +213,11 @@
   host.appendChild(el('h3','Saved schedule drafts ('+st.drafts.length+')'));
   for(const d of st.drafts){
    const item=el('div',undefined,'item');item.dataset.draft=d.id;
-   item.appendChild(el('strong',d.path+' / '+(d.itemId||'legacy scalar')+(d.intent?' — original request pending':' — local draft')),pre(d.desired));
-   if(d.hold)item.appendChild(el('p','No garbage weekdays configured when edited. Held locally; Calendar fallback preserved.'));
+   item.append(el('strong',d.path+' / '+(d.itemId||'legacy scalar')+(d.intent?' — original request pending':' — local draft')),pre(d.desired));
+   const heldRemoval=d.hold&&d.path==='garbage'&&d.desired.op==='remove';
+   if(d.hold)item.appendChild(el('p',heldRemoval?
+    'Originally held when no weekdays remained. Recover only after a different configured local rule is published and confirmed.':
+    'No garbage weekdays configured when edited. Held locally; Calendar fallback preserved.'));
    const review=s.reviews.get(d.id),displayed=s.results.get(d.id);
    if(!d.intent){
     if(d.base&&d.path==='cycles')button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
@@ -223,20 +226,31 @@
      const p=await s.writer.review(d.id,v);if(active(s)){s.reviews.set(d.id,p);say(s,'Compare the displayed exact server row and proposed payload.');}
     },d.id,s);
     if(review){
-     item.appendChild(el('p','Exact reviewed row and proposed payload'),pre(review));
-     if(!d.hold)button(item,'Prepare this reviewed request','prepare-reviewed',async()=>{
-      requireStored(s);if(!confirm('Prepare this exact payload against the displayed revision?'))return;
+     item.append(el('p','Exact reviewed row and proposed payload'),pre(review));
+     if(review.release)item.appendChild(el('p','The displayed replacement must remain configured locally and confirmed remotely. Preparation and first send recheck the exact rows.'));
+     if(!d.hold||heldRemoval&&review.release)button(item,heldRemoval?'Prepare reviewed held deletion':'Prepare this reviewed request','prepare-reviewed',async()=>{
+      requireStored(s);
+      if(!confirm(heldRemoval?'Prepare removal of the displayed original row using the displayed confirmed replacement? No deletion is sent yet.':'Prepare this exact payload against the displayed revision?'))return;
       await s.writer.prepare(d.id,review);say(s,'Original request retained. Send explicitly.');
      },d.id,s);
     }
     button(item,'Keep local only (retain history)','local-only',async()=>{requireStored(s);await s.writer.localOnly(d.id);say(s,'Original local draft retained in history.');},d.id,s);
    }else{
     item.appendChild(pre(d.intent));
+    if(d.release){
+     item.append(el('p',d.release.attempted?'Deletion may have been dispatched. Retry only its original request.':'Unsent recovered deletion. Replacement and target must still match before first dispatch.'),pre(d.release));
+     if(!d.release.attempted)button(item,'Reopen unsent held deletion for review','reset-held-deletion',async()=>{
+      requireStored(s);
+      if(!confirm('Archive this unsent preparation and reopen the original held deletion for a fresh review?'))return;
+      await s.writer.resetHeldDeletion(d.id);s.reviews.delete(d.id);s.results.delete(d.id);
+      say(s,'Unsent preparation retained in history. Review the held deletion again.');
+     },d.id,s);
+    }
     button(item,'Send / retry original request','send',async()=>{
      requireStored(s);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
     },d.id,s);
     if(displayed){
-     item.appendChild(el('strong',displayed.result.status==='conflict'?'Conflict — current state':'Saved receipt — current state'),pre(displayed));
+     item.append(el('strong',displayed.result.status==='conflict'?'Conflict — current state':'Saved receipt — current state'),pre(displayed));
      const resolve=async action=>{requireStored(s);await s.writer.resolve(d.id,displayed,action);if(active(s)){s.results.delete(d.id);s.reviews.delete(d.id);say(s,action==='reapply'?'Original request archived; review new draft before preparing.':'Original intent retained in history. Private Sukkiri history was not rewritten.');}};
      if(displayed.result.status==='saved')button(item,'Confirm displayed result','confirm',()=>resolve('confirm'),d.id,s);
      else{
@@ -247,7 +261,7 @@
    }
    host.appendChild(item);
   }
-  if(st.history.length){const detail=el('details');detail.appendChild(el('summary','Retained history ('+st.history.length+')'),pre(st.history));host.appendChild(detail);}
+  if(st.history.length){const detail=el('details');detail.append(el('summary','Retained history ('+st.history.length+')'),pre(st.history));host.appendChild(detail);}
  }
  window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,
   fixture:F,get app(){return stage?.app;},get writer(){return stage?.writer;},get context(){return stage;},snapshot:()=>snapshot(stage.app)};
