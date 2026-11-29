@@ -106,3 +106,63 @@ Candidate 27's authorization is account-owner/path capability, not
 independent app attestation. Production caller integration, legacy ownership
 reconciliation, N8/N9 and the final G0 acceptance remain gated. N5C is the
 last preparation in Batch 1; perform Review 1 before N6. Do not auto-merge.
+
+### N5R-D1 — Calendar-owned collection evidence and deletion cache
+
+N5R-C Calendar #7 merged at `aa295d62d1fcc4ce85370b885fdd6a417267d72e`
+with 43 original and 24 controller tests plus copied-app browser acceptance
+on head `8bf993c1fd0c3dee573256f78bdcae11f86544dc`. Commonplace #180
+(candidate 28) merged at `f5d23fb08996b91da725ea3a08fc79ba0d25ccef` after
+712 native, 176 browser and 112 real disposable Supabase groups passed.
+Use the [explicit collection contract](https://github.com/Celeritas7/Commonplace/blob/f5d23fb08996b91da725ea3a08fc79ba0d25ccef/platform/acceptance/CALENDAR-COLLECTION-READ-READINESS.md).
+
+The prepared Sukkiri adapter no longer reads the grouped view. It calls
+ga_calendar_collection_read with consumer sukkiri separately for away, done,
+overrides, block, show, wm and historical Calendar garbage. Validate exact
+owner/source/target envelope, ordered unique retained keys, full row evidence,
+structural status, opaque revisions and safe sequence. Validate actual dates,
+boolean/map shapes, garbage identities, schedule values and safe display
+icons/colors before exposing a value. Distinguish a live false/empty scalar
+from absence; garbage null is a live no-rule value, not a tombstone.
+Mixed/unreviewed/malformed data is held; only explicit reviewed deletion
+removes that remote overlay. Own configured garbage still takes precedence;
+if none is configured, the original component's gcats() uses only the
+confirmed Calendar fallback. Away-day clashes use the original riskVals()
+and awayDays(); never change completion history or local garbage rules.
+
+New separate owner/path cache slots are
+`sk-n5r-d1-calendar-v1:<owner>:<path>`. Retain complete validated snapshots
+including tombstones. Compare per-row versions, retained keys and maximum
+sequence to prevent older/inconsistent responses or a physical purge from
+silently clearing data. A missing collection preserves confirmed data.
+N5C's existing owner-scoped value/sequence slot
+`sk-n5c-calendar-read-v1:<owner>` is read-only compatibility evidence until
+superseded by a complete validated snapshot at a newer sequence (or an
+equal consistent projection); its original bytes are never rewritten or
+automatically attributed to another account. Legacy corruption is held per
+path; a valid complete new snapshot may establish evidence without overwriting
+those bytes. Once a new slot exists, it is preferred even after explicit
+deletion. A corrupt new slot never falls back to old legacy data; last good
+in-memory evidence is retained when possible. A cold restart after deletion
+of the entire new cache slot cannot prove missing local evidence; storage
+loss/device reconciliation remains a separate acceptance gate.
+
+Per-path Web Locks and exact stored bytes protect concurrent updates. A
+2.4 MB slot limit, unavailable locks, quota errors and corrupt bytes fail
+closed without pruning. Scope epochs and captured original tokens reject
+late A-B-A results. Independent same-path flights may be shared; other paths
+update while a transport waits. The read-only section updates without
+rebuilding private edit inputs or occupying the shared writer busy flag.
+The preview retains manual refresh; account binding restores validated local
+cache, and storage/focus refresh sees other tabs' confirmed cache. No refresh
+publishes a draft, writes the unscoped mirror or changes the private journal.
+
+Acceptance includes equivalent regression coverage for the replaced N5C
+grouped-read helper, eight new controller cases, and the existing browser
+suite plus the actual extracted away-risk/garbage callbacks, legacy cache,
+explicit deletion, offline reload, delayed account response, input continuity
+and zero shared writes. Screenshots are from the isolated harness, not the
+full DC renderer or installed PWA. No hosted activation/SQL, private backup
+or original app/runtime changes. Sukkiri #4 remains untouched; N5R-D2 held
+garbage deletion, N5R-E/F1/F2 rejection recovery and N5R-G1/G2 capacity/runtime
+remain separate.

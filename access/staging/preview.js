@@ -51,10 +51,55 @@
   return drain(s);
  }
  function requireStored(s){if(s.unsaved.length||s.flight||s.storageBlocked)throw Error('Store or copy the unsaved local changes first.');}
+ function renderCalendar(s){
+  if(!active(s))return;
+  const status=$('calendar-read-status'),effective=$('calendar-effective');
+  status.replaceChildren();
+  if(!s.adapter){
+   status.appendChild(el('p','Guest — Calendar shared data is not loaded.'));
+  }else{
+   status.appendChild(el('p',s.readFlight?'Refreshing independent Calendar paths…':'Calendar data — read only'));
+   for(const path of SkN5RD1.paths){
+    const d=s.calendarDetails[path];
+    if(!d)continue;
+    const line=el('p',path+': '+d.status+' ('+d.note+')');line.dataset.calendarPath=path;status.appendChild(line);
+   }
+  }
+  const app=s.app;
+  // Use the original component's practical-data consumers. Only update
+  // the read-only section; never replace active private edit controls.
+  const risks=app.riskVals(app.state).riskItems.filter(x=>x.sev==='block');
+  const cats=app.gcats(),fromLocal=(app.state.garbage||[]).some(g=>(g.days||[]).length);
+  effective.replaceChildren(
+   el('p','Away-day clashes: '+risks.length),pre(risks.map(x=>({id:x.id,name:x.name,why:x.why}))),
+   el('p',fromLocal?'Garbage schedule: own configured rules':'Garbage schedule: Calendar fallback, if available'),
+   pre(cats.map(x=>({id:x.id,label:x.label,days:x.days,weeks:x.weeks||[]}))));
+  $('calendar-read').replaceChildren(pre(s.calendar));
+ }
+ function applyCalendar(s){
+  if(!active(s)||!s.adapter)return;
+  // Re-read the current cache instead of installing a combined result
+  // captured before a different path or tab committed.
+  const v=s.adapter.calendarState();
+  s.calendar=v.values;s.calendarDetails=v.details;renderCalendar(s);
+ }
  async function pullCalendar(app){
-  const s=stage;if(!s||s.app!==app||!s.adapter)return false;
-  try{const v=await s.adapter.pullCalendar();if(active(s)){s.calendar=v;say(s,'Calendar-owned practical data read only.');render(s);}return true;}
-  catch(e){if(active(s))say(s,'Calendar read unavailable or ambiguous. Last good account cache retained.');return false;}
+  const s=stage;if(!active(s)||s.app!==app||!s.adapter)return false;
+  if(s.readFlight)return s.readFlight;
+  const work=(async()=>{
+   try{
+    await s.adapter.pullCalendar(()=>{if(active(s))applyCalendar(s);});
+    return active(s);
+   }catch(e){
+    if(active(s)){applyCalendar(s);say(s,'Calendar read not confirmed. Last good account cache retained.');}
+    return false;
+   }
+  })();
+  s.readFlight=work;renderCalendar(s);
+  try{return await work;}finally{
+   if(s.readFlight===work)s.readFlight=null;
+   if(active(s))applyCalendar(s);
+  }
  }
  function calendarValue(app,path,fallback){return stage?.app===app&&stage.calendar&&Object.hasOwn(stage.calendar,path)?clone(stage.calendar[path]):fallback;}
  async function reviewPush(app,force){
@@ -72,12 +117,12 @@
   if(stage?.owner===owner)return stage;
   F.selectOwner(owner);const scope=accounts.bind(owner);
   const unsaved=pendingByOwner.get(owner)||[];pendingByOwner.set(owner,unsaved);
-  const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false};
+  const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},calendarDetails:{},readFlight:null,unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false};
   stage=s;
   if(scope){
    const adapter=SkN5CAdapter.SukkiriHub(F.sb,{scope,storage:localStorage,locks:navigator.locks,project:v=>project(s.app,v)});
    s.adapter=adapter;s.writer=adapter.writer;
-   try{s.calendar=adapter.calendarCache();}catch(e){s.message='Calendar cache needs review; original bytes retained.';}
+   try{const cached=adapter.calendarState();s.calendar=cached.values;s.calendarDetails=cached.details;}catch(e){s.message='Calendar cache needs review; original bytes retained.';}
   }
   s.app=new SkN5CComponent();
   // Restore unsaved private local changes for the same owner only.
@@ -134,8 +179,11 @@
   },undefined,s);garbageHost.appendChild(addG);
   const actions=$('shared-actions');actions.replaceChildren();
   button(actions,'Push cycles to calendar (review only)','force',()=>log.pushNow(),undefined,s);
-  button(actions,'Read Calendar practical data','pull',()=>app.pullCalAway(),undefined,s);
-  $('calendar-read').replaceChildren(pre(s.calendar));renderRecovery(s);
+  // Read-only refresh does not occupy the writer's busy flag or re-render
+  // forms while an independent collection is slow.
+  const pull=el('button','Read Calendar practical data');pull.type='button';pull.dataset.action='pull';
+  pull.onclick=()=>{if(active(s))void app.pullCalAway();};actions.appendChild(pull);
+  renderCalendar(s);renderRecovery(s);
  }
  function renderRecovery(s){
   if(!active(s))return;
@@ -204,7 +252,12 @@
  window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,
   fixture:F,get app(){return stage?.app;},get writer(){return stage?.writer;},get context(){return stage;},snapshot:()=>snapshot(stage.app)};
  $('sign-a').onclick=()=>bind(F.A);$('sign-b').onclick=()=>bind(F.B);$('guest').onclick=()=>bind(null);
- window.addEventListener('storage',e=>{const s=stage;if(active(s)&&s.writer&&e.key===s.writer.storageKey)renderRecovery(s);});
+ window.addEventListener('storage',e=>{
+  const s=stage;if(!active(s)||!s.writer)return;
+  if(e.key===s.writer.storageKey)renderRecovery(s);
+  if(s.adapter.isCalendarCacheKey(e.key))applyCalendar(s);
+ });
+ window.addEventListener('focus',()=>{const s=stage;if(active(s)&&s.adapter)applyCalendar(s);});
  window.addEventListener('beforeunload',e=>{if([...pendingByOwner.values()].some(x=>x.length)){e.preventDefault();e.returnValue='';}});
  bind(F.getOwner());
 })();

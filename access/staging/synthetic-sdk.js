@@ -10,7 +10,8 @@
   const save=s=>storage.setItem(key,JSON.stringify(s));
   const address=t=>JSON.stringify([t.doc,t.path,t.key]);
   const revision=n=>n.toString(16).padStart(32,'0');
-  let offline=false,lost=false,malform=false,hold=null;
+  let offline=false,lost=false,malform=false,hold=null,remoteHold=null;
+  const remoteOverrides=new Map();
   const ok=data=>({data:clone(data),error:null}),err=(code,message)=>({data:null,error:{code,message}});
   function snap(s,owner,t){
    const row=s.rows[owner]?.[address(t)]||null;
@@ -29,12 +30,29 @@
     value:c.op==='put'?clone(c.value):clone(old.value),seq,deleted_at:c.op==='remove'?'2026-11-29T00:00:00Z':null,updated_at:'2026-11-29T00:00:00Z'};
    s.rows[owner][address(t)]=row;return snap(s,owner,t);
   }
+  function collection(s,owner,path){
+   const records=Object.values(s.rows[owner]||{}).filter(r=>r.doc===C.doc&&r.path===path&&r.owner_app==='cal')
+    .map(r=>snap(s,owner,{doc:r.doc,app:r.owner_app,path:r.path,key:r.item_key})).sort((a,b)=>a.target.key<b.target.key?-1:a.target.key>b.target.key?1:0);
+   const live=records.filter(r=>r.record.deleted_at===null),hasScalar=live.some(r=>r.target.key===''),hasItems=records.some(r=>r.target.key!=='');
+   const bad=records.some(r=>new TextEncoder().encode(r.target.key).length>1024||/[\x00-\x1f\x7f-\x9f]/.test(r.target.key)||path!=='garbage'&&r.target.key!=='');
+   const max=records.length?Math.max(...records.map(r=>r.record.seq)):null;
+   return {protocol:'calendar.shared.collection.v1',owner,consumer:'sukkiri',source_app:'cal',doc:C.doc,path,
+    status:!records.length?'absent':bad?'unreviewed':hasScalar&&hasItems?'mixed':!live.length?'deleted':hasScalar?'scalar':'items',
+    revision:max===null?null:revision(max),max_seq:max,records};
+  }
   async function rpc(owner,name,args){
    calls.push({owner,name,args:clone(args)});
    if(![A,B].includes(owner))return err('42501','synthetic owner required');
    if(offline)return err('NETWORK','Synthetic offline');
    const s=get();
    try{
+    if(name==='ga_calendar_collection_read'){
+     const path=args.p_path;
+     if(args.p_consumer!=='sukkiri'||!['away','done','overrides','block','show','wm','garbage'].includes(path))return err('22023','Unreviewed collection');
+     const result=remoteOverrides.get(owner+':'+path)||ok(collection(s,owner,path));
+     if(remoteHold&&remoteHold.path===path){const h=remoteHold;remoteHold=null;h.started();await h.wait;}
+     return clone(result);
+    }
     if(name==='ga_calendar_shared_list')return ok(list(s,owner,args.p_path));
     if(name==='ga_calendar_shared_read')return ok(snap(s,owner,args.p_target));
     if(name!=='ga_calendar_shared_write')return err('42501','unreviewed synthetic RPC');
@@ -68,6 +86,10 @@
    }catch(e){return err('22023','Synthetic contract: '+e.message);}
   }
   return {rpc,A,B,calls:()=>clone(calls),state:get,snapshot:(owner,t)=>snap(get(),owner,t),
+   collection:(owner,path)=>clone(collection(get(),owner,path)),
+   overrideCollection(owner,path,result){const k=owner+':'+path;if(result===null)remoteOverrides.delete(k);else remoteOverrides.set(k,clone(result));},
+   holdNextRemote(path='away'){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);remoteHold={path,wait,started};return {begun,release};},
+   purge(owner,t){const s=get();delete s.rows[owner]?.[address(t)];save(s);},
    legacy(owner,t,c){const s=get(),r=mutate(s,owner,t,c);save(s);return r;},
    offline(v){offline=!!v;},loseNextReply(){lost=true;},malformNextReply(){malform=true;},
    holdNextWrite(){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);hold={wait,started};return {begun,release};}};
@@ -75,6 +97,7 @@
  function browserFixture(storage,sessionStorage){
   if(!['127.0.0.1','localhost','[::1]'].includes(location.hostname))throw Error('N5C preview requires loopback.');
   const db=server(storage),SESSION='sk-n5c-synthetic-owner';
+  db.offline(sessionStorage.getItem('sk-n5r-d1-offline')==='1');
   const getOwner=()=>[A,B].includes(sessionStorage.getItem(SESSION))?sessionStorage.getItem(SESSION):null;
   const selectOwner=o=>{if(o!==null&&![A,B].includes(o))throw Error('Synthetic account required.');if(o)sessionStorage.setItem(SESSION,o);else sessionStorage.removeItem(SESSION);};
   function builder(fn){
@@ -87,15 +110,9 @@
   const sb={
    auth:{getSession:async()=>({data:{session:getOwner()?{user:{id:getOwner(),is_anonymous:false},access_token:'synthetic:'+getOwner()}:null},error:null})},
    rpc:(n,a)=>builder(h=>db.rpc(ownerFrom(h),n,a)),
-   from(table){
-    if(table!=='akatsuki_docs')throw Error('Private and legacy tables are not available in the N5C fixture.');
-    return {select(){return {eq(){return builder(h=>{
-     const owner=ownerFrom(h);if(![A,B].includes(owner))return {error:{code:'42501'}};
-     return {data:JSON.parse(sessionStorage.getItem('sk-n5c-remote:'+owner)||'[]'),error:null};
-    });}};}};
-   }
+   from(){throw Error('Grouped views and private tables are unavailable in N5R-D1.');}
   };
-  return {...db,sb,getOwner,selectOwner,remote(owner,rows){sessionStorage.setItem('sk-n5c-remote:'+owner,JSON.stringify(rows));}};
+  return {...db,sb,getOwner,selectOwner,offline(v){db.offline(v);if(v)sessionStorage.setItem('sk-n5r-d1-offline','1');else sessionStorage.removeItem('sk-n5r-d1-offline');}};
  }
  const api={A,B,server,browserFixture};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.SkN5CMock=api;

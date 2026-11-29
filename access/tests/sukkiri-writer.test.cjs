@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
-const C=require('../staging/sukkiri-writer.js'),M=require('../staging/synthetic-sdk.js'),Adapter=require('../staging/sukkiri-adapter.js');
+const C=require('../staging/sukkiri-writer.js'),M=require('../staging/synthetic-sdk.js'),R=require('../staging/calendar-collection-cache.js');
 const {A,B}=M,cycle={id:'c1',name:'Clean 日本語',days:7,last:Date.parse('2026-11-20T00:00Z'),wk:true,gaps:[4,5]},
  rule={id:'g1',jp:'燃',label:'Burnable',short:'BURN',icon:'flame',color:'#123456',days:[1,4],weeks:[],note:'private note'};
 const local=()=>({cycles:[C.clone(cycle)],garbage:[C.clone(rule)],points:100,log:[{text:'private log'}],areas:[{id:'bed',ideal:'private-photo'}],shop:[{id:'s1'}],timers:[{id:'t1'}],removedIds:[]});
@@ -129,13 +129,24 @@ test('N5C A-B-A invalidates late result and token; B cannot adopt original draft
  const c=C.accountClient(sb,scope),pending=c.rpc('ga_calendar_shared_read',{p_target:t});await begun;assert.deepEqual(headers,['Authorization','Bearer token-'+A]);
  owner=B;sessionOwner=B;accounts.bind(B);assert.equal(signal.aborted,true);owner=A;sessionOwner=A;accounts.bind(A);release();await assert.rejects(pending,/account changed/);
 });
-test('N5C Calendar reads retain scope, filter other writers and ignore older sequence; malformed reads cannot replace cache',async()=>{
- const one=Adapter.readCalendarRows([{owner_app:'cal',path:'away',seq:2,scalar:['2026-11-29']},{owner_app:'sukkiri',path:'away',seq:3,scalar:[]},{owner_app:'cal',path:'cycles',seq:9,items:[]}]);
- assert.deepEqual(one,{away:{seq:2,value:['2026-11-29']}});
- assert.deepEqual(Adapter.mergeCalendar(one,{away:{seq:1,value:[]}}),one);
- assert.throws(()=>Adapter.mergeCalendar(one,{away:{seq:2,value:[]}}),/inconsistent/);
- assert.deepEqual(Adapter.mergeCalendar(one,{}),one);
- assert.throws(()=>Adapter.readCalendarRows([{owner_app:'cal',path:'away',seq:3,scalar:'wrong'}]),/Malformed/);
+test('N5C Calendar cache continuity through N5R-D1: owner scope, older sequence, absence and malformed values',async()=>{
+ const f=fixture(),r=R.create({scope:f.scope(),client:{rpc:(n,a)=>f.server.rpc(A,n,a)},storage:f.storage,locks:f.l});
+ const legacy=C.canonical({owner:A,paths:{away:{seq:2,value:['2026-11-29']}}});
+ f.storage.setItem(r.legacyKey,legacy);
+ assert.deepEqual(r.current().values,{away:['2026-11-29']});
+ // An absent Calendar path, even with another source's row, is not deletion.
+ f.server.legacy(A,C.target('cycles','sk_other'),put({...project(local()).cycles[0],id:'sk_other'}));
+ assert.deepEqual((await r.refresh('away')).values,{away:['2026-11-29']});
+ const t={doc:'calapp_sukkiri',app:'cal',path:'away',key:''};
+ f.server.legacy(A,t,put([]));
+ const inconsistent=f.server.collection(A,'away');assert.equal(inconsistent.max_seq,2);
+ assert.deepEqual((await r.refresh('away')).values,{away:['2026-11-29']});
+ f.server.legacy(A,t,put('wrong'));assert.deepEqual((await r.refresh('away')).values,{away:['2026-11-29']});
+ f.server.legacy(A,t,put(['2026-12-01']));
+ assert.deepEqual((await r.refresh('away')).values,{away:['2026-12-01']});
+ assert.equal(f.storage.getItem(r.legacyKey),legacy);
+ f.bind(B);const other=R.create({scope:f.scope(),client:{rpc:(n,a)=>f.server.rpc(B,n,a)},storage:f.storage,locks:f.l});
+ assert.deepEqual(other.current().values,{});
 });
 test('N5C JSONB bounds and corrupted pending slots refuse unsafe sends, preserve original bytes',async()=>{
  assert.equal(C.pgBytes(put('x'.repeat(32742))),32768);assert.equal(C.pgBytes(put('日'.repeat(10914))),32768);

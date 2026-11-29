@@ -23,7 +23,7 @@ const action=(p,n,id)=>p.locator('[data-action="'+n+'"]'+(id===undefined?'':'[da
 const state=p=>p.evaluate(()=>SkN5CPreview.writer.state());
 const writes=p=>p.evaluate(()=>SkN5CPreview.fixture.calls().filter(x=>x.name==='ga_calendar_shared_write'));
 const idle=p=>p.waitForFunction(()=>!SkN5CPreview.context.busy&&!SkN5CPreview.context.flight);
-const click=async(p,n,id)=>{await action(p,n,id).click();await idle(p);};
+const click=async(p,n,id)=>{await action(p,n,id).click();await idle(p);if(n==='pull')await p.waitForFunction(()=>!SkN5CPreview.context.readFlight);};
 async function prepare(p,id){await click(p,'review-draft',id);await click(p,'prepare-reviewed',id);}
 async function pageFor(ctx,width){
  const p=await ctx.newPage();await p.setViewportSize({width,height:844});
@@ -49,7 +49,8 @@ try{
   const P=SkN5CPreview,F=P.fixture,app=P.app,C=SkN5C;
   const value=C.projection(app.state,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL).cycles.find(v=>v.id==='sk_c1');
   F.legacy(F.A,C.target('cycles','sk_sk_c1'),{op:'put',value:{...value,extra:{keep:'legacy'}}});
-  F.remote(F.A,[{path:'away',owner_app:'cal',seq:5,scalar:['2026-12-01']},{path:'away',owner_app:'sukkiri',seq:6,scalar:[]}]);
+  F.legacy(F.A,{doc:'calapp_sukkiri',app:'cal',path:'away',key:''},{op:'put',value:['2026-12-01']});
+  F.legacy(F.A,{doc:'calapp_sukkiri',app:'sukkiri',path:'away',key:'foreign'},{op:'put',value:[]});
  });
  await click(p,'force');assert.equal((await state(p)).drafts.length,0);assert.equal((await writes(p)).length,0);
  await click(p,'pull');assert.deepEqual(await p.evaluate(()=>SkN5CPreview.app.awayDays()),['2026-12-01']);
@@ -119,4 +120,113 @@ try{
  assert.deepEqual(errors,[]);assert.deepEqual(other.errors,[]);assert.deepEqual(external,[]);assert.deepEqual(other.external,[]);
  console.log('PASS N5C copied Sukkiri callbacks: force review, completion, garbage migration/replay, A-B-A, stale tabs, 360/1280 px, no page errors or external requests');
  await ctx.close();
+ // N5R-D1: same-owner legacy read-cache continuity and exact collection
+ // evidence. No private/cloud backup or actual hosted requests.
+ const readCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const left=await pageFor(readCtx,360),x=left.p;
+  const info=await x.evaluate(()=>{
+   const P=SkN5CPreview,F=P.fixture,C=SkN5C,app=P.app,T=(path,key='')=>({doc:C.doc,app:'cal',path,key});
+   const day=app.dkey(app.dueAt(app.state.cycles.find(c=>c.id==='c1')).getTime());
+   const away=F.legacy(F.A,T('away'),{op:'put',value:[day]}),show=F.legacy(F.A,T('show'),{op:'put',value:false});
+   const rule={id:'cal_g1',label:'Calendar fallback 日本語',short:'CAL',icon:'trash',color:'#123456',days:[0,1,2,3,4,5,6],weeks:[]};
+   const garbage=F.legacy(F.A,T('garbage'),{op:'put',value:[rule]});
+   const legacy=C.canonical({owner:F.A,paths:{away:{seq:away.record.seq,value:[day]},show:{seq:show.record.seq,value:false},garbage:{seq:garbage.record.seq,value:[rule]}}});
+   localStorage.setItem('sk-n5c-calendar-read-v1:'+F.A,legacy);localStorage.setItem('calapp_sukkiri','legacy unscoped original');
+   F.offline(true);return {day,legacy,rule};
+  });
+  await x.locator('#sign-a').click();await idle(x);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);
+  assert.match(await x.locator('[data-calendar-path="away"]').textContent(),/legacy/);
+  assert.ok((await x.locator('#calendar-effective').textContent()).includes('Clothes wash'));
+  assert.equal(await x.evaluate(()=>SkN5CPreview.context.calendar.show),false);
+  // A real local save makes the Sukkiri rules unscheduled; read fallback
+  // must remain a projection, not become a shared or private rule.
+  await x.evaluate(async()=>{const a=SkN5CPreview.app;await a.save({garbage:a.state.garbage.map(g=>({...g,days:[]}))});});
+  await idle(x);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.gcats()),[info.rule]);
+  const journal=await state(x);assert.equal(journal.drafts.length,5);assert.ok(journal.drafts.every(d=>d.path==='garbage'&&d.hold&&!d.intent));
+  await click(x,'pull');assert.match(await x.locator('[data-calendar-path="away"]').textContent(),/held/);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(false));await click(x,'pull');
+  assert.match(await x.locator('[data-calendar-path="away"]').textContent(),/scalar.*confirmed/);
+  assert.deepEqual(await state(x),journal);
+  const awayKey='sk-n5r-d1-calendar-v1:'+ids.A+':away',garbageKey='sk-n5r-d1-calendar-v1:'+ids.A+':garbage';
+  const stored=await x.evaluate(k=>[localStorage.getItem(k.a),localStorage.getItem(k.g)],{a:awayKey,g:garbageKey});
+  assert.ok(stored.every(Boolean));
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.gcats()),[info.rule]);
+  assert.deepEqual(await state(x),journal);
+  await x.locator('#sign-b').click();assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);assert.equal(await x.evaluate(()=>Object.hasOwn(SkN5CPreview.context.calendar,'show')),false);
+  await x.locator('#sign-a').click();assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);
+  // Hold a read for an explicit away tombstone; all other paths and
+  // the user's focused input remain usable while that transport waits.
+  await x.locator('#cycle-name').fill('Unsubmitted private input');
+  await x.evaluate(()=>{
+   const P=SkN5CPreview,F=P.fixture,T=(path,key='')=>({doc:'calapp_sukkiri',app:'cal',path,key});
+   F.offline(false);F.legacy(F.A,T('away'),{op:'remove'});
+   F.legacy(F.A,T('show'),{op:'put',value:true});
+   const old=F.collection(F.A,'garbage').records[0].record.value;
+   F.legacy(F.A,T('garbage'),{op:'put',value:[{...old[0],label:'Updated Calendar fallback'}]});
+   F.overrideCollection(F.A,'done',{data:null,error:{code:'NETWORK'}});
+   window.n5rdHeld=F.holdNextRemote('away');window.n5rdPull=P.app.pullCalAway();
+  });
+  await x.evaluate(()=>window.n5rdHeld.begun);
+  await x.waitForFunction(()=>SkN5CPreview.context.calendar.show===true&&SkN5CPreview.app.gcats().some(g=>g.label==='Updated Calendar fallback')&&SkN5CPreview.context.calendarDetails.done.note.includes('held'));
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);
+  assert.equal(await x.locator('#cycle-name').inputValue(),'Unsubmitted private input');
+  assert.ok((await x.locator('#calendar-effective').textContent()).includes('Updated Calendar fallback'));
+  assert.deepEqual(await state(x),journal);
+  await x.evaluate(()=>window.n5rdHeld.release());await x.evaluate(()=>window.n5rdPull);
+  await x.waitForFunction(()=>SkN5CPreview.context.calendarDetails.away.status==='deleted'&&!SkN5CPreview.context.readFlight);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
+  assert.equal(await x.locator('#calendar-effective > p').first().textContent(),'Away-day clashes: 0');
+  assert.equal(await x.locator('#cycle-name').inputValue(),'Unsubmitted private input');
+  const deletionBytes=await x.evaluate(k=>localStorage.getItem(k),awayKey);
+  // A late response from the original A epoch cannot resurrect the
+  // away overlay after B and a new A session have bound.
+  await x.evaluate(day=>{
+   const P=SkN5CPreview,F=P.fixture,t={doc:'calapp_sukkiri',app:'cal',path:'away',key:''};
+   F.legacy(F.A,t,{op:'put',value:[day]});
+   window.n5rdOld=F.holdNextRemote('away');window.n5rdOldPull=P.app.pullCalAway();
+  },info.day);
+  await x.evaluate(()=>window.n5rdOld.begun);
+  await x.locator('#sign-b').click();assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
+  await x.locator('#sign-a').click();await x.evaluate(()=>window.n5rdOld.release());await x.evaluate(()=>window.n5rdOldPull);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
+  assert.equal(await x.evaluate(k=>localStorage.getItem(k),awayKey),deletionBytes);
+  // Physical purge and mixed garbage preserve confirmed evidence.
+  await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture,T=(path,key='')=>({doc:'calapp_sukkiri',app:'cal',path,key});
+   F.purge(F.A,T('away'));
+   const v=F.collection(F.A,'garbage').records[0].record.value[0];F.legacy(F.A,T('garbage','cal_g1'),{op:'put',value:v});
+  });
+  await click(x,'pull');
+  assert.match(await x.locator('[data-calendar-path="away"]').textContent(),/deleted.*absent: retained/);
+  assert.match(await x.locator('[data-calendar-path="garbage"]').textContent(),/held/);
+  assert.equal(await x.evaluate(()=>SkN5CPreview.app.gcats()[0].label),'Updated Calendar fallback');
+  await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture,T=(path,key='')=>({doc:'calapp_sukkiri',app:'cal',path,key});
+   F.legacy(F.A,T('garbage'),{op:'remove'});F.legacy(F.A,T('garbage','cal_g1'),{op:'remove'});
+  });
+  await click(x,'pull');assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.gcats()),[]);
+  assert.match(await x.locator('[data-calendar-path="garbage"]').textContent(),/deleted/);
+  assert.equal(await x.evaluate(()=>SkN5CPreview.context.calendar.show),true);
+  // Same-owner cold reload and a second tab retain tombstones rather than
+  // adopting the untouched legacy v1 cache again.
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  const right=await pageFor(readCtx,1280),y=right.p;
+  await y.evaluate(()=>{SkN5CPreview.fixture.offline(true);SkN5CPreview.bind(SkN5CPreview.fixture.A);});
+  for(const page of [x,y]){
+   assert.deepEqual(await page.evaluate(()=>SkN5CPreview.app.awayDays()),[]);assert.deepEqual(await page.evaluate(()=>SkN5CPreview.app.gcats()),[]);
+   assert.equal(await page.evaluate(()=>SkN5CPreview.context.calendar.show),true);
+   assert.deepEqual(await state(page),journal);
+   assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('sk-n5c-calendar-read-v1:'+SkN5CPreview.fixture.A),localStorage.getItem('calapp_sukkiri')]),[info.legacy,'legacy unscoped original']);
+   assert.equal((await writes(page)).length,0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  }
+  await x.screenshot({path:path.join(out,'n5r-d1-read-mobile.png'),fullPage:false});
+  await y.screenshot({path:path.join(out,'n5r-d1-read-desktop.png'),fullPage:false});
+  assert.deepEqual(left.errors,[]);assert.deepEqual(right.errors,[]);assert.deepEqual(left.external,[]);assert.deepEqual(right.external,[]);
+  console.log('PASS N5R-D1 legacy cache, away clash deletion, fallback overlay, independent held read, input continuity, A-B-A, cold reload, zero shared writes');
+ }finally{await readCtx.close();}
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}
