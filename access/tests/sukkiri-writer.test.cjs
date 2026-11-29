@@ -664,3 +664,151 @@ test('R1R-A2 guarded first send stale local review and concurrent generation nev
  const proof=await back.run(n.id);assert.equal(proof.result.rejection_code,'replacement_changed');assert.equal(proof.result.replayed,true);
  await back.resolve(n.id,proof,'keep-rejected');assert.equal((await back.state()).local.points,124);
 });
+
+
+// R1R-B2: publication constraints deliberately remain distinct from
+// the old structural contract used by local journals and old receipts.
+test('R1R-B2 Calendar boundary matrix checks newly published values, not arbitrary private fields',()=>{
+ const v=local(),cv=project(v).cycles[0],gv=project(v).garbage[0];
+ for(const value of [
+  {...cv,every:1,anchor:'',color:null},{...cv,every:36500,anchor:'2028-02-29',color:'#ABCd1234'},
+  {...cv,id:'sk_'+'x'.repeat(197),anchor:'0001-01-01',color:'#aBc'}
+ ])assert.deepEqual(C.checkPublishValue('cycles',value),value);
+ for(const value of [
+  {...cv,every:36501},{...cv,anchor:'2026-02-30'},{...cv,anchor:'0000-01-01'},
+  {...cv,id:'sk_日本語'},{...cv,id:'sk_bad key'},{...cv,id:'sk_'+'x'.repeat(198)},
+  {...cv,color:'red'},{...cv,color:'#12345'},{...cv,color:4}
+ ])assert.throws(()=>C.checkPublishValue('cycles',value),/Not publishable/);
+ const missing={...gv};delete missing.short;delete missing.icon;delete missing.color;
+ for(const value of [missing,{...gv,short:'',icon:'',color:null,days:[]},{...gv,icon:null,color:'#AbC8',extra:{keep:'日本語'}}])
+  assert.deepEqual(C.checkPublishValue('garbage',value),value);
+ for(const value of [
+  {...gv,id:'日本語'},{...gv,id:'bad key'},{...gv,id:'x'.repeat(201)},{...gv,short:null},{...gv,short:3},
+  {...gv,icon:'constructor'},{...gv,icon:3},{...gv,color:'#12345'},{...gv,color:4}
+ ])assert.throws(()=>C.checkPublishValue('garbage',value),/Not publishable/);
+});
+test('R1R-B2 invalid local edit and explicit stage survive cold reopen, quota and local-only archive; no request UUID created',async()=>{
+ const f=fixture(),w=f.writer(),v=local();
+ const invalid={...v,cycles:[{...cycle,days:36501}],areas:[{id:'bed',ideal:'private photo bytes'}],points:123};
+ const d=await edit(w,v,invalid);assert.equal(d.desired.value.every,36501);assert.equal(d.intent,null);
+ const raw=f.storage.getItem(w.storageKey),beforePrivate=C.clone(f.privateStore.data.get(A));
+ await assert.rejects(()=>review(w,d),/Not publishable.*36500/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.privateStore.data.get(A),beforePrivate);
+ f.bind(B);assert.equal((await f.writer().state()).local,null);f.bind(A);
+ const back=f.writer();assert.deepEqual((await back.state()).local,invalid);
+ assert.deepEqual((await back.state()).drafts[0],d);
+ const staged=await back.stageItem('cycles',d.itemId,invalid);
+ await assert.rejects(()=>review(back,staged),/Not publishable.*36500/);
+ assert.equal((await back.state()).drafts.length,2);assert.equal(writes(f).length,0);
+ f.storage.fail=true;const retained=f.storage.getItem(w.storageKey);
+ await assert.rejects(()=>back.localOnly(d.id),/quota/);f.storage.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),retained);
+ await back.localOnly(d.id);await back.localOnly(staged.id);
+ const fixed={...invalid,cycles:[{...invalid.cycles[0],days:36500}]},n=await edit(back,invalid,fixed);
+ const p=await prepare(back,n);assert.equal(p.intent.change.value.every,36500);
+ const result=await back.run(n.id);assert.equal(result.result.status,'saved');await back.resolve(n.id,result,'confirm');
+ const closed=await f.writer().state();assert.deepEqual(closed.local,fixed);
+ assert.deepEqual(closed.history[0].draft,d);assert.equal(closed.history[0].resolution,'local-only');
+ assert.equal(closed.history[0].draft.intent,null);assert.equal(writes(f).length,1);
+});
+test('R1R-B2 captured revision fast path cannot prepare invalid new value; previous base and UUID remain unchanged',async()=>{
+ const f=fixture(),w=f.writer(),v=local(),good={...v,cycles:[{...cycle,days:8}]};
+ const d=await edit(w,v,good),p=await prepare(w,d),saved=await w.run(d.id);
+ await w.resolve(d.id,saved,'confirm');
+ const bad={...good,cycles:[{...good.cycles[0],color:'orange'}]},n=await edit(w,good,bad);
+ assert.deepEqual(n.base,saved.result.current);
+ const before=await w.state(),raw=f.storage.getItem(w.storageKey);
+ await assert.rejects(()=>w.prepare(n.id),/Not publishable.*color/);
+ await assert.rejects(()=>review(w,n),/Not publishable.*color/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(await w.state(),before);
+ assert.equal(writes(f).length,1);assert.equal(before.history[0].draft.intent.requestId,p.intent.requestId);
+});
+test('R1R-B2 review validates merged wire payload including retained legacy presentation fields and preserves opaque extras',async()=>{
+ const f=fixture(),w=f.writer(),v=local(),gLocal=C.clone(rule);delete gLocal.short;delete gLocal.icon;
+ const start={...v,garbage:[gLocal]},value=project(start).garbage[0];
+ const bad=f.server.legacy(A,g,put({...value,short:null,icon:'constructor',opaque:{keep:'日本語'}}));
+ const next={...start,garbage:[{...gLocal,days:[5]}]},d=await edit(w,start,next);
+ assert.equal(C.publicationIssue(g,d.desired),null);
+ const raw=f.storage.getItem(w.storageKey);
+ await assert.rejects(()=>review(w,d),/Not publishable.*short label/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual((await w.state()).local,next);
+ assert.deepEqual(f.server.snapshot(A,g),bad);assert.equal(writes(f).length,0);
+ const repaired=f.server.legacy(A,g,put({...bad.record.value,short:'紙',icon:'paper'}));
+ const reviewable=await review(w,d);
+ assert.equal(reviewable.base.revision,repaired.revision);assert.equal(reviewable.change.value.short,'紙');assert.equal(reviewable.change.value.icon,'paper');
+ assert.deepEqual(reviewable.change.value.opaque,{keep:'日本語'});assert.deepEqual(reviewable.change.value.days,[5]);
+ const p=await w.prepare(d.id,reviewable);assert.deepEqual(p.intent.change,reviewable.change);
+ const result=await w.run(d.id);assert.equal(result.result.status,'saved');await w.resolve(d.id,result,'confirm');
+ assert.deepEqual((await w.state()).local,next);assert.equal(writes(f).length,1);
+});
+test('R1R-B2 invalid scalar conversion is blocked before preparation, exact original bytes retained; corrected reviewed scalar can convert',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const first=project(v).garbage[0],second={...first,id:'g2',short:null,days:[3]};
+ const bad=f.server.legacy(A,scalar,put([first,second]));
+ const inventory=await w.inventory('garbage'),raw=f.storage.getItem(w.storageKey);
+ assert.match(C.publicationIssue(scalar,{op:'migrate_garbage'},bad),/Not publishable.*short label/);
+ await assert.rejects(()=>w.prepareMigration(inventory),/Not publishable.*short label/);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.server.snapshot(A,scalar),bad);
+ assert.equal((await w.state()).drafts.length,0);assert.equal(writes(f).length,0);
+ const revised=[first,{...second,short:'紙',icon:'paper',opaque:'exact'}];
+ f.server.legacy(A,scalar,put(revised));
+ const d=await w.prepareMigration(await w.inventory('garbage')),result=await w.run(d.id);
+ assert.equal(result.result.status,'saved');assert.deepEqual(result.result.applied_items.map(x=>x.record.value),revised);
+ await w.resolve(d.id,result,'confirm');assert.deepEqual((await w.state()).local,v);
+});
+function installHistoricalIntent(f,w,d,base,change){
+ // Exact previous writer format; no new marker or re-encoding of intent
+ // during the actual upgraded reader/retry path.
+ const j=JSON.parse(f.storage.getItem(w.storageKey)),entry=j.drafts.find(x=>x.id===d.id);
+ entry.base=C.clone(base);entry.intent={owner:A,target:C.clone(base.target),expectedRevision:base.revision,change:C.clone(change),requestId:randomUUID()};
+ f.storage.setItem(w.storageKey,C.canonical(j));return C.clone(entry);
+}
+test('R1R-B2 pre-31 invalid prepared puts retain bytes and exact old saved or new rejected outcome across reload',async()=>{
+ for(const committed of [true,false]){
+  const f=fixture(),w=f.writer(),v=local(),bad={...v,cycles:[{...cycle,days:36501}]},d=await edit(w,v,bad);
+  const base=f.server.snapshot(A,t),old=installHistoricalIntent(f,w,d,base,d.desired),p=old.intent;
+  if(committed){
+   f.server.useCandidate30(true);
+   const prior=await f.server.rpc(A,'ga_calendar_shared_write',{p_target:p.target,p_expected_revision:p.expectedRevision,p_change:p.change,p_request_id:p.requestId});
+   assert.equal(prior.data.status,'saved');f.server.useCandidate30(false);
+  }
+  const raw=f.storage.getItem(w.storageKey);
+  f.bind(B);assert.equal((await f.writer().state()).local,null);f.bind(A);const back=f.writer();
+  assert.deepEqual((await back.state()).drafts[0],old);assert.equal(f.storage.getItem(w.storageKey),raw);
+  f.server.loseNextReply();await assert.rejects(()=>back.run(d.id),/not confirmed/);
+  assert.equal(f.storage.getItem(w.storageKey),raw);
+  const result=await back.run(d.id);assert.equal(result.result.replayed,true);assert.deepEqual(result.result.change,p.change);assert.equal(result.result.request_id,p.requestId);
+  assert.equal(result.result.status,committed?'saved':'rejected');
+  if(!committed)assert.equal(result.result.rejection_code,'invalid_value');
+  await back.resolve(d.id,result,committed?'confirm':'keep-rejected');
+  const history=(await back.state()).history.at(-1);
+  assert.deepEqual(history.draft,old);assert.deepEqual((await back.state()).local,bad);
+  if(!committed)assert.deepEqual(history.rejection,result.result);
+  const n=await edit(back,bad,{...bad,cycles:[{...bad.cycles[0],days:9}]});
+  const corrected=await prepare(back,n);assert.notEqual(corrected.intent.requestId,p.requestId);
+  const proof=await back.run(n.id);assert.equal(proof.result.status,'saved');await back.resolve(n.id,proof,'confirm');
+  assert.ok(writes(f).filter(x=>x.args.p_request_id===p.requestId).every(x=>C.same(x.args.p_change,p.change)));
+ }
+});
+test('R1R-B2 historical scalar conversion receipts replay even if original item no longer passes new publication validation',async()=>{
+ for(const committed of [true,false]){
+  const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+  const old=[{...project(v).garbage[0],icon:'constructor'}],base=f.server.legacy(A,scalar,put(old));
+  // Seed exactly the old prepared scalar draft without applying the
+  // new publication gate to historical recovery.
+  const j=JSON.parse(f.storage.getItem(w.storageKey)),d={id:randomUUID(),owner:A,path:'garbage',itemId:'',desired:{op:'migrate_garbage'},before:null,hold:false,base,
+   intent:{owner:A,target:scalar,expectedRevision:base.revision,change:{op:'migrate_garbage'},requestId:randomUUID()}};
+  j.drafts.push(d);f.storage.setItem(w.storageKey,C.canonical(j));const raw=f.storage.getItem(w.storageKey);
+  if(committed){
+   f.server.useCandidate30(true);
+   const result=await f.server.rpc(A,'ga_calendar_shared_write',{p_target:scalar,p_expected_revision:base.revision,p_change:d.intent.change,p_request_id:d.intent.requestId});
+   assert.equal(result.data.status,'saved');f.server.useCandidate30(false);
+  }
+  const back=f.writer();assert.deepEqual((await back.state()).drafts[0],d);assert.equal(f.storage.getItem(w.storageKey),raw);
+  const result=await back.run(d.id);assert.equal(result.result.status,committed?'saved':'rejected');
+  if(committed){assert.equal(result.result.replayed,true);assert.deepEqual(result.result.applied_items.map(x=>x.record.value),old);}
+  else{assert.equal(result.result.rejection_code,'invalid_value');assert.equal(result.currentInventory,null);assert.equal(f.server.snapshot(A,scalar).record.deleted_at,null);}
+  await back.resolve(d.id,result,committed?'confirm':'keep-rejected');
+  assert.deepEqual((await back.state()).history.at(-1).draft,d);assert.deepEqual((await back.state()).local,v);
+ }
+});

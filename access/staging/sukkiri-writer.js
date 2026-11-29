@@ -69,6 +69,29 @@
   }else throw Error('Unreviewed Sukkiri path.');
   return v;
  }
+ // Candidate 31 / Calendar N5R-C renderability. This is a separate
+ // *fresh publication* boundary: do not apply it to local capture,
+ // stored draft decoding, old intents, receipts or private records.
+ function checkPublishValue(path,v){
+  checkValue(path,v);
+  const refuse=reason=>{throw Error('Not publishable to Calendar: '+reason+'. Original local draft retained.');};
+  if(!/^[A-Za-z0-9_-]{1,200}$/.test(v.id))refuse('item ID must contain 1–200 ASCII letters, digits, underscores or hyphens');
+  if(!(v.color==null||typeof v.color==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v.color)))
+   refuse('unsupported item color');
+  if(path==='cycles'){
+   if(v.every>36500)refuse('cleaning interval must be 1–36500 days');
+   if(v.anchor!==''){
+    const n=new Date(v.anchor+'T00:00:00Z');
+    if(v.anchor.startsWith('0000-')||!Number.isFinite(n.getTime())||n.toISOString().slice(0,10)!==v.anchor)
+     refuse('anchor must be an actual ISO calendar date');
+   }
+  }else{
+   if(has(v,'short')&&typeof v.short!=='string')refuse('garbage short label must be a string when present');
+   if(!(v.icon==null||v.icon===''||['flame','recycle','bottle','can','paper','trash','leaf','box','battery','glass'].includes(v.icon)))
+    refuse('unsupported garbage icon');
+  }
+  return v;
+ }
  function checkChange(t,c,wire=false){
   checkTarget(t);
   if(!obj(c))throw Error('Invalid Sukkiri change.');
@@ -116,6 +139,22 @@
   const ids=new Set();for(const item of v){checkValue('garbage',item);if(ids.has(item.id))throw Error('Duplicate legacy garbage requires reconciliation.');ids.add(item.id);}
   if(v.length&&!v.some(g=>g.days.length))throw Error('Unscheduled legacy garbage requires reconciliation.');
   return v;
+ }
+ // Conversion must validate every original scalar item as a fresh
+ // publication. Keep migrationValues unchanged for historical receipts.
+ function freshMigrationValues(base){
+  const items=migrationValues(base);
+  for(const item of items)checkPublishValue('garbage',item);
+  return items;
+ }
+ function checkPublication(t,c,base){
+  if(c.op==='put')checkPublishValue(t.path,c.value);
+  else if(c.op==='migrate_garbage')freshMigrationValues(base);
+  return c;
+ }
+ function publicationIssue(t,c,base=null){
+  try{checkPublication(t,c,base);return null;}
+  catch(e){return e.message||'Publication requires review. Original work retained.';}
  }
  function checkRejection(r,owner,p,base){
   // Candidate 29: a terminal receipt is a precise envelope, never a
@@ -587,6 +626,7 @@
    if(d.path==='garbage'&&d.desired.op!=='migrate_garbage'&&!project(s.local||{}).garbage.some(g=>g.days.length))
     throw Error('No configured garbage weekdays; keep Calendar fallback intact.');
    checkChange(b.target,change,true);
+   checkPublication(b.target,change,b);
    d.base=clone(b);d.intent={owner,target:clone(b.target),expectedRevision:b.revision,change:clone(change),requestId:fresh()};
    if(release)d.release={...clone(release),attempted:false,protocol:guardProtocol};
   }
@@ -662,7 +702,11 @@
     }
     scope.assert();
     const release=garbageRemoval(d)?releaseEvidence(await mutable(prior),d,v,b):null;
-    const p={id,base:clone(b),change:exactChange(d,b,release),desired:clone(d.desired),hold:d.hold};
+    const change=exactChange(d,b,release);
+    // Validate the final wire value, including known presentation fields
+    // retained from the reviewed server row, without stripping extras.
+    checkPublication(b.target,change,b);
+    const p={id,base:clone(b),change,desired:clone(d.desired),hold:d.hold};
     if(release)p.release=release;
     if((fresh||garbageRemoval(d))&&raw()!==prior)throw Error('Review current Sukkiri inventory again after newer local work.');
     reviewProof.set(p,{encoded:canonical(p),raw:prior});return p;
@@ -695,7 +739,7 @@
    async prepareMigration(v){
     proved(v);
     if(v.path!=='garbage'||v.records.length!==1||v.records[0].target.key!=='')throw Error('Mixed legacy garbage requires reconciliation.');
-    const b=v.records[0];migrationValues(b);
+    const b=v.records[0];freshMigrationValues(b);
     return locked(async()=>{
      proved(v);const previous=raw(),s=await mutable(previous);
      if(rejectionHistory(s,{path:'garbage',itemId:''}))proved(v,previous);
@@ -729,6 +773,9 @@
       // uncertain attempt must always retry the original immutable UUID.
       d.release.attempted=true;previous=await save(s,previous);
      }
+     // Never revalidate an already prepared value against newer
+     // publication limits here. It may have a historical receipt or
+     // require the exact new server rejection; retry unchanged.
      const p=clone(d.intent),result=clone(checkResult(await rpc('ga_calendar_shared_write',{
       p_target:p.target,p_expected_revision:p.expectedRevision,p_change:p.change,p_request_id:p.requestId}),owner,p,d.base));
      let currentInventory=null;
@@ -797,6 +844,6 @@
    }
   };
  }
- const api={protocol,doc,app,uuid,target,canonical,clone,same,pgBytes,projection,diff,checkSnapshot,checkInventory,migrationValues,checkResult,createAccounts,accountClient,createPrivateStore,createWriter};
+ const api={protocol,doc,app,uuid,target,canonical,clone,same,pgBytes,projection,diff,checkSnapshot,checkInventory,migrationValues,freshMigrationValues,checkPublishValue,publicationIssue,checkResult,createAccounts,accountClient,createPrivateStore,createWriter};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.SkN5C=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
