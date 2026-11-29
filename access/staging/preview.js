@@ -72,8 +72,9 @@
   list.push(p);renderRecovery(s);
   try{
    // Original FileReader + Image + canvas compression; never send the file.
-   p.url=await app.compress(file);
-   if(!/^data:image\\/jpeg;base64,/.test(p.url))throw Error('Photo compression not confirmed.');
+   const url=await app.compress(file);
+   if(typeof url!=='string'||!url.startsWith('data:image/jpeg;base64,')||url.length<=23)throw Error('Photo compression not confirmed.');
+   p.url=url;
    if(runtimeActive(app)&&same(app.state.areas.find(a=>a.id===area)?.[kind]??null,p.previous)){
     await enqueuePhoto(s,p);
    }

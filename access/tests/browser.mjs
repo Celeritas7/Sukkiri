@@ -28,10 +28,10 @@ async function prepare(p,id){await click(p,'review-draft',id);await click(p,'pre
 async function pageFor(ctx,width,entry='index.html'){
  const p=await ctx.newPage();await p.setViewportSize({width,height:844});
  await p.clock.setFixedTime(new Date('2026-11-29T03:00:00Z'));
- const errors=[],external=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+ const errors=[],external=[],consoleErrors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});p.on('dialog',d=>d.accept());
  await p.route('**/*',r=>{if(new URL(r.request().url()).origin===base)return r.continue();external.push(r.request().url());return r.abort();});
  await p.goto(base+'/'+entry,{waitUntil:'load'});await p.waitForFunction(()=>typeof SkN5CPreview==='object');await idle(p);
- return {p,errors,external};
+ return {p,errors,external,consoleErrors};
 }
 try{
  const ctx=await browser.newContext({serviceWorkers:'block'}),{p,errors,external}=await pageFor(ctx,360);
@@ -418,8 +418,7 @@ try{
  // component construction, commits, event dispatch and unmounting.
  const runtimeCtx=await browser.newContext({serviceWorkers:'block'});
  try{
-  const {p:x,errors,external}=await pageFor(runtimeCtx,1280,'runtime.html');
-  const consoleErrors=[];x.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});
+  const {p:x,errors,external,consoleErrors}=await pageFor(runtimeCtx,1280,'runtime.html');
   const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
   const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
   const nav=async id=>actual('goNav','[data-id="'+id+'"]');
@@ -430,7 +429,7 @@ try{
   assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);
   const mounted=await x.evaluate(()=>SkN5CPreview.runtimeStats());assert.ok(mounted.mounted>=2&&mounted.unmounted>=1);
   await nav('settings');await actual('pushNow');assert.equal((await writes(x)).length,0);
-  await x.waitForFunction(()=>!SkN5CPreview.context.recoveryFlight);
+  await x.waitForFunction(()=>SkN5CPreview.context.inventory.cycles&&SkN5CPreview.context.inventory.garbage&&!SkN5CPreview.context.recoveryFlight);
   await nav('today');
   // Real event bindings and React commits: change the original cycle form
   // twice rapidly, then add a cycle and complete another one.
@@ -475,7 +474,7 @@ try{
   await action(x,'attach-late-photo','bed:ideal').waitFor({state:'visible'});
   assert.equal((await state(x)).local.areas.find(a=>a.id==='bed').ideal,null);
   await click(x,'attach-late-photo','bed:ideal');
-  const photo=(await state(x)).local.areas.find(a=>a.id==='bed').ideal;assert.match(photo,/^data:image\\/jpeg;base64,/);
+  const photo=(await state(x)).local.areas.find(a=>a.id==='bed').ideal;assert.ok(photo.startsWith('data:image/jpeg;base64,'));
   assert.equal(await action(x,'attach-late-photo').count(),0);
   assert.equal(await x.locator('#runtime-host [data-area="bed"][data-kind="ideal"][title*="Locked"]').count(),1);
   // Cold offline reload uses committed private IndexedDB, not seed or a shim.
