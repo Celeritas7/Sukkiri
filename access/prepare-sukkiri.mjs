@@ -97,7 +97,7 @@ if(process.argv.includes('--runtime')){
  if(helmet?.length!==1)throw Error('Sukkiri helmet drift');
  // Isolate external integrations; keep original template and styles.
  template=template.replace(helmet[0],helmet[0].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,''));
- const actions=['goNav','markDone','toggleWk','deleteCycle','addCycle','toggleGDay','toggleGWeek','deleteGCat','addGCat','pushNow','pushNowLocal','pickPhoto','goCheckin'];
+ const actions=['goNav','markDone','toggleWk','deleteCycle','addCycle','toggleGDay','toggleGWeek','deleteGCat','addGCat','pushNow','pickPhoto','goCheckin'];
  for(const action of actions){
   const literal='onClick="{{ '+action+' }}"';
   if(!template.includes(literal))throw Error('Original runtime action missing: '+action);

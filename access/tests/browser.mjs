@@ -429,6 +429,9 @@ try{
   assert.ok(await x.evaluate(()=>SkN5CPreview.app instanceof DCLogic&&SkN5CPreview.app.__host instanceof React.Component));
   assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);
   const mounted=await x.evaluate(()=>SkN5CPreview.runtimeStats());assert.ok(mounted.mounted>=2&&mounted.unmounted>=1);
+  await nav('settings');await actual('pushNow');assert.equal((await writes(x)).length,0);
+  await x.waitForFunction(()=>!SkN5CPreview.context.recoveryFlight);
+  await nav('today');
   // Real event bindings and React commits: change the original cycle form
   // twice rapidly, then add a cycle and complete another one.
   const name=x.locator('#runtime-host [data-field="cycleName"]'),days=x.locator('#runtime-host [data-field="cycleDays"]');

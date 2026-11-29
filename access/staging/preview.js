@@ -108,7 +108,7 @@
    const msg='Local save not confirmed: '+e.message+' Keep this page open or copy your unsaved data.';
    say(s,msg);if(realRuntime)s.app.setState({saveErr:msg});
   }}
-  finally{if(s.flight===work)s.flight=null;if(active(s))renderRecovery(s);}
+  finally{if(s.flight===work)s.flight=null;if(active(s)){if(realRuntime)render(s);else renderRecovery(s);}}
  }
  function save(app,patch,entry){
   const s=stage;if(!active(s)||s.app!==app){if(realRuntime)return Promise.resolve(false);throw Error('Original Sukkiri account changed.');}
