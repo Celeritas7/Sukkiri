@@ -71,6 +71,6 @@ if(source.includes('supabase.co')||source.includes("localStorage.setItem('calapp
 // state shim with the actual renderVals/garbageVals/logVals callbacks.
 const shim='class DCLogic {\n constructor(){this.props={strictMode:false,checkInDay:"Saturday"};}\n setState(p,cb){this.state={...this.state,...(typeof p==="function"?p(this.state):p)};if(cb)cb();}\n forceUpdate(){}\n}\n';
 await output('component.js',shim+source+'\nwindow.SkN5CComponent=Component;\n');
-for(const [from,to] of [['sukkiri-writer.js','sukkiri-writer.js'],['synthetic-sdk.js','synthetic-sdk.js'],['sukkiri-adapter.js','sukkiri-adapter.js'],['preview.js','preview.js'],['preview.html','index.html'],['preview.css','preview.css']])
+for(const [from,to] of [['sukkiri-writer.js','sukkiri-writer.js'],['calendar-collection-cache.js','calendar-collection-cache.js'],['synthetic-sdk.js','synthetic-sdk.js'],['sukkiri-adapter.js','sukkiri-adapter.js'],['preview.js','preview.js'],['preview.html','index.html'],['preview.css','preview.css']])
  await output(to,await readFile(new URL('./staging/'+from,import.meta.url)));
 console.log('Prepared pinned Sukkiri caller preview at access/.n5c-stage (loopback synthetic only).');

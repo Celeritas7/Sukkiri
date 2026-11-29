@@ -187,8 +187,7 @@
    if(typeof builder.setHeader!=='function'||typeof builder.abortSignal!=='function')throw Error('Account-bound transport unavailable.');
    const r=await builder.setHeader('Authorization','Bearer '+s.access_token).abortSignal(scope.signal);scope.assert();return r;
   }
-  return {rpc:(n,a)=>{scope.assert();return request(sb.rpc(n,a));},
-   remote:()=>{scope.assert();return request(sb.from('akatsuki_docs').select('path,owner_app,items,scalar,seq').eq('doc',doc));}};
+  return {rpc:(n,a)=>{scope.assert();return request(sb.rpc(n,a));}};
  }
  const MAX=240,SOFT=1200000,HARD=1500000;
  function createWriter({scope,client,storage,locks,project,newId=()=>crypto.randomUUID()}){
