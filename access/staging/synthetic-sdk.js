@@ -10,7 +10,7 @@
   const save=s=>storage.setItem(key,JSON.stringify(s));
   const address=t=>JSON.stringify([t.doc,t.path,t.key]);
   const revision=n=>n.toString(16).padStart(32,'0');
-  let offline=false,lost=false,malform=false,hold=null,remoteHold=null,writeError=null,rejectNext=null;
+  let offline=false,lost=false,malform=false,hold=null,remoteHold=null,dispatchHold=null,writeError=null,rejectNext=null,candidate29=false;
   const remoteOverrides=new Map();
   const ok=data=>({data:clone(data),error:null}),err=(code,message)=>({data:null,error:{code,message}});
   function snap(s,owner,t){
@@ -44,6 +44,7 @@
    calls.push({owner,name,args:clone(args)});
    if(![A,B].includes(owner))return err('42501','synthetic owner required');
    if(offline)return err('NETWORK','Synthetic offline');
+   if(name==='ga_calendar_shared_write'&&dispatchHold){const h=dispatchHold;dispatchHold=null;h.started();await h.wait;}
    const s=get();
    try{
     if(name==='ga_calendar_collection_read'){
@@ -73,6 +74,28 @@
      let reason=rejectNext;rejectNext=null;
      if(!reason&&c.op==='remove'&&(!current.record||current.record.deleted_at!==null))reason='not_live_item';
      if(!reason&&t.path==='garbage'&&t.key!==''&&list(s,owner,'garbage').records.some(r=>r.target.key===''&&r.record.deleted_at===null))reason='legacy_reconciliation';
+     // Candidate 30 guard: inspect the actual fixture row only at
+     // dispatch, after the caller's last independent read. Candidate 29
+     // mode exists solely to seed historical receipts in native tests.
+     if(!reason&&c.op==='remove'&&t.path==='garbage'){
+      if(candidate29){if(Object.keys(c).length!==1)reason='not_live_item';}
+      else{
+       const g=c.replacement,valid=g&&typeof g==='object'&&!Array.isArray(g)&&Object.keys(c).length===2&&
+        Object.keys(g).length===2&&typeof g.key==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(g.key)&&
+        g.key!==t.key&&typeof g.revision==='string'&&/^[0-9a-f]{32}$/.test(g.revision);
+       if(!valid)reason='replacement_required';
+       else{
+        const b=snap(s,owner,C.target('garbage',g.key)),v=b.record?.value;
+        if(b.revision!==g.revision||!b.record||b.record.deleted_at!==null||v?.id!==g.key||
+         typeof v.label!=='string'||!Array.isArray(v.days)||!v.days.length||!v.days.every(n=>Number.isInteger(n)&&n>=0&&n<=6)||
+         !Array.isArray(v.weeks)||!v.weeks.every(n=>Number.isInteger(n)&&n>=1&&n<=5)||
+         Object.hasOwn(v,'short')&&typeof v.short!=='string'||
+         !(v.icon==null||v.icon===''||['flame','recycle','bottle','can','paper','trash','leaf','box','battery','glass'].includes(v.icon))||
+         !(v.color==null||typeof v.color==='string'&&/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v.color)))
+         reason='replacement_changed';
+       }
+      }
+     }
      let values=[];
      if(!reason&&c.op==='migrate_garbage'){
       if(list(s,owner,'garbage').records.some(r=>r.target.key!==''))reason='legacy_reconciliation';
@@ -103,6 +126,8 @@
    purge(owner,t){const s=get();delete s.rows[owner]?.[address(t)];save(s);},
    legacy(owner,t,c){const s=get(),r=mutate(s,owner,t,c);save(s);return r;},
    offline(v){offline=!!v;},loseNextReply(){lost=true;},malformNextReply(){malform=true;},failNextWrite(code){writeError=code;},rejectNextWrite(code){rejectNext=code;},
+   useCandidate29(v){candidate29=!!v;},
+   holdNextDispatch(){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);dispatchHold={wait,started};return {begun,release};},
    holdNextWrite(){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);hold={wait,started};return {begun,release};}};
  }
  function browserFixture(storage,sessionStorage){

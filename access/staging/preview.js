@@ -393,13 +393,14 @@
   for(const d of st.drafts){
    const item=el('div',undefined,'item');item.dataset.draft=d.id;
    item.append(el('strong',d.path+' / '+(d.itemId||'legacy scalar')+(d.intent?' — original request pending':' — local draft')),pre(d.desired));
-   const heldRemoval=d.hold&&d.path==='garbage'&&d.desired.op==='remove';
+   const garbageRemoval=d.path==='garbage'&&d.desired.op==='remove',heldRemoval=d.hold&&garbageRemoval;
+   const legacyBare=garbageRemoval&&d.intent&&!Object.hasOwn(d.intent.change,'replacement');
    if(d.hold)item.appendChild(el('p',heldRemoval?
     'Originally held when no weekdays remained. Recover only after a different configured local rule is published and confirmed.':
     'No garbage weekdays configured when edited. Held locally; Calendar fallback preserved.'));
    const review=s.reviews.get(d.id),displayed=s.results.get(d.id);
    if(!d.intent){
-    const fresh=st.history.some(h=>['rejected-local-only','rejected-corrected'].includes(h.resolution)&&h.draft.path===d.path&&h.draft.itemId===d.itemId);
+    const fresh=st.history.some(h=>['rejected-local-only','rejected-corrected','rejected-removal-reopened'].includes(h.resolution)&&h.draft.path===d.path&&h.draft.itemId===d.itemId);
     if(fresh)item.appendChild(el('p','Review the current server inventory again after the definitive rejection.'));
     if(d.base&&d.path==='cycles'&&!fresh)button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
     button(item,'Review exact server row and proposed payload','review-draft',async()=>{
@@ -408,10 +409,10 @@
     },d.id,s);
     if(review){
      item.append(el('p','Exact reviewed row and proposed payload'),pre(review));
-     if(review.release)item.appendChild(el('p','The displayed replacement must remain configured locally and confirmed remotely. Preparation and first send recheck the exact rows.'));
-     if(!d.hold||heldRemoval&&review.release)button(item,heldRemoval?'Prepare reviewed held deletion':'Prepare this reviewed request','prepare-reviewed',async()=>{
+     if(review.release)item.appendChild(el('p','The displayed replacement must remain configured locally and confirmed remotely. Its exact key and revision are bound to the removal at the server. Preparation and first send recheck both rows.'));
+     if(garbageRemoval?!!review.release:!d.hold)button(item,garbageRemoval?'Prepare reviewed guarded deletion':'Prepare this reviewed request','prepare-reviewed',async()=>{
       requireStored(s);
-      if(!confirm(heldRemoval?'Prepare removal of the displayed original row using the displayed confirmed replacement? No deletion is sent yet.':'Prepare this exact payload against the displayed revision?'))return;
+      if(!confirm(garbageRemoval?'Prepare removal of the displayed original row using the displayed confirmed replacement? No deletion is sent yet.':'Prepare this exact payload against the displayed revision?'))return;
       await s.writer.prepare(d.id,review);say(s,'Original request retained. Send explicitly.');
      },d.id,s);
     }
@@ -419,15 +420,15 @@
    }else{
     item.appendChild(pre(d.intent));
     if(d.release){
-     item.append(el('p',d.release.attempted?'Deletion may have been dispatched. Retry only its original request.':'Unsent recovered deletion. Replacement and target must still match before first dispatch.'),pre(d.release));
-     if(!d.release.attempted)button(item,'Reopen unsent held deletion for review','reset-held-deletion',async()=>{
+     item.append(el('p',d.release.attempted?'Deletion may have been dispatched. Retry only its original request.':legacyBare?'Unsent legacy bare deletion. Reopen it for a fresh guarded review; do not send it.':'Unsent guarded deletion. Replacement and target must still match before first dispatch.'),pre(d.release));
+     if(!d.release.attempted)button(item,'Reopen unsent deletion for review','reset-held-deletion',async()=>{
       requireStored(s);
-      if(!confirm('Archive this unsent preparation and reopen the original held deletion for a fresh review?'))return;
+      if(!confirm('Archive this unsent preparation and reopen the original deletion for a fresh review?'))return;
       await s.writer.resetHeldDeletion(d.id);s.reviews.delete(d.id);s.results.delete(d.id);
-      say(s,'Unsent preparation retained in history. Review the held deletion again.');
+      say(s,'Unsent preparation retained in history. Review the deletion again.');
      },d.id,s);
-    }
-    button(item,'Send / retry original request','send',async()=>{
+    }else if(legacyBare)item.appendChild(el('p','Legacy removal without a dispatch marker: outcome may be uncertain. Retry its exact original bare request; never silently add a guard.'));
+    if(!(legacyBare&&d.release&&!d.release.attempted))button(item,'Send / retry original request','send',async()=>{
      requireStored(s);s.results.delete(d.id);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='rejected'?'Definitive rejection confirmed. Review the original request and current server data.':r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
     },d.id,s);
     if(displayed){
@@ -438,15 +439,19 @@
       item.appendChild(el('p',d.desired.op==='migrate_garbage'?
        'Conversion was rejected, not confirmed. Archive the exact rejection and review a newly fetched inventory before considering another migration.':
        'The original UUID cannot become saved. Keep the local work or select a different draft saved through the local editor. Retry the original to refresh its proof after any local edit.'));
+      const replacementRejected=garbageRemoval&&['replacement_required','replacement_changed'].includes(displayed.result.rejection_code);
+      if(replacementRejected)item.appendChild(el('p','The server did not remove the original rule. The original guard cannot be changed on this UUID. A new explicit replacement review can reopen the same local removal.'));
       const close=async(action,correctedId)=>{
        requireStored(s);
-       if(!confirm(action==='correct-rejected'?'Archive the exact rejection and retain the displayed corrected draft for fresh review? Nothing will be sent.':'Archive the exact rejection and retain local work? Nothing will be sent.'))return;
+       if(!confirm(action==='review-removal-again'?'Archive the exact rejection and reopen the original local removal for a fresh target and replacement review? Nothing will be sent.':action==='correct-rejected'?'Archive the exact rejection and retain the displayed corrected draft for fresh review? Nothing will be sent.':'Archive the exact rejection and retain local work? Nothing will be sent.'))return;
        await s.writer.resolve(d.id,displayed,action,correctedId);
        if(!active(s))return;
        s.results.delete(d.id);s.reviews.clear();s.inventory={};
-       say(s,action==='correct-rejected'?'Exact rejection archived. Corrected draft retained; review the current server inventory before preparing a new UUID.':'Exact rejection archived. Original local work and private history retained; no correction sent.');
+       say(s,action==='review-removal-again'?'Exact rejection archived. Removal reopened without a request; review the current target and replacement before preparing a new UUID.':action==='correct-rejected'?'Exact rejection archived. Corrected draft retained; review the current server inventory before preparing a new UUID.':'Exact rejection archived. Original local work and private history retained; no correction sent.');
       };
       button(item,'Keep local only; archive definitive rejection','keep-rejected',()=>close('keep-rejected'),d.id,s);
+      if(replacementRejected&&st.local&&!st.local.garbage.some(g=>g.id===d.itemId)&&!st.drafts.some(x=>x.id!==d.id&&x.path===d.path&&x.itemId===d.itemId))
+       button(item,'Archive rejection and review removal again','review-removal-again',()=>close('review-removal-again'),d.id,s);
       if(d.desired.op!=='migrate_garbage')for(const n of st.drafts.filter(x=>x.id!==d.id&&!x.intent&&x.path===d.path&&x.itemId===d.itemId&&!same(x.desired,d.desired))){
        const choice=el('div',undefined,'item');choice.append(el('p','Corrected saved draft '+n.id),pre(n));
        const b=button(choice,'Archive rejection and retain this corrected draft','correct-rejected',()=>close('correct-rejected',n.id),d.id,s);

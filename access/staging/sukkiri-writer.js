@@ -9,8 +9,12 @@
  const has=(o,k)=>Object.hasOwn(o,k);
  const exact=(v,keys)=>obj(v)&&Object.keys(v).length===keys.length&&keys.every(k=>has(v,k));
  const timestamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
- const rejectionCodes=['invalid_value','invalid_put','duplicate_cycle','not_live_item','legacy_reconciliation','invalid_operation'];
- const rejectedResolutions=['rejected-local-only','rejected-corrected'];
+ const rejectionCodes=['invalid_value','invalid_put','duplicate_cycle','not_live_item','legacy_reconciliation','invalid_operation','replacement_required','replacement_changed'];
+ const rejectedResolutions=['rejected-local-only','rejected-corrected','rejected-removal-reopened'];
+ const guardProtocol='calendar.garbage.guard.v1';
+ const replacementCodes=['replacement_required','replacement_changed'];
+ const garbageRemoval=d=>d.path==='garbage'&&d.desired.op==='remove'&&d.before!==null;
+ const replacementRejection=(d,r)=>garbageRemoval(d)&&replacementCodes.includes(r.rejection_code);
  const sameItem=(a,b)=>a.path===b.path&&a.itemId===b.itemId;
  function rejectionHistory(s,d){return s.history.some(h=>rejectedResolutions.includes(h.resolution)&&sameItem(h.draft,d));}
  function canonical(x,max=36){
@@ -72,7 +76,12 @@
    checkValue(t.path,c.value);
    if(t.path==='cycles'&&t.key!==c.value.id&&t.key!=='sk_'+c.value.id||t.path==='garbage'&&(!t.key||t.key!==c.value.id))
     throw Error('Sukkiri item identity changed.');
-  }else if(c.op==='remove'&&Object.keys(c).length===1&&t.key){/* explicit item deletion */}
+  }else if(c.op==='remove'&&Object.keys(c).length===1&&t.key){/* local removal or exact legacy wire intent */}
+  else if(wire&&c.op==='remove'&&t.path==='garbage'&&t.key&&exact(c,['op','replacement'])&&
+   exact(c.replacement,['key','revision'])&&typeof c.replacement.key==='string'&&
+   /^[A-Za-z0-9_-]{1,200}$/.test(c.replacement.key)&&c.replacement.key!==t.key&&hash(c.replacement.revision)){
+   /* candidate 30: guard is wire evidence, never part of local desired intent */
+  }
   else if(c.op==='migrate_garbage'&&Object.keys(c).length===1&&t.path==='garbage'&&t.key===''){/* exact scalar conversion */}
   else throw Error('Unreviewed Sukkiri operation.');
   if(wire&&(pgBytes(c)>32768||pgBytes(t)>4096))throw Error('Sukkiri draft exceeds the JSONB input bound. Original work retained.');
@@ -113,7 +122,9 @@
   // SQLSTATE or an inference from the absence of a successful receipt.
   if(!exact(r,['protocol','owner','target','request_id','expected_revision','change','status','replayed','rejection_code','rejected_revision','current'])||
    !rejectionCodes.includes(r.rejection_code)||r.rejected_revision!==p.expectedRevision||
-   !exact(r.current,['protocol','owner','target','revision','record']))
+   !exact(r.current,['protocol','owner','target','revision','record'])||
+   replacementCodes.includes(r.rejection_code)&&(p.target.path!=='garbage'||!p.target.key||p.change.op!=='remove'||
+    r.rejection_code==='replacement_changed'&&!has(p.change,'replacement')))
    throw Error('Sukkiri rejection evidence was not confirmed.');
   checkSnapshot(r.current,owner,p.target);
   const row=r.current.record;
@@ -263,15 +274,20 @@
     if(d.base.target.path!==d.path||d.base.target.key!==d.itemId&&!(d.path==='cycles'&&d.base.target.key==='sk_'+d.itemId))
      throw Error('Saved Sukkiri base identity changed.');
    }
-   // Optional N5R-D2 evidence; old v1 drafts remain readable. A hold
-   // records original provenance and is never cleared to bypass review.
+   // Old D2 held-deletion evidence and bare ordinary intents remain
+   // readable. New guards bind the exact saved replacement snapshot and
+   // use a distinct format marker, without changing the original hold.
+   const guarded=d.intent&&has(d.intent.change??{},'replacement');
    if(has(d,'release')){
-    const e=d.release;
-    if(!heldDeletion(d)||!d.intent||!live(d.base)||!obj(e)||
-      Object.keys(e).length!==3||typeof e.attempted!=='boolean'||!has(e,'replacement')||!has(e,'localRule'))
+    const e=d.release,modern=exact(e,['replacement','localRule','attempted','protocol'])&&e.protocol===guardProtocol;
+    const legacy=exact(e,['replacement','localRule','attempted'])&&heldDeletion(d);
+    if(!garbageRemoval(d)||!d.intent||!live(d.base)||typeof e?.attempted!=='boolean'||
+     !(modern&&guarded||legacy&&!guarded))
      throw Error('Saved held deletion evidence requires review.');
     validateReplacement(d,e);
-   }else if(d.hold&&d.intent)throw Error('Saved held deletion has no release evidence.');
+    if(modern&&!same(d.intent.change,guardedChange(e)))
+     throw Error('Saved garbage replacement guard does not match reviewed evidence.');
+   }else if(d.intent&&(d.hold||guarded))throw Error('Saved held deletion has no release evidence.');
    if(d.intent!==null){
     const p=d.intent;
     if(!obj(p)||!uuid(p.requestId)||p.owner!==owner||!d.base||!same(p.target,d.base.target)||p.expectedRevision!==d.base.revision||
@@ -294,14 +310,16 @@
    const allDrafts=[...s.drafts,...s.history.map(h=>h.draft)];
    for(const h of s.history){
     if(rejectedResolutions.includes(h.resolution)){
-     const corrected=h.resolution==='rejected-corrected';
+     const reopened=h.resolution==='rejected-removal-reopened',corrected=h.resolution==='rejected-corrected'||reopened;
      if(!exact(h,corrected?['draft','resolution','rejection','correctedDraftId']:['draft','resolution','rejection'])||
       !h.draft.intent||h.rejection?.status!=='rejected'||h.draft.release&&!h.draft.release.attempted)
       throw Error('Saved Sukkiri rejection history requires review.');
      checkResult(h.rejection,owner,h.draft.intent,h.draft.base);
      if(corrected){
       const n=allDrafts.find(x=>x.id===h.correctedDraftId);
-      if(!n||n.id===h.draft.id||!sameItem(n,h.draft)||same(n.desired,h.draft.desired)||h.draft.desired.op==='migrate_garbage')
+      if(!n||n.id===h.draft.id||!sameItem(n,h.draft)||h.draft.desired.op==='migrate_garbage'||
+       (reopened?(!replacementRejection(h.draft,h.rejection)||!same(n.desired,h.draft.desired)||
+        !same(n.before,h.draft.before)||n.hold!==h.draft.hold):same(n.desired,h.draft.desired)))
        throw Error('Saved Sukkiri corrected draft reference requires review.');
      }
     }else if(has(h,'rejection')||has(h,'correctedDraftId'))throw Error('Saved Sukkiri rejection history requires review.');
@@ -493,16 +511,21 @@
    }
    return null;
   }
-  function exactChange(d,b){
+  function guardedChange(e){return {op:'remove',replacement:{key:e.replacement.target.key,revision:e.replacement.revision}};}
+  function exactChange(d,b,release=null){
    if(d.desired.op==='remove'){
     if(!live(b))throw Error('Review an existing live Sukkiri item before removal.');
+    if(d.path==='garbage'){
+     if(!release)throw Error('Review the exact garbage removal and replacement first.');
+     validateReplacement(d,release);return guardedChange(release);
+    }
     return {op:'remove'};
    }
    if(d.desired.op==='migrate_garbage')return {op:'migrate_garbage'};
    // Retain fields not owned by the original adapter's projection.
    return {op:'put',value:{...(obj(b.record?.value)?b.record.value:{}),...d.desired.value}};
   }
-  function heldDeletion(d){return d.hold===true&&d.path==='garbage'&&d.desired.op==='remove'&&d.before!==null;}
+  function heldDeletion(d){return d.hold===true&&garbageRemoval(d);}
   function safeGarbageRule(v){
    checkValue('garbage',v);
    // Match the reviewed Calendar reader's renderable garbage shape.
@@ -522,7 +545,7 @@
     throw Error('Held deletion replacement evidence was not confirmed.');
   }
   function releaseEvidence(s,d,v,b){
-   if(!heldDeletion(d)||!live(b)||!s.local)throw Error('Unscheduled garbage change is held locally. Review a newly configured rule instead.');
+   if(!garbageRemoval(d)||!live(b)||!s.local)throw Error('Unscheduled garbage change is held locally. Review a newly configured rule instead.');
    if(s.drafts.some(x=>x.id!==d.id&&x.path==='garbage'&&x.intent))
     throw Error('Resolve pending garbage requests before recovering a held deletion.');
    const local=project(s.local).garbage;
@@ -558,13 +581,14 @@
   function ensureReady(s,d,b,change,release=null){
    if(d.intent||s.drafts.some(x=>x.id!==d.id&&x.intent&&same(x.intent.target,b.target)))throw Error('Resolve the original pending Sukkiri request first.');
    if(d.hold&&(!heldDeletion(d)||!release))throw Error('Unscheduled garbage change is held locally. Review a newly configured rule instead.');
+   if(garbageRemoval(d)&&(!release||!same(change,guardedChange(release))))throw Error('Review the exact garbage replacement guard first.');
    if(d.path==='garbage'&&s.drafts.some(x=>x.id!==d.id&&x.intent&&x.release))
     throw Error('Resolve the original recovered garbage deletion before preparing another garbage request.');
    if(d.path==='garbage'&&d.desired.op!=='migrate_garbage'&&!project(s.local||{}).garbage.some(g=>g.days.length))
     throw Error('No configured garbage weekdays; keep Calendar fallback intact.');
    checkChange(b.target,change,true);
    d.base=clone(b);d.intent={owner,target:clone(b.target),expectedRevision:b.revision,change:clone(change),requestId:fresh()};
-   if(release)d.release={...clone(release),attempted:false};
+   if(release)d.release={...clone(release),attempted:false,protocol:guardProtocol};
   }
   function archive(s,d,resolution,proof){
    s.drafts=s.drafts.filter(x=>x.id!==d.id);const h={draft:clone(d),resolution};
@@ -629,16 +653,18 @@
    async review(id,v){
     proved(v);const prior=raw(),s=await mutable(prior),d=find(s,id);if(d.intent)throw Error('Retry the original Sukkiri request.');
     const fresh=rejectionHistory(s,d);
-    if(fresh)proved(v,prior);
+    if(fresh||garbageRemoval(d))proved(v,prior);
     let b=choose(d,v);
     if(b===null){
      const t=target(d.path,d.itemId);
      b=clone(checkSnapshot(await rpc('ga_calendar_shared_read',{p_target:t}),owner,t));
      if(b.record!==null)throw Error('Sukkiri inventory changed. Review again.');
     }
-    scope.assert();const p={id,base:clone(b),change:exactChange(d,b),desired:clone(d.desired),hold:d.hold};
-    if(heldDeletion(d))p.release=releaseEvidence(await mutable(),d,v,b);
-    if(fresh&&raw()!==prior)throw Error('Review current Sukkiri inventory again after newer local work.');
+    scope.assert();
+    const release=garbageRemoval(d)?releaseEvidence(await mutable(prior),d,v,b):null;
+    const p={id,base:clone(b),change:exactChange(d,b,release),desired:clone(d.desired),hold:d.hold};
+    if(release)p.release=release;
+    if((fresh||garbageRemoval(d))&&raw()!==prior)throw Error('Review current Sukkiri inventory again after newer local work.');
     reviewProof.set(p,{encoded:canonical(p),raw:prior});return p;
    },
    async prepare(id,review){
@@ -650,13 +676,14 @@
      if(review!==undefined){
       const proof=reviewProof.get(review);
       if(!proof||proof.encoded!==canonical(review)||review.id!==id||!same(review.desired,d.desired))throw Error('Review the exact Sukkiri draft first.');
-      if(fresh&&proof.raw!==previous)throw Error('Review current Sukkiri inventory again after the rejection or newer local work.');
-      b=review.base;checkSnapshot(b,owner,b.target);change=exactChange(d,b);
-      if(!same(change,review.change))throw Error('Reviewed Sukkiri payload changed.');
-      if(heldDeletion(d)){
-       if(!review.release)throw Error('Review the exact held garbage deletion and replacement first.');
+      if((fresh||garbageRemoval(d))&&proof.raw!==previous)throw Error('Review current Sukkiri inventory again after the rejection or newer local work.');
+      b=review.base;checkSnapshot(b,owner,b.target);
+      if(garbageRemoval(d)){
+       if(!review.release)throw Error('Review the exact garbage deletion and replacement first.');
        release=await recheckRelease(s,d,b,review.release);
       }
+      change=exactChange(d,b,release);
+      if(!same(change,review.change))throw Error('Reviewed Sukkiri payload changed.');
      }else{
       if(!d.base)throw Error('Review current Sukkiri inventory before preparing.');
       if(d.path==='garbage')throw Error('Review garbage inventory before each new request.');
@@ -684,7 +711,7 @@
      // No dispatch has occurred. Archive the exact prepared request and
      // require a new explicit review rather than silently reusing a UUID.
      archive(s,d,'rebased');
-     s.drafts.push(make({path:d.path,id:d.itemId,desired:d.desired,before:d.before,hold:true}));
+     s.drafts.push(make({path:d.path,id:d.itemId,desired:d.desired,before:d.before,hold:d.hold}));
      await save(s,previous);return clone(s);
     });
    },
@@ -693,6 +720,9 @@
      let previous=raw();const s=await mutable(previous),d=find(s,id);if(!d.intent)throw Error('Prepare the original Sukkiri request first.');
      latestResult.delete(id);
      if(d.release&&!d.release.attempted){
+      // Old D2 markers prove this bare request has not been dispatched.
+      // Reopen explicitly instead of sending it or changing its UUID.
+      if(d.release.protocol!==guardProtocol)throw Error('Reopen this unsent legacy garbage deletion for a fresh guarded review.');
       const {replacement,localRule}=d.release;
       await recheckRelease(s,d,d.base,{replacement,localRule});
       // Persist the possibly-dispatched marker before sending. An
@@ -716,9 +746,18 @@
       throw Error('Original displayed Sukkiri result required. Retry the saved request.');
      const r=checkResult(displayed.result,owner,d.intent,d.base);
      if(r.status==='rejected'){
-      if(!['keep-rejected','correct-rejected'].includes(action))throw Error('Review the definitive Sukkiri rejection before closing.');
-      let corrected=null;
-      if(action==='correct-rejected'){
+      if(!['keep-rejected','correct-rejected','review-removal-again'].includes(action))throw Error('Review the definitive Sukkiri rejection before closing.');
+      let corrected=null,reopened=false;
+      if(action==='review-removal-again'){
+       if(correctedId!==undefined||!replacementRejection(d,r)||!s.local||
+        project(s.local).garbage.some(g=>g.id===d.itemId)||
+        s.drafts.some(x=>x.id!==d.id&&sameItem(x,d)))
+        throw Error('Review the original rejected removal and current local work before reopening.');
+       // The intent remains a removal, but its future guard will be
+       // independently reviewed. No prepared request or guard is reused.
+       corrected=make({path:d.path,id:d.itemId,desired:d.desired,before:d.before,hold:d.hold});
+       s.drafts.push(corrected);reopened=true;
+      }else if(action==='correct-rejected'){
        corrected=find(s,correctedId);
        if(corrected.id===d.id||corrected.intent||!sameItem(corrected,d)||same(corrected.desired,d.desired)||d.desired.op==='migrate_garbage')
         throw Error('Select a different unprepared corrected Sukkiri draft for this item.');
@@ -727,7 +766,7 @@
        // separate editor-created draft retains its own original hold.
       }else if(correctedId!==undefined)throw Error('Unreviewed Sukkiri correction choice.');
       s.drafts=s.drafts.filter(x=>x.id!==d.id);
-      s.history.push({draft:clone(d),resolution:corrected?'rejected-corrected':'rejected-local-only',rejection:clone(r),
+      s.history.push({draft:clone(d),resolution:reopened?'rejected-removal-reopened':corrected?'rejected-corrected':'rejected-local-only',rejection:clone(r),
        ...(corrected?{correctedDraftId:corrected.id}:{})});
       await save(s,previous,true);latestResult.delete(id);return clone(s);
      }

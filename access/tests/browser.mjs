@@ -543,4 +543,58 @@ try{
   console.log('PASS N5R-G2 unchanged DC runtime + React, original DOM actions, real commit/unmount, photo compression/account recovery, lost reply, rejection, cache and quota recovery');
  }finally{await runtimeCtx.close();}
 
+
+ // R1R-A2: actual original garbage DOM removal, candidate-30 synthetic
+ // transport race, reload, explicit guarded re-review and exact send.
+ const guardCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external,consoleErrors}=await pageFor(guardCtx,1280,'runtime.html');
+  await x.locator('#sign-a').click();await idle(x);
+  const original=(name,sel='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+sel).first();
+  const initial=await x.evaluate(()=>{
+   const P=SkN5CPreview,F=P.fixture,app=P.app;
+   const values=SkN5C.projection(app.state,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL).garbage;
+   const first=F.legacy(F.A,SkN5C.target('garbage','g1'),{op:'put',value:values.find(x=>x.id==='g1')});
+   const second=F.legacy(F.A,SkN5C.target('garbage','g2'),{op:'put',value:values.find(x=>x.id==='g2')});
+   return {first,second};
+  });
+  await original('goNav','[data-id="garbage"]').click();await idle(x);
+  await original('deleteGCat','[data-id="g1"]').click();await idle(x);
+  let d=(await state(x)).drafts.find(x=>x.itemId==='g1');assert.equal(d.hold,false);
+  await prepare(x,d.id);const p=(await state(x)).drafts.find(x=>x.id===d.id);
+  assert.deepEqual(p.intent.change,{op:'remove',replacement:{key:'g2',revision:initial.second.revision}});
+  assert.equal(p.release.attempted,false);assert.equal((await writes(x)).length,0);
+  await x.evaluate(()=>{window.guardRace=SkN5CPreview.fixture.holdNextDispatch();});
+  await action(x,'send',d.id).click();await x.evaluate(()=>window.guardRace.begun);
+  const marked=(await state(x)).drafts.find(x=>x.id===d.id);assert.equal(marked.release.attempted,true);
+  const privateBefore=(await state(x)).local;
+  await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture;F.legacy(F.A,SkN5C.target('garbage','g2'),{op:'remove'});
+   F.loseNextReply();window.guardRace.release();
+  });await idle(x);
+  assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  await x.reload({waitUntil:'load'});await idle(x);
+  assert.deepEqual((await state(x)).drafts.find(x=>x.id===d.id),marked);
+  await click(x,'send',d.id);const shown=await x.evaluate(id=>SkN5CPreview.context.results.get(id),d.id);
+  assert.equal(shown.result.rejection_code,'replacement_changed');assert.equal(shown.result.replayed,true);
+  assert.deepEqual(shown.result.change,p.intent.change);assert.equal(shown.result.current.record.deleted_at,null);
+  await click(x,'review-removal-again',d.id);
+  let st=await state(x);assert.deepEqual(st.local,privateBefore);
+  assert.deepEqual(st.history.at(-1).draft,marked);assert.deepEqual(st.history.at(-1).rejection,shown.result);
+  const n=st.drafts.find(x=>x.itemId==='g1');assert.notEqual(n.id,d.id);assert.equal(n.intent,null);assert.equal(n.hold,false);
+  await click(x,'review-draft',n.id);assert.match(await x.locator('#status').textContent(),/Publish and confirm/);
+  assert.equal(await action(x,'prepare-reviewed',n.id).count(),0);
+  const restored=await x.evaluate(v=>{const F=SkN5CPreview.fixture;return F.legacy(F.A,SkN5C.target('garbage','g2'),{op:'put',value:v});},initial.second.record.value);
+  await prepare(x,n.id);const fresh=(await state(x)).drafts.find(x=>x.id===n.id);
+  assert.notEqual(fresh.intent.requestId,p.intent.requestId);assert.deepEqual(fresh.intent.change,{op:'remove',replacement:{key:'g2',revision:restored.revision}});
+  await x.screenshot({path:path.join(out,'r1r-a2-guarded-removal.png'),fullPage:false});
+  await click(x,'send',n.id);await click(x,'confirm',n.id);
+  st=await state(x);assert.deepEqual(st.local,privateBefore);assert.equal(st.drafts.length,0);
+  assert.deepEqual((await writes(x)).map(x=>x.args.p_change),[p.intent.change,fresh.intent.change]); // reload starts a fresh transport call log
+  assert.equal(await x.evaluate(()=>SkN5CPreview.fixture.snapshot(SkN5CPreview.fixture.A,SkN5C.target('garbage','g1')).record.deleted_at!==null),true);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.fixture.snapshot(SkN5CPreview.fixture.A,SkN5C.target('garbage','g2'))),restored);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(consoleErrors,[]);
+  console.log('PASS R1R-A2 actual runtime ordinary garbage removal, exact replacement race rejection, cold reload and explicit guarded re-review');
+ }finally{await guardCtx.close();}
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -191,7 +191,7 @@ test('N5R-D2 originally held last-category deletion recovers only after publishi
  assert.deepEqual((await w.state()).drafts.find(d=>d.id===original.id),originalBytes);
  const prepared=await w.prepare(original.id,reviewed);
  assert.equal(prepared.id,original.id);assert.equal(prepared.hold,true);assert.equal(prepared.release.attempted,false);
- assert.deepEqual(prepared.before,original.before);assert.deepEqual(prepared.intent.change,remove);assert.equal(prepared.intent.expectedRevision,reviewed.base.revision);
+ assert.deepEqual(prepared.before,original.before);assert.deepEqual(prepared.intent.change,{op:'remove',replacement:{key:'g2',revision:reviewed.release.replacement.revision}});assert.equal(prepared.intent.expectedRevision,reviewed.base.revision);
  assert.notEqual(prepared.intent.requestId,replacementIntent.intent.requestId);assert.equal(writes(f).length,1);
  const done=await w.run(original.id);assert.equal(done.result.status,'saved');assert.ok(done.result.current.record.deleted_at);assert.deepEqual(done.result.current.record.value,old);
  const final=await w.resolve(original.id,done,'confirm');assert.equal(final.drafts.length,0);assert.deepEqual(final.local.garbage,[{...rule,id:'g2',label:'Paper',days:[5],weeks:[2,4]}]);
@@ -533,4 +533,134 @@ test('N5R-G1 shared journal bounds remain independent; corrupted transition cann
  await assert.rejects(()=>w.resumeStorage(),/identity/);assert.equal(f.storage.getItem(w.storageKey),raw);
  f.privateStore.data.set(A,staged);const final=await w.resumeStorage();assert.deepEqual(final.state.local,next);
  assert.deepEqual(final.state.drafts,JSON.parse(staged.pending.next).drafts);assert.equal(writes(f).length,0);
+});
+
+const guardFor=s=>({op:'remove',replacement:{key:s.target.key,revision:s.revision}});
+async function ordinaryFixture(){
+ const f=fixture(),w=f.writer(),v=local(),replacement={...rule,id:'g2',label:'Paper',days:[5]},before={...v,garbage:[rule,replacement]};
+ const [first,second]=project(before).garbage,g2=C.target('garbage','g2');
+ f.server.legacy(A,g,put(first));const confirmed=f.server.legacy(A,g2,put(second));
+ const d=await edit(w,before,{...before,garbage:[replacement]});
+ assert.equal(d.hold,false);
+ return {f,w,d,confirmed,replacement,g2};
+}
+// Construct the exact pre-A2 journal format, not a caller migration. The
+// committed private reference remains unchanged by historical preparation.
+function oldBare(f,w,p,attempted,held){
+ const j=JSON.parse(f.storage.getItem(w.storageKey)),d=j.drafts.find(x=>x.id===p.id);
+ d.intent.change={op:'remove'};
+ if(held){delete d.release.protocol;d.release.attempted=attempted;}
+ else delete d.release;
+ f.storage.setItem(w.storageKey,C.canonical(j));return C.clone(d);
+}
+test('R1R-A2 ordinary garbage removal requires the exact distinct replacement and durable attempted marker',async()=>{
+ const {f,w,d,confirmed,replacement,g2}=await ordinaryFixture();
+ f.server.legacy(A,g2,put({...confirmed.record.value,days:[]}));
+ await assert.rejects(()=>review(w,d),/Publish and confirm/);assert.equal(writes(f).length,0);
+ const restored=f.server.legacy(A,g2,put(confirmed.record.value)),rv=await review(w,d);
+ assert.deepEqual(rv.change,guardFor(restored));assert.deepEqual(rv.release.replacement,restored);
+ const p=await w.prepare(d.id,rv);assert.equal(p.hold,false);assert.equal(p.release.protocol,'calendar.garbage.guard.v1');
+ assert.deepEqual(p.intent.change,guardFor(restored));assert.equal(p.release.attempted,false);
+ const raw=f.storage.getItem(w.storageKey);f.storage.fail=true;await assert.rejects(()=>w.run(d.id),/quota/);f.storage.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.equal(writes(f).length,0);
+ const result=await w.run(d.id);assert.equal(result.result.status,'saved');assert.deepEqual(result.result.change,p.intent.change);
+ const closed=await w.resolve(d.id,result,'confirm');assert.equal(closed.history.at(-1).draft.hold,false);
+ assert.equal(closed.history.at(-1).draft.release.attempted,true);assert.deepEqual(closed.local.garbage,[replacement]);
+ assert.deepEqual(f.server.snapshot(A,g2),restored);
+});
+test('R1R-A2 replacement changes at dispatch, rejection survives lost reply and explicit reopen retains hold, exact evidence and fresh UUID',async()=>{
+ const {f,w,original,g2,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original),localBefore=(await w.state()).local,other=f.writer();
+ const h=f.server.holdNextDispatch(),pending=w.run(original.id);await h.begun;
+ const marked=(await other.state()).drafts.find(d=>d.id===original.id);
+ assert.equal(marked.release.attempted,true);assert.deepEqual(marked.intent,p.intent);
+ const replacement=f.server.snapshot(A,g2);f.server.legacy(A,g2,remove);
+ f.server.loseNextReply();h.release();await assert.rejects(pending,/not confirmed/);
+ assert.equal(f.server.snapshot(A,g).record.deleted_at,null);
+ const reload=f.writer();await assert.rejects(()=>reload.resetHeldDeletion(original.id),/attempted deletion/);
+ f.server.malformNextReply();await assert.rejects(()=>reload.run(original.id),/identity was not confirmed/);
+ const result=await reload.run(original.id);assert.equal(result.result.status,'rejected');assert.equal(result.result.rejection_code,'replacement_changed');assert.equal(result.result.replayed,true);
+ assert.deepEqual(result.result.change,p.intent.change);
+ const raw=f.storage.getItem(w.storageKey);
+ await assert.rejects(()=>reload.resolve(original.id,C.clone(result),'review-removal-again'),/Original displayed/);
+ f.storage.fail=true;await assert.rejects(()=>reload.resolve(original.id,result,'review-removal-again'),/quota/);f.storage.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),raw);
+ const oldInv=await reload.inventory('garbage');
+ const closed=await reload.resolve(original.id,result,'review-removal-again');
+ const n=closed.drafts.find(d=>d.itemId===original.itemId);
+ assert.notEqual(n.id,original.id);assert.equal(n.hold,true);assert.equal(n.intent,null);assert.equal(n.base,null);assert.equal(Object.hasOwn(n,'release'),false);
+ assert.deepEqual(n.before,original.before);assert.deepEqual(n.desired,original.desired);assert.deepEqual(closed.local,localBefore);
+ assert.deepEqual(closed.history.at(-1),{draft:marked,resolution:'rejected-removal-reopened',rejection:result.result,correctedDraftId:n.id});
+ await assert.rejects(()=>reload.review(n.id,oldInv),/Review current Sukkiri inventory again/);
+ await assert.rejects(()=>review(reload,n),/Publish and confirm/);
+ const restored=f.server.legacy(A,g2,put(replacement.record.value)),fresh=await prepare(reload,n);
+ assert.notEqual(fresh.intent.requestId,p.intent.requestId);assert.deepEqual(fresh.intent.change,guardFor(restored));
+ const saved=await reload.run(n.id);assert.equal(saved.result.status,'saved');await reload.resolve(n.id,saved,'confirm');
+ assert.deepEqual((await f.writer().state()).local,localBefore);
+ const originalRejection=f.server.state().rejections[A+':'+p.intent.requestId];assert.equal(originalRejection.reason,'replacement_changed');
+ assert.deepEqual(originalRejection.envelope.change,p.intent.change);assert.equal(Object.hasOwn(f.server.state().receipts,A+':'+p.intent.requestId),false);
+ assert.equal(writes(f).filter(x=>x.args.p_request_id===p.intent.requestId).length,3);
+});
+test('R1R-A2 old held bare preparations proven unsent must reopen without dispatch; old ordinary unmarked intents retry exact bare payload',async()=>{
+ const {f,w,original,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original),old=oldBare(f,w,p,false,true),raw=f.storage.getItem(w.storageKey);
+ assert.deepEqual((await f.writer().state()).drafts.find(x=>x.id===old.id),old);
+ await assert.rejects(()=>w.run(old.id),/Reopen this unsent legacy/);assert.equal(writes(f).length,1);assert.equal(f.storage.getItem(w.storageKey),raw);
+ const reopened=await w.resetHeldDeletion(old.id),fresh=reopened.drafts.find(x=>x.itemId===old.itemId);
+ assert.deepEqual(reopened.history.at(-1).draft,old);assert.equal(fresh.hold,true);
+ const p2=await prepare(w,fresh);assert.notEqual(p2.intent.requestId,old.intent.requestId);assert.ok(p2.intent.change.replacement);
+ const {f:f2,w:w2,d}=await ordinaryFixture(),prepared=await prepare(w2,d),bare=oldBare(f2,w2,prepared,false,false);
+ await assert.rejects(()=>w2.resetHeldDeletion(d.id),/attempted deletion/);
+ const proof=await w2.run(d.id);assert.equal(proof.result.rejection_code,'replacement_required');assert.deepEqual(proof.result.change,remove);
+ assert.deepEqual(writes(f2)[0].args.p_change,remove);assert.equal(writes(f2)[0].args.p_request_id,bare.intent.requestId);
+ const next=await w2.resolve(d.id,proof,'review-removal-again'),n=next.drafts[0];
+ assert.equal(n.hold,false);assert.equal(n.intent,null);assert.deepEqual(next.history.at(-1).draft,bare);
+ const np=await prepare(w2,n);assert.ok(np.intent.change.replacement);assert.notEqual(np.intent.requestId,bare.intent.requestId);
+});
+test('R1R-A2 candidate 29 attempted bare receipt and rejected outcomes remain exact across upgrade and account switch',async()=>{
+ for(const rejected of [false,true]){
+  const {f,w,original,g2,publish}=await heldFixture();await publish();
+  const p=await prepare(w,original),old=oldBare(f,w,p,true,true),intent=old.intent;
+  f.server.useCandidate29(true);
+  if(rejected)f.server.rejectNextWrite('legacy_reconciliation');
+  const previous=await f.server.rpc(A,'ga_calendar_shared_write',{p_target:intent.target,p_expected_revision:intent.expectedRevision,p_change:intent.change,p_request_id:intent.requestId});
+  assert.equal(previous.data.status,rejected?'rejected':'saved');f.server.useCandidate29(false);
+  f.server.legacy(A,g2,remove);
+  f.bind(B);assert.equal((await f.writer().state()).drafts.length,0);f.bind(A);
+  const back=f.writer(),proof=await back.run(old.id);
+  assert.equal(proof.result.replayed,true);assert.deepEqual(proof.result.change,remove);assert.equal(proof.result.request_id,intent.requestId);
+  const before=(await back.state()).local,closed=await back.resolve(old.id,proof,rejected?'keep-rejected':'confirm');
+  assert.deepEqual(closed.history.at(-1).draft,old);assert.deepEqual(closed.local,before);
+ }
+});
+test('R1R-A2 malformed guard, missing or mismatched replacement snapshot and forged cross-operation codes fail closed',async()=>{
+ const {f,w,d}=await ordinaryFixture(),p=await prepare(w,d),raw=f.storage.getItem(w.storageKey);
+ for(const mutate of [
+  x=>delete x.release,x=>delete x.intent.change.replacement,x=>delete x.release.protocol,
+  x=>x.intent.change.replacement.revision='f'.repeat(32),
+  x=>x.intent.change.replacement.key=x.itemId,x=>x.intent.change.replacement.owner=B,
+  x=>x.release.replacement.record.user_id=B,x=>x.release.localRule.days=[]
+ ]){
+  const j=JSON.parse(raw),x=j.drafts.find(x=>x.id===d.id);mutate(x);f.storage.setItem(w.storageKey,C.canonical(j));const corrupt=f.storage.getItem(w.storageKey);
+  await assert.rejects(()=>w.run(d.id));assert.equal(f.storage.getItem(w.storageKey),corrupt);assert.equal(writes(f).length,0);
+ }
+ f.storage.setItem(w.storageKey,raw);
+ const v=(await w.state()).local,cd=await edit(w,v,{...v,cycles:[{...cycle,days:8}]});
+ await prepare(w,cd);f.server.rejectNextWrite('replacement_changed');
+ await assert.rejects(()=>w.run(cd.id),/rejection evidence was not confirmed/);
+ assert.deepEqual((await w.state()).drafts.find(x=>x.id===d.id).intent,p.intent);
+});
+test('R1R-A2 guarded first send stale local review and concurrent generation never substitute another replacement or lose evidence',async()=>{
+ const {f,w,d,confirmed,g2}=await ordinaryFixture(),rv=await review(w,d),v=(await w.state()).local;
+ await f.writer().capture(v,{...v,points:124});await assert.rejects(()=>w.prepare(d.id,rv),/Review current Sukkiri inventory again/);
+ const p=await prepare(w,d);f.server.legacy(A,g2,put({...confirmed.record.value,extra:'new metadata'}));
+ await assert.rejects(()=>w.run(d.id),/replacement garbage category changed/);assert.equal(writes(f).length,0);
+ const reopened=await w.resetHeldDeletion(d.id),n=reopened.drafts.find(x=>x.itemId===d.itemId);
+ assert.equal(n.hold,false);assert.deepEqual(reopened.history.at(-1).draft.intent,p.intent);
+ const next=await prepare(w,n),h=f.server.holdNextDispatch(),running=w.run(n.id);await h.begun;
+ f.bind(B);assert.equal((await f.writer().state()).drafts.length,0);
+ f.server.legacy(A,g2,remove);h.release();await assert.rejects(running,/account changed/);
+ f.bind(A);const back=f.writer();assert.deepEqual((await back.state()).drafts.find(x=>x.id===n.id).intent,next.intent);
+ const proof=await back.run(n.id);assert.equal(proof.result.rejection_code,'replacement_changed');assert.equal(proof.result.replayed,true);
+ await back.resolve(n.id,proof,'keep-rejected');assert.equal((await back.state()).local.points,124);
 });
