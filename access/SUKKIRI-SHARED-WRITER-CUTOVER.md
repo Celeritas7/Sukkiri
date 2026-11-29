@@ -343,3 +343,16 @@ requires dynamic evaluation; that CSP allowance applies only to the
 synthetic local page. The real shared Supabase caller/backend, physical
 devices, candidate-29 cross-row replacement issue, and hosted activation
 remain separate Review 1R/later work.
+
+The full runtime uncovered a real photo display defect: the original DC
+CSS-string converter splits on semicolons, breaking the JPEG data-URL
+background. G2 adapts only the generated candidate's two photo tiles to
+supported object-valued style bindings and corrects the current-tile
+visibility derived from the original area state. The underlying photo
+bytes and original FileReader/canvas compression remain unchanged.
+Assert the complete computed background URL, actual image decoding,
+single current tile, offline reload, and zero console/resource errors.
+The legacy production component is not edited here. Carry its equivalent
+photo-style fix into the eventual reviewed caller cutover. A resume
+transition now owns its UI queue while later real editor events are
+retained and drained, not overwritten by an earlier completion.

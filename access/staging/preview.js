@@ -89,6 +89,7 @@
  }
  async function drain(s){
   if(s.flight)return s.flight;
+  if(s.transition)return; // Retain newly queued edits during a recovery commit.
   const work=(async()=>{
    if(s.storageBlocked)throw Error('Saved original bytes require review; no unsafe overwrite.');
    while(s.unsaved.length&&active(s)){
@@ -121,7 +122,7 @@
   next.savedAt=Date.now();
   if(realRuntime)app.setState(next);else app.state=next;
   const after=snapshot(app);
-  if(realRuntime)s.editorLocal=clone(after);
+  if(realRuntime){s.editorLocal=clone(after);s.editSeq++;}
   s.unsaved.push({before,after});
   if(realRuntime&&patch.notice){
    clearTimeout(app._noticeT);app._noticeT=setTimeout(()=>{
@@ -130,7 +131,7 @@
   }
   return drain(s);
  }
- function requireStored(s){if(s.unsaved.length||s.flight||s.storageBlocked||s.storageStatus!=='ready')throw Error('Store or copy the unsaved local changes first.');}
+ function requireStored(s){if(s.unsaved.length||s.flight||s.transition||s.storageBlocked||s.storageStatus!=='ready')throw Error('Store or copy the unsaved local changes first.');}
  function renderCalendar(s){
   if(!active(s)||!s.app)return;
   const status=$('calendar-read-status'),effective=$('calendar-effective');
@@ -199,7 +200,7 @@
   F.selectOwner(owner);const scope=accounts.bind(owner);
   const unsaved=pendingByOwner.get(owner)||[];pendingByOwner.set(owner,unsaved);
   const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},calendarDetails:{},readFlight:null,unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false,storageStatus:'ready',loadedLocal:null,initializing:true,recoverySeq:0,recoveryFlight:null};
-  s.token=++token;stage=s;
+  s.token=++token;s.editSeq=0;s.transition=false;stage=s;
   if(realRuntime&&root){root.unmount();root=null;previous?.mountResolve?.(false);}
   // Remove the previous owner's private controls/evidence before awaiting
   // IndexedDB. A late completion must never populate another account.
@@ -249,8 +250,16 @@
    // Editing happens only in the actual rendered Sukkiri component.
    // These staging buttons are explicit shared-writer review controls.
    if(s.writer){
-    for(const c of app.state.cycles)button(cycleHost,'Review '+c.name,'stage-cycle',async()=>{requireStored(s);await s.writer.stageItem('cycles','sk_'+c.id,s.editorLocal??snapshot(app));s.editorLocal=clone((await s.writer.state()).local);},c.id,s);
-    for(const g of app.state.garbage)button(garbageHost,'Review '+g.label,'stage-garbage',async()=>{requireStored(s);await s.writer.stageItem('garbage',g.id,s.editorLocal??snapshot(app));s.editorLocal=clone((await s.writer.state()).local);},g.id,s);
+    const stageLocal=async(path,id)=>{
+     requireStored(s);
+     const before=s.editorLocal??snapshot(app);
+     // Establish a baseline before awaiting; never overwrite a newer
+     // optimistic editor snapshot with the completed staging result.
+     if(s.editorLocal===null)s.editorLocal=clone(before);
+     await s.writer.stageItem(path,id,before);
+    };
+    for(const c of app.state.cycles)button(cycleHost,'Review '+c.name,'stage-cycle',()=>stageLocal('cycles','sk_'+c.id),c.id,s);
+    for(const g of app.state.garbage)button(garbageHost,'Review '+g.label,'stage-garbage',()=>stageLocal('garbage',g.id),g.id,s);
    }
    const actions=$('shared-actions');actions.replaceChildren();
    const pull=el('button','Read Calendar practical data');pull.type='button';pull.dataset.action='pull';pull.onclick=()=>{if(active(s))void app.pullCalAway();};actions.appendChild(pull);
@@ -319,6 +328,8 @@
   if(realRuntime)for(const p of photoList(s)){
    const card=el('div',undefined,'item');card.appendChild(el('p',p.url?'Completed photo awaiting original-owner review: '+p.area+' / '+p.kind:'Photo compression in progress for this owner.'));
    if(p.url){
+    const img=el('img');img.src=p.url;img.alt='Completed '+p.area+' '+p.kind+' photo awaiting review';
+    img.style.cssText='display:block;max-width:100%;max-height:160px;object-fit:contain';card.appendChild(img);
     button(card,'Attach reviewed photo to this account','attach-late-photo',async()=>{
      if(confirm('Attach this completed photo to the original account and area?'))await enqueuePhoto(s,p,true);
     },p.area+':'+p.kind,s);
@@ -337,15 +348,24 @@
     'Private data and journal are committed. Confirm storage cleanup before further changes.'));
    button(host,inspected.status==='legacy'?'Separate saved private records':'Resume exact private storage transition','resume-private',async()=>{
     if(!confirm('Resume this exact local storage transition? No shared request will be sent.'))return;
-    const v=await s.writer.resumeStorage();if(!active(s))return;
-    s.storageStatus=v.status;s.reviews.clear();s.results.clear();s.inventory={};
-    if(v.kind==='capture'&&s.unsaved.length&&same(s.unsaved[0].after,v.state.local))s.unsaved.shift();
-    if(!s.unsaved.length&&v.state.local!==null){
-     setApp(s,{...clone(v.state.local),cloud:s.app.state.cloud,form:{...v.state.local.form,cloudEmail:'',cloudPass:''}});
-     if(realRuntime)s.editorLocal=clone(v.state.local);
-    }
+    if(s.flight||s.transition)throw Error('Local save is in progress; retain the original transition and retry.');
+    const editSeq=s.editSeq;s.transition=true;
+    let v;
+    try{
+     v=await s.writer.resumeStorage();if(!active(s))return;
+     s.storageStatus=v.status;s.reviews.clear();s.results.clear();s.inventory={};
+     if(v.kind==='capture'&&s.unsaved.length&&same(s.unsaved[0].after,v.state.local))s.unsaved.shift();
+     if(!s.unsaved.length&&v.state.local!==null&&(!realRuntime||s.editSeq===editSeq)){
+      setApp(s,{...clone(v.state.local),cloud:s.app.state.cloud,form:{...v.state.local.form,cloudEmail:'',cloudPass:''}});
+      if(realRuntime)s.editorLocal=clone(v.state.local);
+     }
+    }finally{s.transition=false;}
     if(s.unsaved.length&&v.status==='ready')await drain(s);
-    say(s,v.status==='ready'?'Private storage transition confirmed. No shared request sent.':'Private records committed; storage cleanup still needs review.');
+    if(!active(s))return;
+    if(!s.unsaved.length){
+     if(realRuntime&&v.status==='ready')s.app.setState({saveErr:''});
+     say(s,v.status==='ready'?'Private storage transition confirmed. No shared request sent.':'Private records committed; storage cleanup still needs review.');
+    }
    },undefined,s);
    if(inspected.kind)button(host,'Show copyable staged transition','copy-private',async()=>{
     const v=await s.writer.exportStorageTransition();if(!active(s))return;

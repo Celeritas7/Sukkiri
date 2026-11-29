@@ -461,8 +461,12 @@ try{
    const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);
    window.g2Photo={release,begun};app.compress=async file=>{const url=await compress(file);started();await wait;return url;};
   });
-  const chooser=await Promise.all([x.waitForEvent('filechooser'),original('pickPhoto','[data-area="bed"][data-kind="ideal"]').click()]);
-  await chooser[0].setFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1sAAAAASUVORK5CYII=','base64')});
+  const png=await x.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const g=c.getContext('2d');g.fillStyle='#61795b';g.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});
+  const choosePhoto=async kind=>{
+   const [chooser]=await Promise.all([x.waitForEvent('filechooser'),original('pickPhoto','[data-area="bed"][data-kind="'+kind+'"]').click()]);
+   await chooser.setFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  };
+  await choosePhoto('ideal');
   await x.evaluate(()=>window.g2Photo.begun);
   const old=await x.evaluate(()=>SkN5CPreview.runtimeStats());
   await x.locator('#sign-b').click();await idle(x);
@@ -476,11 +480,23 @@ try{
   await click(x,'attach-late-photo','bed:ideal');
   const photo=(await state(x)).local.areas.find(a=>a.id==='bed').ideal;assert.ok(photo.startsWith('data:image/jpeg;base64,'));
   assert.equal(await action(x,'attach-late-photo').count(),0);
-  assert.equal(await x.locator('#runtime-host [data-area="bed"][data-kind="ideal"][title*="Locked"]').count(),1);
+  const idealTile=x.locator('#runtime-host [data-area="bed"][data-kind="ideal"][title*="Locked"]');
+  assert.equal(await idealTile.count(),1);
+  assert.ok((await idealTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(photo));
+  assert.equal(await x.evaluate(async url=>{const img=new Image();img.src=url;await img.decode();return img.naturalWidth;},photo),16);
+  await choosePhoto('current');
+  await x.waitForFunction(()=>!!SkN5CPreview.app.state.areas.find(a=>a.id==='bed').current);await idle(x);
+  const current=(await state(x)).local.areas.find(a=>a.id==='bed').current;
+  const currentTile=x.locator('#runtime-host [data-area="bed"][data-kind="current"]');
+  assert.equal(await currentTile.count(),1);
+  assert.ok((await currentTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(current));
   // Cold offline reload uses committed private IndexedDB, not seed or a shim.
   await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await idle(x);
   assert.equal((await state(x)).local.areas.find(a=>a.id==='bed').ideal,photo);
-  assert.equal(await x.locator('#runtime-host [data-area="bed"][data-kind="ideal"][title*="Locked"]').count(),1);
+  assert.equal(await idealTile.count(),1);
+  assert.ok((await idealTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(photo));
+  assert.equal(await currentTile.count(),1);
+  assert.ok((await currentTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(current));
   await x.evaluate(()=>SkN5CPreview.fixture.offline(false));
   // Delayed read from A must not render into B or a new A generation.
   await x.evaluate(()=>{
@@ -505,7 +521,19 @@ try{
   assert.match(await x.locator('#status').textContent(),/not confirmed/);
   assert.match(await x.locator('#runtime-host').textContent(),/Local save not confirmed/);
   assert.equal((await writes(x)).length,writesBefore);
-  await x.evaluate(()=>window.g2Restore());await click(x,'resume-private');
+  await x.evaluate(()=>{
+   window.g2Restore();const w=SkN5CPreview.writer,original=w.resumeStorage.bind(w);
+   let release,started;const gate=new Promise(r=>release=r),begun=new Promise(r=>started=r);
+   window.g2Resume={release,begun};w.resumeStorage=async()=>{const v=await original();started();await gate;return v;};
+  });
+  await action(x,'resume-private').click();await x.evaluate(()=>window.g2Resume.begun);
+  // React remains interactive during the durable commit. A later edit
+  // must not be overwritten by the previous transition's completion.
+  await name.fill('Edit during recovery');
+  await x.evaluate(()=>window.g2Resume.release());await idle(x);
+  assert.equal((await state(x)).local.form.cycleName,'Edit during recovery');
+  assert.equal(await name.inputValue(),'Edit during recovery');
+  assert.ok(!(await x.locator('#runtime-host').textContent()).includes('Local save not confirmed'));
   assert.ok((await state(x)).drafts.some(d=>d.itemId==='sk_c1'));
   assert.equal((await writes(x)).length,writesBefore);
   assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);

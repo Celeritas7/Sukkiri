@@ -103,6 +103,30 @@ if(process.argv.includes('--runtime')){
   if(!template.includes(literal))throw Error('Original runtime action missing: '+action);
   template=template.replaceAll(literal,literal+' data-g2-action="'+action+'"');
  }
+ // The original runtime converts CSS strings by splitting at semicolons.
+ // JPEG data URLs contain a semicolon, so use its supported object-valued
+ // style binding for these two original photo tiles. Preserve all styles
+ // and the exact stored photo bytes; do not edit the generated runtime.
+ for(const [kind,style] of [
+  ['ideal','cursor:pointer; position:relative; border-radius:10px; height:110px; border:2px solid #5c7a58; background-image:{{ ar.idealBg }}; background-size:cover; background-position:center;'],
+  ['current','cursor:pointer; border-radius:10px; height:110px; border:1px solid #dde0d1; background-image:{{ ar.currentBg }}; background-size:cover; background-position:center;']
+ ]){
+  const old='style="'+style+'"';
+  if(template.split(old).length!==2)throw Error('Original photo style drift: '+kind);
+  template=template.replace(old,'style="{{ ar.'+kind+'Style }}"');
+ }
+ once(`      id: a.id, name: a.name, idealBg: a.ideal ? \`url(\${a.ideal})\` : 'none', currentBg: a.current ? \`url(\${a.current})\` : 'none',
+      hasIdeal: !!a.ideal, noIdeal: !a.ideal, hasCurrent: !!a.current, noCurrent: !!a.ideal === false ? false : !a.current
+    }));
+    // fix: noCurrent independent of ideal
+    areasView.forEach(v => { v.noCurrent = !v.current; });`,
+ `      id: a.id, name: a.name,
+      idealStyle: {cursor:'pointer',position:'relative',borderRadius:'10px',height:'110px',border:'2px solid #5c7a58',
+        backgroundImage:a.ideal?'url('+JSON.stringify(a.ideal)+')':'none',backgroundSize:'cover',backgroundPosition:'center'},
+      currentStyle: {cursor:'pointer',borderRadius:'10px',height:'110px',border:'1px solid #dde0d1',
+        backgroundImage:a.current?'url('+JSON.stringify(a.current)+')':'none',backgroundSize:'cover',backgroundPosition:'center'},
+      hasIdeal: !!a.ideal, noIdeal: !a.ideal, hasCurrent: !!a.current, noCurrent: !a.current
+    }));`,'runtime photo style and single current tile');
  // The same reviewed G1 storage/transport boundary used by the earlier
  // harness, but now loaded by support.js as a real design component.
  once('load() { return window.SkN5CPreview.load(this.seed()); }',
