@@ -25,5 +25,5 @@ jobs:
         if: always()
         with:
           name: sukkiri-n5c-synthetic-review
-          path: access/.n5c-shots/
+          path: access/n5c-shots/
           if-no-files-found: warn

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 
 const root=fileURLToPath(new URL('../.n5c-stage/',import.meta.url));
-const out=fileURLToPath(new URL('../.n5c-shots/',import.meta.url));
+const out=fileURLToPath(new URL('../n5c-shots/',import.meta.url));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const server=createServer(async(req,res)=>{
  try{
