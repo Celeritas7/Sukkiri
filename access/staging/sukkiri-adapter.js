@@ -6,7 +6,7 @@
  const blocked=()=>{throw Error('Legacy Sukkiri shared writes disabled. Review the saved draft.');};
  function SukkiriHub(sb,opts){
   const {scope,storage,locks,project}=opts,client=C.accountClient(sb,scope);
-  const writer=C.createWriter({scope,client,storage,locks,project,newId:opts.newId});
+  const writer=C.createWriter({scope,client,storage,locks,project,newId:opts.newId,privateStore:opts.privateStore});
   const cache=R.create({scope,client,storage,locks}),flights=new Map();
   async function refreshPath(path,onRemote){
    scope.assert();let job=flights.get(path);

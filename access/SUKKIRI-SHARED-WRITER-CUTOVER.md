@@ -259,3 +259,43 @@ This is not full actual DC runtime or real combined caller/backend acceptance;
 N5R-G1, N5R-G2 and Review 1R remain pending. The candidate 29 target-only
 CAS limitation is unchanged. No hosted SQL, activation, private-state
 capacity change, production component modification, or reference PR change.
+
+### N5R-G1 — Independent private storage capacity
+
+The staged writer previously counted the entire private component state
+(including photos) against its 1.2 MB soft / 1.5 MB hard recovery journal.
+Keep the same owner-scoped Web Lock and localStorage key, but store a v2
+bounded journal with an exact SHA-256-bound private reference. Private
+component state is stored independently in IndexedDB
+`sk-n5r-g1-private-v1`, one owner record with a committed snapshot and,
+only during a transition, an exact staged snapshot. No private photo bytes
+or completion records are sent through the shared RPC. The logical
+controller state retains the prior shape; loading is now asynchronous.
+
+An existing v1 inline journal remains readable and untouched until an
+explicit lossless move. No mutation, preparation, send or resolution is
+allowed while its migration is pending. Stage the complete private snapshot
+and exact previous/next journal under the original owner lock, validate
+the completed IndexedDB transaction and read-back, then atomically replace
+the localStorage journal. A failure before pointer publication retains the
+original journal plus the staged update; after publication it retains
+the new committed state even if cleanup fails. Resume the exact transition
+on reload; never manufacture new draft IDs or infer shared receipts.
+Cleanup removes only a superseded private snapshot after the pointer
+commits. Missing/mismatched slots or digest, owner, journal and evidence
+drift require reconciliation, not fallback to empty records. Private
+storage and journal quota failures remain distinct; browser-wide quotas,
+eviction, unavailable IndexedDB and complete storage loss are not
+eliminated. Shared-only operations in the normal ready state do not rewrite
+photos. The v2 journal retains the original request/history count and byte
+bounds, exact rejection proofs, attempted markers and reviewed bases.
+
+Preview hydration and evidence rendering are owner/generation guarded.
+The browser test uses real IndexedDB and a large synthetic photo via the
+extracted component save entry point, not the full DC renderer. Native
+tests cover quota, staged recovery, legacy moves, missing/corrupt slots,
+cleanup and account switching. Full component runtime qualification
+(N5R-G2), combined real backend acceptance (Review 1R), physical devices,
+and the candidate-29 target-only replacement CAS limitation remain pending.
+No private data pruning, hosted database writes, production app changes
+or reference PR changes are included.

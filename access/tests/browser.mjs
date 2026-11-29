@@ -22,7 +22,7 @@ await mkdir(out,{recursive:true});
 const action=(p,n,id)=>p.locator('[data-action="'+n+'"]'+(id===undefined?'':'[data-item="'+id+'"]'));
 const state=p=>p.evaluate(()=>SkN5CPreview.writer.state());
 const writes=p=>p.evaluate(()=>SkN5CPreview.fixture.calls().filter(x=>x.name==='ga_calendar_shared_write'));
-const idle=p=>p.waitForFunction(()=>!SkN5CPreview.context.busy&&!SkN5CPreview.context.flight);
+const idle=p=>p.waitForFunction(()=>!!SkN5CPreview.app&&!SkN5CPreview.context.initializing&&!SkN5CPreview.context.busy&&!SkN5CPreview.context.flight&&!SkN5CPreview.context.recoveryFlight);
 const click=async(p,n,id)=>{await action(p,n,id).click();await idle(p);if(n==='pull')await p.waitForFunction(()=>!SkN5CPreview.context.readFlight);};
 async function prepare(p,id){await click(p,'review-draft',id);await click(p,'prepare-reviewed',id);}
 async function pageFor(ctx,width){
@@ -30,7 +30,7 @@ async function pageFor(ctx,width){
  await p.clock.setFixedTime(new Date('2026-11-29T03:00:00Z'));
  const errors=[],external=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
  await p.route('**/*',r=>{if(new URL(r.request().url()).origin===base)return r.continue();external.push(r.request().url());return r.abort();});
- await p.goto(base+'/index.html',{waitUntil:'load'});await p.waitForFunction(()=>typeof SkN5CPreview==='object');
+ await p.goto(base+'/index.html',{waitUntil:'load'});await p.waitForFunction(()=>typeof SkN5CPreview==='object');await idle(p);
  return {p,errors,external};
 }
 try{
@@ -62,7 +62,7 @@ try{
  await p.evaluate(()=>SkN5CPreview.fixture.loseNextReply());await click(p,'send',d.id);
  assert.match(await p.locator('#status').textContent(),/not confirmed/);
  assert.equal(Object.keys(await p.evaluate(()=>SkN5CPreview.fixture.state().receipts)).length,1);
- await p.reload({waitUntil:'load'});await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+ await p.reload({waitUntil:'load'});await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(p);
  d=(await state(p)).drafts[0];assert.deepEqual(d.intent,original);
  await click(p,'send',d.id);await click(p,'confirm',d.id);
  assert.equal((await state(p)).drafts.length,0);assert.equal((await writes(p))[0].args.p_request_id,original.requestId);
@@ -83,7 +83,7 @@ try{
   const F=SkN5CPreview.fixture,t=SkN5C.target('garbage','g1'),v=F.snapshot(F.A,t).record.value;
   F.legacy(F.A,t,{op:'put',value:{...v,label:'New remote after conversion'}});
  });
- await p.reload({waitUntil:'load'});await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+ await p.reload({waitUntil:'load'});await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(p);
  assert.deepEqual((await state(p)).drafts.find(x=>x.id===m.id).intent,mIntent);
  await click(p,'send',m.id);
  const result=await p.evaluate(id=>SkN5CPreview.context.results.get(id),m.id);
@@ -100,10 +100,10 @@ try{
  await prepare(p,done.id);const pending=(await state(p)).drafts.find(x=>x.id===done.id).intent;
  await p.evaluate(()=>{window.n5cHeld=SkN5CPreview.fixture.holdNextWrite();});
  await action(p,'send',done.id).click();await p.evaluate(()=>window.n5cHeld.begun);
- await p.locator('#sign-b').click();await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.B);
+ await p.locator('#sign-b').click();await idle(p);await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.B);await idle(p);
  assert.equal((await state(p)).drafts.length,0);assert.deepEqual(await p.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
  await p.evaluate(()=>window.n5cHeld.release());
- await p.locator('#sign-a').click();await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+ await p.locator('#sign-a').click();await idle(p);await p.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(p);
  assert.deepEqual((await state(p)).drafts.find(x=>x.id===done.id).intent,pending);
  await click(p,'send',done.id);await click(p,'confirm',done.id);
  // Separate tabs cannot replace a newer private state or silently adopt it.
@@ -152,11 +152,11 @@ try{
   const awayKey='sk-n5r-d1-calendar-v1:'+ids.A+':away',garbageKey='sk-n5r-d1-calendar-v1:'+ids.A+':garbage';
   const stored=await x.evaluate(k=>[localStorage.getItem(k.a),localStorage.getItem(k.g)],{a:awayKey,g:garbageKey});
   assert.ok(stored.every(Boolean));
-  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(x);
   assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.gcats()),[info.rule]);
   assert.deepEqual(await state(x),journal);
-  await x.locator('#sign-b').click();assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);assert.equal(await x.evaluate(()=>Object.hasOwn(SkN5CPreview.context.calendar,'show')),false);
-  await x.locator('#sign-a').click();assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);
+  await x.locator('#sign-b').click();await idle(x);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);assert.equal(await x.evaluate(()=>Object.hasOwn(SkN5CPreview.context.calendar,'show')),false);
+  await x.locator('#sign-a').click();await idle(x);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[info.day]);
   // Hold a read for an explicit away tombstone; all other paths and
   // the user's focused input remain usable while that transport waits.
   await x.locator('#cycle-name').fill('Unsubmitted private input');
@@ -189,8 +189,8 @@ try{
    window.n5rdOld=F.holdNextRemote('away');window.n5rdOldPull=P.app.pullCalAway();
   },info.day);
   await x.evaluate(()=>window.n5rdOld.begun);
-  await x.locator('#sign-b').click();assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
-  await x.locator('#sign-a').click();await x.evaluate(()=>window.n5rdOld.release());await x.evaluate(()=>window.n5rdOldPull);
+  await x.locator('#sign-b').click();await idle(x);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
+  await x.locator('#sign-a').click();await idle(x);await x.evaluate(()=>window.n5rdOld.release());await x.evaluate(()=>window.n5rdOldPull);
   assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
   assert.equal(await x.evaluate(k=>localStorage.getItem(k),awayKey),deletionBytes);
   // Physical purge and mixed garbage preserve confirmed evidence.
@@ -212,7 +212,7 @@ try{
   assert.equal(await x.evaluate(()=>SkN5CPreview.context.calendar.show),true);
   // Same-owner cold reload and a second tab retain tombstones rather than
   // adopting the untouched legacy v1 cache again.
-  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(x);
   const right=await pageFor(readCtx,1280),y=right.p;
   await y.evaluate(()=>{SkN5CPreview.fixture.offline(true);SkN5CPreview.bind(SkN5CPreview.fixture.A);});
   for(const page of [x,y]){
@@ -294,9 +294,9 @@ try{
   await x.evaluate(()=>SkN5CPreview.fixture.loseNextReply());await click(x,'send',original.id);
   assert.match(await x.locator('#status').textContent(),/not confirmed/);
   assert.equal((await state(x)).drafts.find(d=>d.id===original.id).release.attempted,true);
-  await x.locator('#sign-b').click();assert.equal((await state(x)).drafts.length,0);
+  await x.locator('#sign-b').click();await idle(x);assert.equal((await state(x)).drafts.length,0);
   assert.equal(await x.locator('[data-draft="'+original.id+'"]').count(),0);
-  await x.locator('#sign-a').click();await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  await x.locator('#sign-a').click();await idle(x);await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(x);
   const retained=(await state(x)).drafts.find(d=>d.id===original.id);
   assert.deepEqual(retained.intent,pending.intent);assert.equal(retained.release.attempted,true);
   assert.equal(await action(x,'reset-held-deletion',original.id).count(),0);
@@ -338,7 +338,7 @@ try{
   assert.equal(await action(x,'keep-rejected',d.id).count(),0);
   await x.evaluate(()=>{SkN5CPreview.fixture.rejectNextWrite('invalid_value');SkN5CPreview.fixture.loseNextReply();});
   await click(x,'send',d.id);assert.match(await x.locator('#status').textContent(),/not confirmed/);
-  await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(x);
   assert.deepEqual((await state(x)).drafts[0].intent,original);
   await x.evaluate(()=>SkN5CPreview.fixture.malformNextReply());await click(x,'send',d.id);
   assert.equal(await action(x,'keep-rejected',d.id).count(),0);
@@ -362,11 +362,54 @@ try{
   assert.notEqual(next.requestId,original.requestId);await click(x,'send',corrected.id);await click(x,'confirm',corrected.id);
   assert.equal((await state(x)).drafts.length,0);assert.deepEqual((await state(x)).local,privateBefore);
   assert.equal(Object.keys(await x.evaluate(()=>SkN5CPreview.fixture.state().rejections)).length,1);
-  await x.locator('#sign-b').click();assert.equal((await state(x)).history.length,0);
-  await x.locator('#sign-a').click();assert.equal((await state(x)).history.at(-2).resolution,'rejected-corrected');
+  await x.locator('#sign-b').click();await idle(x);assert.equal((await state(x)).history.length,0);
+  await x.locator('#sign-a').click();await idle(x);assert.equal((await state(x)).history.at(-2).resolution,'rejected-corrected');
   assert.equal(await x.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('PASS N5R-F2 actual extracted cycle controls, exact rejection recovery, uncertain and malformed responses, reload, fresh correction and owner isolation');
  }finally{await rejectionCtx.close();}
+
+
+ // N5R-G1 real IndexedDB + owner journal. The extracted component save
+ // entry point stores a large photo; the actual production renderer is G2.
+ const privateCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external}=await pageFor(privateCtx,360);
+  await x.locator('#sign-a').click();await idle(x);
+  await x.evaluate(async()=>{
+   const P=SkN5CPreview,app=P.app;
+   await P.save(app,{areas:[{id:'bed',ideal:'data:image/jpeg;base64,'+'a'.repeat(1800000)}]});
+  });await idle(x);
+  const info=await x.evaluate(async()=>{
+   const P=SkN5CPreview,w=P.writer,s=await w.state(),raw=localStorage.getItem(w.storageKey);
+   return {length:s.local.areas[0].ideal.length,journalLength:raw.length,version:JSON.parse(raw).version,key:w.storageKey};
+  });
+  assert.ok(info.length>1800000);assert.ok(info.journalLength<1000);assert.equal(info.version,2);
+  await click(x,'weekend','c1');const d=(await state(x)).drafts[0];await prepare(x,d.id);
+  await x.evaluate(()=>SkN5CPreview.fixture.rejectNextWrite('invalid_value'));await click(x,'send',d.id);await click(x,'keep-rejected',d.id);
+  assert.equal((await state(x)).local.areas[0].ideal.length,info.length);
+  assert.equal((await state(x)).history.at(-1).resolution,'rejected-local-only');
+  // Fail the bounded journal write after a durable private stage. Reload
+  // without the RAM queue: exact transition is still recoverable.
+  const previous=await x.evaluate(k=>localStorage.getItem(k),info.key);
+  await x.evaluate(async k=>{
+   const P=SkN5CPreview,original=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(key,value){if(this===localStorage&&key===k)throw new DOMException('test quota','QuotaExceededError');return original.call(this,key,value);};
+   try{await P.save(P.app,{points:321});}finally{Storage.prototype.setItem=original;}
+  },info.key);await idle(x);
+  assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  assert.equal(await x.evaluate(k=>localStorage.getItem(k),info.key),previous);
+  assert.equal(await action(x,'resume-private').count(),1);
+  await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);await idle(x);
+  assert.equal((await x.evaluate(()=>SkN5CPreview.writer.inspectStorage())).status,'staged');
+  await click(x,'resume-private');
+  assert.equal((await state(x)).local.points,321);assert.equal((await state(x)).local.areas[0].ideal.length,info.length);
+  const other=await pageFor(privateCtx,1280),y=other.p;await y.locator('#sign-a').click();await idle(y);
+  assert.equal((await state(y)).local.areas[0].ideal.length,info.length);assert.equal((await state(y)).local.points,321);
+  await x.locator('#sign-b').click();await idle(x);assert.equal((await state(x)).local,null);
+  await x.locator('#sign-a').click();await idle(x);assert.equal((await state(x)).local.points,321);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(other.errors,[]);assert.deepEqual(other.external,[]);
+  console.log('PASS N5R-G1 real IndexedDB photo separation, exact rejection history, quota-staged cold recovery and owner isolation');
+ }finally{await privateCtx.close();}
 
 }finally{await browser.close();await new Promise(r=>server.close(r));}

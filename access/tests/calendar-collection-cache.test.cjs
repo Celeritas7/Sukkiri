@@ -28,7 +28,7 @@ function fixture(){
    assert.equal(headers.Authorization,'Bearer token-'+s.owner);if(signal.aborted)throw Error('Account aborted');return rpc(s,name,args);
   }).then(yes,no);}};},from(){throw Error('Legacy grouped view must not be used');}
  };
- return Adapter.SukkiriHub(sb,{scope:s,storage,locks:l,project:()=>({cycles:[],garbage:[]})});};
+ return Adapter.SukkiriHub(sb,{scope:s,storage,locks:l,privateStore:{get:async()=>null,put:async()=>{throw Error('Unexpected private write');}},project:()=>({cycles:[],garbage:[]})});};
  return {storage,l,calls,responses,bind,scope:()=>scope,controller,reply,fail,hub};
 }
 test('N5R-D1 exact practical scalars, explicit tombstones, false/empty values, and live legacy null garbage',()=>{
@@ -58,14 +58,14 @@ test('N5R-D1 owner legacy v1 cache is preserved, only exact newer or equal consi
  assert.equal(cold.values.show,false);
 });
 test('N5R-D1 path isolation: held transport does not block other paths or change the writer journal',async()=>{
- const f=fixture(),hub=f.hub(),before=C.canonical(hub.writer.state()),seen=[];
+ const f=fixture(),hub=f.hub(),before=C.canonical(await hub.writer.state()),seen=[];
  f.reply('show',scalar('show',false,2));f.reply('garbage',scalar('garbage',[rule],3));f.fail('done');
  let release,started,visible;const begun=new Promise(r=>started=r),held=new Promise(r=>release=r),ready=new Promise(r=>visible=r);
  f.responses.set(A+':away',async()=>{started();await held;return {data:scalar('away',['2026-12-01'],4),error:null};});
  const pull=hub.pullCalendar(s=>{seen.push(C.clone(s));if(s.values.show===false&&s.values.garbage?.length)visible();});
  await begun;await ready;assert.equal(hub.calendarCache().show,false);assert.deepEqual(hub.calendarCache().garbage,[rule]);assert.equal(Object.hasOwn(hub.calendarCache(),'away'),false);
  assert.match(hub.calendarState().details.done.note,/held/);
- assert.equal(C.canonical(hub.writer.state()),before);release();const result=await pull;
+ assert.equal(C.canonical(await hub.writer.state()),before);release();const result=await pull;
  assert.deepEqual(result.away,['2026-12-01']);assert.equal(seen.at(-1).values.show,false);
  assert.equal(f.calls.length,7);assert.ok(f.calls.every(x=>x.name==='ga_calendar_collection_read'&&x.args.p_consumer==='sukkiri'));
 });
