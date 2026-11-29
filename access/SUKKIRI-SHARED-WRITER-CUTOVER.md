@@ -356,3 +356,56 @@ The legacy production component is not edited here. Carry its equivalent
 photo-style fix into the eventual reviewed caller cutover. A resume
 transition now owns its UI queue while later real editor events are
 retained and drained, not overwritten by an earlier completion.
+
+### R1R-A2 — Candidate 30 guarded garbage removals
+
+Server contract: Commonplace PR #193, candidate
+`30_calendar_replacement_protection.sql` and
+`platform/acceptance/CALENDAR-REPLACEMENT-PROTECTION-READINESS.md`,
+merged at `9d6ab081ae4de01eaefba787f4fbda196d94afcb`.
+Every fresh garbage item removal (ordinary or originally held) must carry
+`{op:"remove",replacement:{key,revision}}` as its exact wire change.
+Local desired removal and original hold stay unchanged. Review, prepare
+and first dispatch recheck the original live target and a distinct local
+configured rule that is confirmed remotely and has no pending local
+draft. The entire replacement snapshot and projected local rule remain in
+the owner journal; new release evidence carries an explicit protocol
+marker `calendar.garbage.guard.v1`, and validation binds the key/revision
+to that snapshot. The same guarded change and UUID are persisted before
+dispatch, with the attempted marker written first. A server check under
+the owner/legacy relation locks closes the caller-side race at dispatch.
+No automatic choice of a remote-only rule or replacement substitution.
+
+Old candidate-29 receipts and exact rejections remain readable and
+replayable. Legacy D2 release evidence with an explicit false attempted
+marker may be archived and reopened as unsent; it cannot dispatch as a
+fresh bare request. A legacy attempted bare request, or an ordinary bare
+request without any marker, remains uncertain until the exact original
+request is retried and a valid server outcome is displayed. No UUID or
+payload is rewritten during upgrade. The old bare request may receive
+candidate 30's `replacement_required`; the new guarded request may
+receive `replacement_changed`. Neither an ordinary error code nor a
+malformed or wrong-operation proof is definitive.
+
+After explicit definitive replacement rejection, retain local-only or
+choose "Archive rejection and review removal again." The latter archives
+the exact old proof and draft (including original hold, replacement and
+attempted marker) with a linked fresh unprepared removal. It sends
+nothing, requires the original item still absent locally and no competing
+draft for that item, and preserves original provenance. A new exact
+inventory and review, confirmed replacement and fresh request UUID are
+required; the old terminal UUID cannot become saved. Independent edited
+corrections and migration recovery retain F2 behavior. Stale reviews,
+quota failure, account switches, malformed guard and late responses
+retain original records. No private records/cache are rewritten to
+resolve the outcome.
+
+The synthetic fixture models candidate 30 guard outcomes and includes
+a before-dispatch gate to reproduce the race; its candidate-29 mode
+exists only to seed historical evidence in native tests. The additional
+actual DC runtime browser case uses an ordinary original garbage removal,
+a lost rejection reply and explicit re-review. Real candidate-30 SQL
+acceptance was completed in R1R-A; the pinned actual-caller/real-backend
+review must be updated and rerun in Review 1R-R. R1R-B validation alignment,
+legacy privileges, physical-device and hosted acceptance remain separate.
+No production app, SQL, hosted state or protected PR changes.
