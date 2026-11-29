@@ -1,9 +1,11 @@
-/* Loopback-only caller/recovery harness. No full DC renderer or live credentials. */
+/* Loopback-only caller/recovery harness. G2 uses the actual pinned DC runtime; no live credentials. */
 (function(){
  'use strict';
  const C=SkN5C,F=SkN5CMock.browserFixture(localStorage,sessionStorage),accounts=C.createAccounts(()=>F.getOwner());
- const guestKey='sk-n5c-guest-v1',pendingByOwner=new Map(),clone=C.clone,same=C.same;
- let stage=null;
+ const guestKey='sk-n5c-guest-v1',pendingByOwner=new Map(),photoByOwner=new Map(),clone=C.clone,same=C.same;
+ const realRuntime=!!document.getElementById('runtime-host');
+ const lifecycle={mounted:0,unmounted:0,updates:0};
+ let stage=null,token=0,root=null;
  const active=s=>stage===s&&(!s.scope||!s.scope.signal.aborted);
  const $=id=>document.getElementById(id);
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -13,15 +15,81 @@
  function snapshot(app){const s=json(app.state);delete s.saveErr;delete s.authReady;delete s.cloud;
   if(s.form){delete s.form.cloudEmail;delete s.form.cloudPass;}return s;}
  function project(app,s){return C.projection(s,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL);}
- function initial(seed){
-  const s=stage;if(!s)throw Error('Preview account not bound.');
-  const local=s.loadedLocal;
-  // Exact stored domain records, no automatic seed adoption or restored notices.
+ function initial(seed,app){
+  const s=stage;if(!s||realRuntime&&(!active(s)||app?.props.runtimeToken!==s.token))throw Error('Preview account not bound.');
+  const local=realRuntime&&s.unsaved.length?s.unsaved.at(-1).after:s.loadedLocal;
+  // Exact stored domain records, no automatic seed adoption.
   const out=local?{...clone(local),cloud:seed.cloud,form:{...local.form,cloudEmail:'',cloudPass:''}}:clone(seed);
+  if(realRuntime&&s.owner)out.cloud={status:'on',email:'synthetic-owner@invalid.example',msg:'Synthetic scheduling review only. No hosted backup.'};
+  if(realRuntime){s.editorLocal=local?clone(local):null;out.authReady=false;out.inspecting=false;}
   return out;
+ }
+ function runtimeActive(app){return realRuntime&&active(stage)&&stage.app===app&&app.props.runtimeToken===stage.token;}
+ function runtimeMount(app){
+  const s=stage;
+  if(!realRuntime||!active(s)||app.props.runtimeToken!==s.token||s.app)return false;
+  s.app=app;lifecycle.mounted++;s.mountResolve?.(true);return true;
+ }
+ function runtimeUnmount(app){if(realRuntime)lifecycle.unmounted++;}
+ function runtimeUpdate(app){if(runtimeActive(app))lifecycle.updates++;}
+ async function initRuntime(){
+  if(!realRuntime)return;
+  if(!['127.0.0.1','localhost','[::1]'].includes(location.hostname))throw Error('Runtime qualification is loopback only.');
+  const [t,j]=await Promise.all(['runtime-template.html','runtime-logic.js'].map(async path=>{
+   const r=await fetch(path);if(!r.ok)throw Error('Pinned runtime resource unavailable.');return r.text();
+  }));
+  for(let i=0;i<200&&!window.__dcUpdate;i++)await new Promise(r=>setTimeout(r,10));
+  if(!window.__dcUpdate||React.version!=='18.3.1')throw Error('Pinned runtime did not boot.');
+  // The public runtime registry API marks the local component fetched.
+  // React's real root owns mounting, updates and unmounting.
+  window.__dcUpdate('SukkiriG2','html',t,true);
+  window.__dcUpdate('SukkiriG2','html',t,false);
+  window.__dcUpdate('SukkiriG2','js',j,false);
+  const entry=window.__dcRegistry.SukkiriG2;
+  if(!entry?.Logic||!entry?.tpl||entry.logicError)throw Error('Original runtime component did not compile.');
+ }
+ async function mountRuntime(s){
+  const promise=new Promise(r=>{s.mountResolve=r;});
+  root=ReactDOM.createRoot($('runtime-host'));
+  root.render(React.createElement(window.getDC('SukkiriG2'),{runtimeToken:s.token,strictMode:false,checkInDay:'Saturday'}));
+  return promise;
+ }
+ function setApp(s,patch){if(realRuntime)s.app.setState(patch);else s.app.state={...s.app.state,...patch};}
+ function photoList(s){let p=photoByOwner.get(s.owner);if(!p){p=[];photoByOwner.set(s.owner,p);}return p;}
+ function enqueuePhoto(s,p,explicit=false){
+  if(!runtimeActive(s.app)||!photoList(s).includes(p)||!p.url)throw Error('Original photo owner or result changed.');
+  const area=s.app.state.areas.find(a=>a.id===p.area);
+  if(!area||(!explicit&&!same(area[p.kind]??null,p.previous)))throw Error('Review the original photo area again.');
+  // The captured save queue owns the bytes before the late-photo card is removed.
+  const pending=save(s.app,{areas:s.app.state.areas.map(a=>a.id===p.area?{...a,[p.kind]:p.url}:a)});
+  const list=photoList(s);list.splice(list.indexOf(p),1);
+  return pending;
+ }
+ async function runtimePhoto(app,area,kind,file){
+  if(!runtimeActive(app)||!['ideal','current'].includes(kind))return;
+  const s=stage,original=app.state.areas.find(a=>a.id===area);if(!original)return;
+  const list=photoList(s),p={area,kind,previous:original[kind]??null,url:null};
+  list.push(p);renderRecovery(s);
+  try{
+   // Original FileReader + Image + canvas compression; never send the file.
+   const url=await app.compress(file);
+   if(typeof url!=='string'||!url.startsWith('data:image/jpeg;base64,')||url.length<=23)throw Error('Photo compression not confirmed.');
+   p.url=url;
+   if(runtimeActive(app)&&same(app.state.areas.find(a=>a.id===area)?.[kind]??null,p.previous)){
+    await enqueuePhoto(s,p);
+   }
+  }catch(e){
+   if(!p.url){const i=list.indexOf(p);if(i>=0)list.splice(i,1);}
+   if(runtimeActive(app))app.setState({inspectError:'Photo not confirmed. '+e.message});
+  }finally{
+   // An obsolete generation cannot write or display in the new account.
+   // Its completed image remains copyable/reviewable by its original owner.
+   if(active(stage)&&stage.owner===s.owner)renderRecovery(stage);
+  }
  }
  async function drain(s){
   if(s.flight)return s.flight;
+  if(s.transition)return; // Retain newly queued edits during a recovery commit.
   const work=(async()=>{
    if(s.storageBlocked)throw Error('Saved original bytes require review; no unsafe overwrite.');
    while(s.unsaved.length&&active(s)){
@@ -32,23 +100,38 @@
      if(old!==null&&!same(old,item.before))throw Error('Another tab changed guest work. Copy unsaved data.');
      localStorage.setItem(guestKey,C.canonical(item.after));
     }
-    s.unsaved.shift();if(active(s))say(s,'Local work retained. Review individual schedule drafts before sending.');
+    if(!active(s))return; // A new generation owns the shared RAM queue.
+    s.unsaved.shift();say(s,'Local work retained. Review individual schedule drafts before sending.');
    }
   })();
   s.flight=work;
-  try{await work;}catch(e){if(active(s))say(s,'Local save not confirmed: '+e.message+' Keep this page open or copy your unsaved data.');}
-  finally{if(s.flight===work)s.flight=null;if(active(s))renderRecovery(s);}
+  try{await work;if(active(s)&&realRuntime&&!s.unsaved.length)s.app.setState({saveErr:''});}
+  catch(e){if(active(s)){
+   const msg='Local save not confirmed: '+e.message+' Keep this page open or copy your unsaved data.';
+   say(s,msg);if(realRuntime)s.app.setState({saveErr:msg});
+  }}
+  finally{if(s.flight===work)s.flight=null;if(active(s)){if(realRuntime)render(s);else renderRecovery(s);}}
  }
  function save(app,patch,entry){
-  const s=stage;if(!active(s)||s.app!==app)throw Error('Original Sukkiri account changed.');
-  const before=snapshot(app),next={...app.state,...json(patch)};
+  const s=stage;if(!active(s)||s.app!==app){if(realRuntime)return Promise.resolve(false);throw Error('Original Sukkiri account changed.');}
+  // The genuine DC runtime updates logic state immediately, with React
+  // commits later. Use the last captured domain snapshot, not transient
+  // render-only form/selection/notice state, as the storage CAS baseline.
+  const before=realRuntime&&s.editorLocal!==null?clone(s.editorLocal):snapshot(app),next={...app.state,...json(patch)};
   if(entry)next.log=[{ts:Date.now(),kind:entry.kind||'info',text:entry.text},...(app.state.log||[])].slice(0,400);
-  next.savedAt=Date.now();app.state=next;
+  next.savedAt=Date.now();
+  if(realRuntime)app.setState(next);else app.state=next;
   const after=snapshot(app);
+  if(realRuntime){s.editorLocal=clone(after);s.editSeq++;}
   s.unsaved.push({before,after});
+  if(realRuntime&&patch.notice){
+   clearTimeout(app._noticeT);app._noticeT=setTimeout(()=>{
+    if(runtimeActive(app)&&app.state.notice===patch.notice)app.setState({notice:''});
+   },6000);
+  }
   return drain(s);
  }
- function requireStored(s){if(s.unsaved.length||s.flight||s.storageBlocked||s.storageStatus!=='ready')throw Error('Store or copy the unsaved local changes first.');}
+ function requireStored(s){if(s.unsaved.length||s.flight||s.transition||s.storageBlocked||s.storageStatus!=='ready')throw Error('Store or copy the unsaved local changes first.');}
  function renderCalendar(s){
   if(!active(s)||!s.app)return;
   const status=$('calendar-read-status'),effective=$('calendar-effective');
@@ -79,7 +162,7 @@
   // Re-read the current cache instead of installing a combined result
   // captured before a different path or tab committed.
   const v=s.adapter.calendarState();
-  s.calendar=v.values;s.calendarDetails=v.details;renderCalendar(s);
+  s.calendar=v.values;s.calendarDetails=v.details;renderCalendar(s);if(realRuntime&&s.app)s.app.forceUpdate();
  }
  async function pullCalendar(app){
   const s=stage;if(!active(s)||s.app!==app||!s.adapter)return false;
@@ -113,10 +196,12 @@
  }
  async function bind(owner){
   if(stage?.owner===owner)return stage;
+  const previous=stage;
   F.selectOwner(owner);const scope=accounts.bind(owner);
   const unsaved=pendingByOwner.get(owner)||[];pendingByOwner.set(owner,unsaved);
   const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},calendarDetails:{},readFlight:null,unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false,storageStatus:'ready',loadedLocal:null,initializing:true,recoverySeq:0,recoveryFlight:null};
-  stage=s;
+  s.token=++token;s.editSeq=0;s.transition=false;stage=s;
+  if(realRuntime&&root){root.unmount();root=null;previous?.mountResolve?.(false);}
   // Remove the previous owner's private controls/evidence before awaiting
   // IndexedDB. A late completion must never populate another account.
   for(const id of ['cycles','garbage','shared-actions','recovery','calendar-read-status','calendar-effective','calendar-read'])$(id).replaceChildren();
@@ -132,9 +217,12 @@
    else s.loadedLocal=JSON.parse(localStorage.getItem(guestKey)||'null');
   }catch(e){s.message='Saved original bytes require review. '+e.message;s.storageBlocked=true;}
   if(!active(s))return null;
-  s.app=new SkN5CComponent();
-  // Restore unsaved private local changes for the same owner only.
-  if(unsaved.length)s.app.state={...s.app.state,...clone(unsaved.at(-1).after)};
+  if(realRuntime){if(!await mountRuntime(s)||!active(s))return null;}
+  else{
+   s.app=new SkN5CComponent();
+   // Restore unsaved private local changes for the same owner only.
+   if(unsaved.length)s.app.state={...s.app.state,...clone(unsaved.at(-1).after)};
+  }
   if(!s.storageBlocked)s.message='Synthetic caller preparation — no hosted writes.';
   render(s);if(s.recoveryFlight)await s.recoveryFlight;
   if(active(s)){s.initializing=false;if(unsaved.length)say(s,'Unsaved work for this account — copy or retry.');}
@@ -158,6 +246,25 @@
   $('status').textContent=s.message;
   const app=s.app,view=app.renderVals(),g=app.garbageVals(app.state),log=app.logVals(app.state);
   const cycleHost=$('cycles'),garbageHost=$('garbage');cycleHost.replaceChildren();garbageHost.replaceChildren();
+  if(realRuntime){
+   // Editing happens only in the actual rendered Sukkiri component.
+   // These staging buttons are explicit shared-writer review controls.
+   if(s.writer){
+    const stageLocal=async(path,id)=>{
+     requireStored(s);
+     const before=s.editorLocal??snapshot(app);
+     // Establish a baseline before awaiting; never overwrite a newer
+     // optimistic editor snapshot with the completed staging result.
+     if(s.editorLocal===null)s.editorLocal=clone(before);
+     await s.writer.stageItem(path,id,before);
+    };
+    for(const c of app.state.cycles)button(cycleHost,'Review '+c.name,'stage-cycle',()=>stageLocal('cycles','sk_'+c.id),c.id,s);
+    for(const g of app.state.garbage)button(garbageHost,'Review '+g.label,'stage-garbage',()=>stageLocal('garbage',g.id),g.id,s);
+   }
+   const actions=$('shared-actions');actions.replaceChildren();
+   const pull=el('button','Read Calendar practical data');pull.type='button';pull.dataset.action='pull';pull.onclick=()=>{if(active(s))void app.pullCalAway();};actions.appendChild(pull);
+   renderCalendar(s);renderRecovery(s);return;
+  }
   for(const row of view.todayTasks){
    const item=el('div',undefined,'item');item.appendChild(el('strong',row.name),el('p',row.sub+' · '+row.wkMark));
    button(item,'Mark done','done',()=>view.markDone(event(row.id)),row.id,s);
@@ -218,6 +325,20 @@
    const t=el('textarea');t.readOnly=true;t.value=JSON.stringify(s.unsaved,null,2);t.setAttribute('aria-label','Copy unsaved Sukkiri work');host.appendChild(t);
    button(host,'Retry local storage','retry-storage',()=>drain(s),undefined,s);
   }
+  if(realRuntime)for(const p of photoList(s)){
+   const card=el('div',undefined,'item');card.appendChild(el('p',p.url?'Completed photo awaiting original-owner review: '+p.area+' / '+p.kind:'Photo compression in progress for this owner.'));
+   if(p.url){
+    const img=el('img');img.src=p.url;img.alt='Completed '+p.area+' '+p.kind+' photo awaiting review';
+    img.style.cssText='display:block;max-width:100%;max-height:160px;object-fit:contain';card.appendChild(img);
+    button(card,'Attach reviewed photo to this account','attach-late-photo',async()=>{
+     if(confirm('Attach this completed photo to the original account and area?'))await enqueuePhoto(s,p,true);
+    },p.area+':'+p.kind,s);
+    button(card,'Copy completed photo data','copy-private',async()=>{
+     const t=el('textarea');t.readOnly=true;t.value=p.url;t.setAttribute('aria-label','Copy completed photo');card.appendChild(t);t.select();
+    },p.area+':'+p.kind,s);
+   }
+   host.appendChild(card);
+  }
   if(!s.writer){host.appendChild(el('p','Guest preview never sends shared writes.'));return;}
   if(error){host.appendChild(el('p',error.message));return;}
   const st=inspected.state;
@@ -227,12 +348,24 @@
     'Private data and journal are committed. Confirm storage cleanup before further changes.'));
    button(host,inspected.status==='legacy'?'Separate saved private records':'Resume exact private storage transition','resume-private',async()=>{
     if(!confirm('Resume this exact local storage transition? No shared request will be sent.'))return;
-    const v=await s.writer.resumeStorage();if(!active(s))return;
-    s.storageStatus=v.status;s.reviews.clear();s.results.clear();s.inventory={};
-    if(v.kind==='capture'&&s.unsaved.length&&same(s.unsaved[0].after,v.state.local))s.unsaved.shift();
-    if(!s.unsaved.length&&v.state.local!==null)s.app.state={...clone(v.state.local),cloud:s.app.state.cloud,form:{...v.state.local.form,cloudEmail:'',cloudPass:''}};
+    if(s.flight||s.transition)throw Error('Local save is in progress; retain the original transition and retry.');
+    const editSeq=s.editSeq;s.transition=true;
+    let v;
+    try{
+     v=await s.writer.resumeStorage();if(!active(s))return;
+     s.storageStatus=v.status;s.reviews.clear();s.results.clear();s.inventory={};
+     if(v.kind==='capture'&&s.unsaved.length&&same(s.unsaved[0].after,v.state.local))s.unsaved.shift();
+     if(!s.unsaved.length&&v.state.local!==null&&(!realRuntime||s.editSeq===editSeq)){
+      setApp(s,{...clone(v.state.local),cloud:s.app.state.cloud,form:{...v.state.local.form,cloudEmail:'',cloudPass:''}});
+      if(realRuntime)s.editorLocal=clone(v.state.local);
+     }
+    }finally{s.transition=false;}
     if(s.unsaved.length&&v.status==='ready')await drain(s);
-    say(s,v.status==='ready'?'Private storage transition confirmed. No shared request sent.':'Private records committed; storage cleanup still needs review.');
+    if(!active(s))return;
+    if(!s.unsaved.length){
+     if(realRuntime&&v.status==='ready')s.app.setState({saveErr:''});
+     say(s,v.status==='ready'?'Private storage transition confirmed. No shared request sent.':'Private records committed; storage cleanup still needs review.');
+    }
    },undefined,s);
    if(inspected.kind)button(host,'Show copyable staged transition','copy-private',async()=>{
     const v=await s.writer.exportStorageTransition();if(!active(s))return;
@@ -329,7 +462,8 @@
   }
   if(st.history.length){const detail=el('details');detail.append(el('summary','Retained history ('+st.history.length+')'),pre(st.history));host.appendChild(detail);}
  }
- window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,
+ window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,runtimeActive,runtimeMount,runtimeUnmount,runtimeUpdate,runtimePhoto,
+  runtimeStats:()=>({...lifecycle}),
   fixture:F,get app(){return stage?.app;},get writer(){return stage?.app?stage.writer:null;},get context(){return stage;},snapshot:()=>snapshot(stage.app)};
  $('sign-a').onclick=()=>bind(F.A);$('sign-b').onclick=()=>bind(F.B);$('guest').onclick=()=>bind(null);
  window.addEventListener('storage',e=>{
@@ -338,6 +472,6 @@
   if(s.adapter.isCalendarCacheKey(e.key))applyCalendar(s);
  });
  window.addEventListener('focus',()=>{const s=stage;if(active(s)&&s.app&&s.adapter){applyCalendar(s);renderRecovery(s);}});
- window.addEventListener('beforeunload',e=>{if([...pendingByOwner.values()].some(x=>x.length)){e.preventDefault();e.returnValue='';}});
- bind(F.getOwner());
+ window.addEventListener('beforeunload',e=>{if([...pendingByOwner.values(),...photoByOwner.values()].some(x=>x.length)){e.preventDefault();e.returnValue='';}});
+ void initRuntime().then(()=>bind(F.getOwner())).catch(e=>{$('status').textContent='Runtime initialization failed: '+e.message;console.error(e);});
 })();

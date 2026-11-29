@@ -25,13 +25,13 @@ const writes=p=>p.evaluate(()=>SkN5CPreview.fixture.calls().filter(x=>x.name==='
 const idle=p=>p.waitForFunction(()=>!!SkN5CPreview.app&&!SkN5CPreview.context.initializing&&!SkN5CPreview.context.busy&&!SkN5CPreview.context.flight&&!SkN5CPreview.context.recoveryFlight);
 const click=async(p,n,id)=>{await action(p,n,id).click();await idle(p);if(n==='pull')await p.waitForFunction(()=>!SkN5CPreview.context.readFlight);};
 async function prepare(p,id){await click(p,'review-draft',id);await click(p,'prepare-reviewed',id);}
-async function pageFor(ctx,width){
+async function pageFor(ctx,width,entry='index.html'){
  const p=await ctx.newPage();await p.setViewportSize({width,height:844});
  await p.clock.setFixedTime(new Date('2026-11-29T03:00:00Z'));
- const errors=[],external=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+ const errors=[],external=[],consoleErrors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});p.on('dialog',d=>d.accept());
  await p.route('**/*',r=>{if(new URL(r.request().url()).origin===base)return r.continue();external.push(r.request().url());return r.abort();});
- await p.goto(base+'/index.html',{waitUntil:'load'});await p.waitForFunction(()=>typeof SkN5CPreview==='object');await idle(p);
- return {p,errors,external};
+ await p.goto(base+'/'+entry,{waitUntil:'load'});await p.waitForFunction(()=>typeof SkN5CPreview==='object');await idle(p);
+ return {p,errors,external,consoleErrors};
 }
 try{
  const ctx=await browser.newContext({serviceWorkers:'block'}),{p,errors,external}=await pageFor(ctx,360);
@@ -411,5 +411,136 @@ try{
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(other.errors,[]);assert.deepEqual(other.external,[]);
   console.log('PASS N5R-G1 real IndexedDB photo separation, exact rejection history, quota-staged cold recovery and owner isolation');
  }finally{await privateCtx.close();}
+
+
+ // G2 exercises real DOM events in the full original DC template. The
+ // support.js React wrapper, not the extracted synchronous shim, owns
+ // component construction, commits, event dispatch and unmounting.
+ const runtimeCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external,consoleErrors}=await pageFor(runtimeCtx,1280,'runtime.html');
+  const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
+  const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
+  const nav=async id=>actual('goNav','[data-id="'+id+'"]');
+  await x.locator('#sign-a').click();await idle(x);
+  assert.equal(await x.evaluate(()=>React.version),'18.3.1');
+  assert.equal(await x.evaluate(()=>typeof SkN5CComponent),'undefined');
+  assert.ok(await x.evaluate(()=>SkN5CPreview.app instanceof DCLogic&&SkN5CPreview.app.__host instanceof React.Component));
+  assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);
+  const mounted=await x.evaluate(()=>SkN5CPreview.runtimeStats());assert.ok(mounted.mounted>=2&&mounted.unmounted>=1);
+  await nav('settings');await actual('pushNow');assert.equal((await writes(x)).length,0);
+  await x.waitForFunction(()=>SkN5CPreview.context.inventory.cycles&&SkN5CPreview.context.inventory.garbage&&!SkN5CPreview.context.recoveryFlight);
+  await nav('today');
+  // Real event bindings and React commits: change the original cycle form
+  // twice rapidly, then add a cycle and complete another one.
+  const name=x.locator('#runtime-host [data-field="cycleName"]'),days=x.locator('#runtime-host [data-field="cycleDays"]');
+  await name.fill('Actual runtime cycle 日本語');await days.fill('9');
+  await actual('addCycle');
+  let s=await state(x),added=s.local.cycles.find(c=>c.name==='Actual runtime cycle 日本語');
+  assert.ok(added);assert.equal(added.days,9);assert.equal(s.drafts.filter(d=>d.itemId==='sk_'+added.id).length,1);
+  const points=s.local.points;await actual('markDone','[data-id="c2"]');
+  s=await state(x);assert.equal(s.local.points,points+10);assert.ok(s.local.log.some(l=>l.kind==='done'));
+  const done=s.drafts.find(d=>d.itemId==='sk_c2');await prepare(x,done.id);
+  await x.evaluate(()=>SkN5CPreview.fixture.loseNextReply());await click(x,'send',done.id);
+  const pending=(await state(x)).drafts.find(d=>d.id===done.id).intent;
+  await x.reload({waitUntil:'load'});await idle(x);
+  assert.deepEqual((await state(x)).drafts.find(d=>d.id===done.id).intent,pending);
+  await click(x,'send',done.id);await click(x,'confirm',done.id);
+  // An actual garbage-tab action reaches the same journal.
+  await nav('garbage');await actual('toggleGDay','[data-id="g1"][data-d="1"]');
+  const gd=(await state(x)).drafts.find(d=>d.path==='garbage'&&d.itemId==='g1');
+  assert.ok(gd);await prepare(x,gd.id);
+  await x.evaluate(()=>SkN5CPreview.fixture.rejectNextWrite('invalid_value'));await click(x,'send',gd.id);
+  assert.equal(await action(x,'keep-rejected',gd.id).count(),1);await click(x,'keep-rejected',gd.id);
+  assert.equal((await state(x)).history.at(-1).resolution,'rejected-local-only');
+  // Actual photo picker + FileReader/Image/canvas compression. Hold only
+  // the completed image result across an actual React unmount/account swap.
+  await nav('checkin');
+  await x.evaluate(()=>{
+   const app=SkN5CPreview.app,compress=app.compress.bind(app);let release,started;
+   const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);
+   window.g2Photo={release,begun};app.compress=async file=>{const url=await compress(file);started();await wait;return url;};
+  });
+  const png=await x.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const g=c.getContext('2d');g.fillStyle='#61795b';g.fillRect(0,0,16,16);return c.toDataURL('image/png').split(',')[1];});
+  const choosePhoto=async kind=>{
+   const [chooser]=await Promise.all([x.waitForEvent('filechooser'),original('pickPhoto','[data-area="bed"][data-kind="'+kind+'"]').click()]);
+   await chooser.setFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  };
+  await choosePhoto('ideal');
+  await x.evaluate(()=>window.g2Photo.begun);
+  const old=await x.evaluate(()=>SkN5CPreview.runtimeStats());
+  await x.locator('#sign-b').click();await idle(x);
+  assert.equal((await state(x)).local,null);assert.equal(await action(x,'attach-late-photo').count(),0);
+  await x.evaluate(()=>window.g2Photo.release());await x.waitForTimeout(50);
+  assert.equal((await state(x)).local,null);assert.equal(await action(x,'attach-late-photo').count(),0);
+  assert.ok((await x.evaluate(()=>SkN5CPreview.runtimeStats())).unmounted>old.unmounted);
+  await x.locator('#sign-a').click();await idle(x);
+  await action(x,'attach-late-photo','bed:ideal').waitFor({state:'visible'});
+  assert.equal((await state(x)).local.areas.find(a=>a.id==='bed').ideal,null);
+  await click(x,'attach-late-photo','bed:ideal');
+  const photo=(await state(x)).local.areas.find(a=>a.id==='bed').ideal;assert.ok(photo.startsWith('data:image/jpeg;base64,'));
+  assert.equal(await action(x,'attach-late-photo').count(),0);
+  const idealTile=x.locator('#runtime-host [data-area="bed"][data-kind="ideal"][title*="Locked"]');
+  assert.equal(await idealTile.count(),1);
+  assert.ok((await idealTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(photo));
+  assert.equal(await x.evaluate(async url=>{const img=new Image();img.src=url;await img.decode();return img.naturalWidth;},photo),16);
+  await choosePhoto('current');
+  await x.waitForFunction(()=>!!SkN5CPreview.app.state.areas.find(a=>a.id==='bed').current);await idle(x);
+  const current=(await state(x)).local.areas.find(a=>a.id==='bed').current;
+  const currentTile=x.locator('#runtime-host [data-area="bed"][data-kind="current"]');
+  assert.equal(await currentTile.count(),1);
+  assert.ok((await currentTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(current));
+  // Cold offline reload uses committed private IndexedDB, not seed or a shim.
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await idle(x);
+  assert.equal((await state(x)).local.areas.find(a=>a.id==='bed').ideal,photo);
+  assert.equal(await idealTile.count(),1);
+  assert.ok((await idealTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(photo));
+  assert.equal(await currentTile.count(),1);
+  assert.ok((await currentTile.evaluate(e=>getComputedStyle(e).backgroundImage)).includes(current));
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(false));
+  // Delayed read from A must not render into B or a new A generation.
+  await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture;F.legacy(F.A,{doc:'calapp_sukkiri',app:'cal',path:'away',key:''},{op:'put',value:['2026-12-01']});
+   window.g2Read=F.holdNextRemote('away');void SkN5CPreview.app.pullCalAway();
+  });
+  await x.evaluate(()=>window.g2Read.begun);
+  await x.locator('#sign-b').click();await idle(x);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),[]);
+  await x.evaluate(()=>window.g2Read.release());
+  await x.locator('#sign-a').click();await idle(x);
+  await click(x,'pull');assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),['2026-12-01']);
+  // Genuine async local persistence refusal surfaces in original alert and
+  // retains the pending edit. No shared write before storage confirmation.
+  await nav('today');
+  const writesBefore=(await writes(x)).length;
+  await x.evaluate(()=>{const key=SkN5CPreview.writer.storageKey,original=Storage.prototype.setItem;
+   window.g2Restore=()=>{Storage.prototype.setItem=original;};
+   Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key)throw new DOMException('test quota','QuotaExceededError');return original.call(this,k,v);};
+  });
+  await actual('toggleWk','[data-id="c1"]');
+  assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  assert.match(await x.locator('#runtime-host').textContent(),/Local save not confirmed/);
+  assert.equal((await writes(x)).length,writesBefore);
+  await x.evaluate(()=>{
+   window.g2Restore();const w=SkN5CPreview.writer,original=w.resumeStorage.bind(w);
+   let release,started;const gate=new Promise(r=>release=r),begun=new Promise(r=>started=r);
+   window.g2Resume={release,begun};w.resumeStorage=async()=>{const v=await original();started();await gate;return v;};
+  });
+  await action(x,'resume-private').click();await x.evaluate(()=>window.g2Resume.begun);
+  // React remains interactive during the durable commit. A later edit
+  // must not be overwritten by the previous transition's completion.
+  await name.fill('Edit during recovery');
+  await x.evaluate(()=>window.g2Resume.release());await idle(x);
+  assert.equal((await state(x)).local.form.cycleName,'Edit during recovery');
+  assert.equal(await name.inputValue(),'Edit during recovery');
+  assert.ok(!(await x.locator('#runtime-host').textContent()).includes('Local save not confirmed'));
+  assert.ok((await state(x)).drafts.some(d=>d.itemId==='sk_c1'));
+  assert.equal((await writes(x)).length,writesBefore);
+  assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);
+  await x.screenshot({path:path.join(out,'n5r-g2-actual-runtime-desktop.png'),fullPage:false});
+  await x.setViewportSize({width:390,height:844});await x.screenshot({path:path.join(out,'n5r-g2-actual-runtime-mobile.png'),fullPage:false});
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(consoleErrors,[]);
+  console.log('PASS N5R-G2 unchanged DC runtime + React, original DOM actions, real commit/unmount, photo compression/account recovery, lost reply, rejection, cache and quota recovery');
+ }finally{await runtimeCtx.close();}
 
 }finally{await browser.close();await new Promise(r=>server.close(r));}
