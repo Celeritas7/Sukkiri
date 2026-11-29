@@ -202,7 +202,7 @@
    let inspected=null,error=null;
    try{if(s.writer)inspected=await s.writer.inspectStorage();}catch(e){error=e;}
    if(!active(s)||seq!==s.recoverySeq)return;
-   if(inspected)s.storageStatus=inspected.status;
+   s.storageStatus=inspected?inspected.status:'blocked';
    renderRecoveryView(s,inspected,error);
   })();
   s.recoveryFlight=work;
@@ -337,7 +337,7 @@
   if(e.key===s.writer.storageKey)renderRecovery(s);
   if(s.adapter.isCalendarCacheKey(e.key))applyCalendar(s);
  });
- window.addEventListener('focus',()=>{const s=stage;if(active(s)&&s.adapter)applyCalendar(s);});
+ window.addEventListener('focus',()=>{const s=stage;if(active(s)&&s.app&&s.adapter){applyCalendar(s);renderRecovery(s);}});
  window.addEventListener('beforeunload',e=>{if([...pendingByOwner.values()].some(x=>x.length)){e.preventDefault();e.returnValue='';}});
  bind(F.getOwner());
 })();

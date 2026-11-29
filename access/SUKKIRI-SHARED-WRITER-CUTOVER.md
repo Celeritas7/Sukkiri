@@ -299,3 +299,11 @@ cleanup and account switching. Full component runtime qualification
 and the candidate-29 target-only replacement CAS limitation remain pending.
 No private data pruning, hosted database writes, production app changes
 or reference PR changes are included.
+
+For a lost local completion after the journal pointer commits, the private
+snapshot integrity hash also binds the capture's exact before digest and
+the committed shared journal digest. Only an exact retry while that journal
+is still current can acknowledge the original capture without creating a
+duplicate draft. A different before/after, modified journal or malformed
+transition remains blocked. This is local recovery evidence, not an RPC
+receipt. Both the original byte and record-count journal limits still apply.

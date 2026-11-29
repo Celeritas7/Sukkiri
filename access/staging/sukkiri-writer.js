@@ -222,11 +222,11 @@
   async function open(){
    if(!idb)throw Error('Sukkiri private storage unavailable. Original work retained.');
    return new Promise((resolve,reject)=>{
-    const req=idb.open(PRIVATE_DB,1);
+    const req=idb.open(PRIVATE_DB,1);let blocked=false;
     req.onupgradeneeded=()=>req.result.createObjectStore(PRIVATE_STORE,{keyPath:'owner'});
     req.onerror=()=>reject(req.error||Error('Private storage open failed.'));
-    req.onblocked=()=>reject(Error('Sukkiri private storage upgrade is blocked.'));
-    req.onsuccess=()=>resolve(req.result);
+    req.onblocked=()=>{blocked=true;reject(Error('Sukkiri private storage upgrade is blocked.'));};
+    req.onsuccess=()=>{if(blocked)req.result.close();else resolve(req.result);};
    });
   }
   async function access(owner,record){
@@ -309,7 +309,8 @@
    for(const d of s.drafts)if(d.intent){const k=canonical(d.intent.target);if(active.has(k))throw Error('Multiple prepared requests for one target.');active.add(k);}
    return s;
   }
-  const validRef=x=>exact(x,['id','digest'])&&uuid(x.id)&&typeof x.digest==='string'&&/^[0-9a-f]{64}$/.test(x.digest);
+  const sha256=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
+  const validRef=x=>exact(x,['id','digest'])&&uuid(x.id)&&sha256(x.digest);
   function journal(s,ref){
    validateState(s);
    return canonical({version:2,owner,privateRef:ref,drafts:s.drafts,history:s.history,bases:s.bases});
@@ -333,10 +334,15 @@
   function raw(){scope.assert();return storage.getItem(key);}
   function unchanged(previous){if(raw()!==previous)throw Error('Sukkiri recovery changed in another tab. Original work retained.');}
   async function checkPrivate(snapshot){
-   if(!exact(snapshot,['ref','data'])||!validRef(snapshot.ref)||typeof snapshot.data!=='string')
+   if(!exact(snapshot,['ref','data','source'])||!validRef(snapshot.ref)||typeof snapshot.data!=='string'||
+    !exact(snapshot.source,['kind','beforeDigest','journalDigest'])||
+    !['migration','capture','stage-item'].includes(snapshot.source.kind)||
+    !sha256(snapshot.source.journalDigest)||
+    (snapshot.source.kind==='capture'?!sha256(snapshot.source.beforeDigest):snapshot.source.beforeDigest!==null))
     throw Error('Saved Sukkiri private snapshot requires review.');
    const local=JSON.parse(snapshot.data);
-   if(!obj(local)||canonical(local)!==snapshot.data||await digest(snapshot.data)!==snapshot.ref.digest)
+   if(!obj(local)||canonical(local)!==snapshot.data||
+    await digest(canonical({data:snapshot.data,source:snapshot.source}))!==snapshot.ref.digest)
     throw Error('Saved Sukkiri private snapshot integrity was not confirmed.');
    scope.assert();return local;
   }
@@ -356,6 +362,8 @@
       throw Error('Saved Sukkiri private transition requires review.');
      const old=decode(pending.previous),next=decode(pending.next),newLocal=await checkPrivate(pending.snapshot);
      if(next.legacy||!same(next.ref,pending.snapshot.ref)||
+      pending.snapshot.source.kind!==pending.kind||
+      pending.snapshot.source.journalDigest!==await digest(journal(next.state,null))||
       (old.ref===null?current!==null:current===null||!same(old.ref,current.ref)))
       throw Error('Saved Sukkiri private transition identity was not confirmed.');
      // Only a local capture/staging action or lossless legacy move can
@@ -363,7 +371,8 @@
      // receipt, rejection archival or any newly prepared request.
      const oldLocal=old.ref===null?old.state.local:await checkPrivate(current);
      const a=old.state,b=next.state;
-     if(!same(a.history,b.history)||!same(a.bases,b.bases)||b.drafts.length<a.drafts.length||
+     if(pending.kind==='capture'&&oldLocal!==null&&pending.snapshot.source.beforeDigest!==await digest(canonical(oldLocal))||
+      !same(a.history,b.history)||!same(a.bases,b.bases)||b.drafts.length<a.drafts.length||
       !same(a.drafts,b.drafts.slice(0,a.drafts.length))||b.drafts.slice(a.drafts.length).some(d=>d.intent!==null)||
       pending.kind==='migration'&&(!old.legacy||!same(oldLocal,newLocal)||a.drafts.length!==b.drafts.length)||
       pending.kind!=='migration'&&old.legacy)
@@ -409,25 +418,31 @@
    // The exact new private snapshot and bounded journal are now durable.
    // Cleanup refusal leaves the staged evidence readable; no more changes
    // are allowed until cleanup is confirmed. Do not roll back the pointer.
-   try{await finishPrivate(x);}catch(e){scope.assert();return x.pending.next;}
+   try{await finishPrivate(x);}catch(e){
+    scope.assert();unchanged(x.pending.next);
+    const confirmed=await load(x.pending.next);
+    if(!['ready','cleanup'].includes(confirmed.status)||!same(confirmed.ref,x.pending.snapshot.ref))throw e;
+   }
    return x.pending.next;
   }
-  async function stagePrivate(s,x,kind,terminal){
-   const data=canonical(s.local),ref={id:fresh(),digest:await digest(data)};scope.assert();unchanged(x.raw);
+  async function stagePrivate(s,x,kind,terminal,before=null){
+   const data=canonical(s.local),source={kind,beforeDigest:kind==='capture'?await digest(canonical(before)):null,
+    journalDigest:await digest(journal(s,null))};
+   const ref={id:fresh(),digest:await digest(canonical({data,source}))};scope.assert();unchanged(x.raw);
    const encoded=journal(s,ref);
    if(bytes(encoded)>(terminal?HARD:SOFT))throw Error('Sukkiri recovery storage is full. Original work retained.');
-   const record={version:1,owner,current:x.current,pending:{previous:x.raw,next:encoded,snapshot:{ref,data},kind}};
+   const record={version:1,owner,current:x.current,pending:{previous:x.raw,next:encoded,snapshot:{ref,data,source},kind}};
    await privateStore.put(record);scope.assert();unchanged(x.raw);
    // Re-read and validate the entire staged transition before publishing.
    const staged=await load(x.raw);
    if(staged.status!=='staged'||!same(staged.record,record))throw Error('Sukkiri private staging was not confirmed.');
    return publishPending(staged);
   }
-  async function save(s,previous,terminal=false,kind='capture'){
+  async function save(s,previous,terminal=false,kind='capture',before=null){
    const x=ready(await load(previous));validateState(s);
    if(!same(s.local,x.state.local)){
     if(s.local===null)throw Error('Explicit private reconciliation required; no silent deletion.');
-    return stagePrivate(s,x,kind,terminal);
+    return stagePrivate(s,x,kind,terminal,before);
    }
    const encoded=journal(s,x.ref);
    if(bytes(encoded)>(terminal?HARD:SOFT))throw Error('Sukkiri recovery storage is full. Original work retained.');
@@ -584,15 +599,22 @@
      const previous=raw(),x=await load(previous),s=x.state;
      // Exact retry of an interrupted capture keeps the original newly
      // staged draft IDs. A different edit must not overwrite that update.
+     const beforeDigest=await digest(canonical(a));scope.assert();unchanged(previous);
      if((x.status==='staged'||x.status==='cleanup')&&x.pending.kind==='capture'&&
-      same(JSON.parse(x.pending.snapshot.data),b)){
-      const old=decode(x.pending.previous),before=old.ref===null?old.state.local:await checkPrivate(x.current);
-      if(before===null||same(before,a)){await publishPending(x);return clone(await state());}
+      x.pending.snapshot.source.beforeDigest===beforeDigest&&same(JSON.parse(x.pending.snapshot.data),b)){
+      await publishPending(x);return clone(await state());
      }
      ready(x);
+     // An owner switch or lost local completion after finalization is
+     // ambiguous to the editor. Confirm only the exact previous capture
+     // whose complete committed journal is still current; no new draft.
+     if(x.current?.source.kind==='capture'&&x.current.source.beforeDigest===beforeDigest&&same(s.local,b)&&
+      x.current.source.journalDigest===await digest(journal(s,null))){
+      scope.assert();unchanged(previous);return clone(s);
+     }
      if(s.local!==null&&!same(s.local,a))throw Error('Another tab changed Sukkiri local work. Copy or review your unsaved changes; no overwrite.');
      for(const e of edits)s.drafts.push(make(e,captured(s,e)));
-     s.local=b;await save(s,previous,false,'capture');return clone(s);
+     s.local=b;await save(s,previous,false,'capture',a);return clone(s);
     });
    },
    async stageItem(path,id,local){

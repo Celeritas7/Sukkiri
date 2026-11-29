@@ -498,3 +498,39 @@ test('N5R-G1 owner switch during private transaction never publishes another own
  const recovered=await back.resumeStorage();assert.deepEqual(recovered.state.local,next);assert.equal(writes(f).length,0);
  f.bind(B);assert.equal((await f.writer().state()).local,null);assert.equal(f.privateStore.data.has(B),false);
 });
+
+test('N5R-G1 a lost local completion after journal commit confirms only the exact unchanged capture',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const after={...v,cycles:[{...cycle,days:10}],points:150};
+ const putRecord=f.privateStore.put.bind(f.privateStore);let release,started;
+ const begun=new Promise(r=>started=r),gate=new Promise(r=>release=r);
+ f.privateStore.put=async record=>{await putRecord(record);if(record.pending===null){started();await gate;}};
+ const interrupted=w.capture(v,after);await begun;
+ const committed=f.storage.getItem(w.storageKey),record=C.clone(f.privateStore.data.get(A));
+ f.bind(B);assert.equal((await f.writer().state()).local,null);release();await assert.rejects(interrupted,/account changed/);
+ f.privateStore.put=putRecord;f.bind(A);const back=f.writer(),stored=await back.state();
+ assert.deepEqual(stored.local,after);assert.equal(stored.drafts.length,1);assert.equal((await back.inspectStorage()).status,'ready');
+ const count=f.privateStore.writes;assert.deepEqual(await back.capture(v,after),stored);
+ assert.equal(f.storage.getItem(w.storageKey),committed);assert.deepEqual(f.privateStore.data.get(A),record);assert.equal(f.privateStore.writes,count);
+ await assert.rejects(()=>back.capture({...v,points:99},after),/Another tab changed/);
+ await prepare(back,stored.drafts[0]);
+ await assert.rejects(()=>back.capture(v,after),/Another tab changed/);
+ assert.equal((await back.state()).drafts.length,1);assert.equal(writes(f).length,0);
+});
+test('N5R-G1 shared journal bounds remain independent; corrupted transition cannot replace original evidence',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const raw=f.storage.getItem(w.storageKey),record=C.clone(f.privateStore.data.get(A)),count=f.privateStore.writes;
+ await assert.rejects(()=>w.capture(v,{...v,cycles:[{...cycle,name:'s'.repeat(1300000)}]}),/recovery storage is full/);
+ assert.equal(f.privateStore.writes,count);assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.privateStore.data.get(A),record);
+ await assert.rejects(()=>w.capture(v,{...v,cycles:Array.from({length:241},(_,i)=>({...cycle,id:'n'+i}))}),/recovery requires review/);
+ assert.equal(f.privateStore.writes,count);assert.equal(f.storage.getItem(w.storageKey),raw);
+ const next={...v,cycles:[{...cycle,days:8}]};
+ f.storage.fail=true;await assert.rejects(()=>w.capture(v,next),/quota/);f.storage.fail=false;
+ const staged=C.clone(f.privateStore.data.get(A));const tampered=C.clone(staged);tampered.pending.snapshot.source.beforeDigest='f'.repeat(64);f.privateStore.data.set(A,tampered);
+ await assert.rejects(()=>w.resumeStorage(),/integrity/);assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.privateStore.data.get(A),tampered);
+ f.privateStore.data.set(A,staged);
+ const other=C.clone(staged);const j=JSON.parse(other.pending.next);j.drafts[0].desired.value.every=17;other.pending.next=C.canonical(j);f.privateStore.data.set(A,other);
+ await assert.rejects(()=>w.resumeStorage(),/identity/);assert.equal(f.storage.getItem(w.storageKey),raw);
+ f.privateStore.data.set(A,staged);const final=await w.resumeStorage();assert.deepEqual(final.state.local,next);
+ assert.deepEqual(final.state.drafts,JSON.parse(staged.pending.next).drafts);assert.equal(writes(f).length,0);
+});
