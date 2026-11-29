@@ -15,9 +15,7 @@
  function project(app,s){return C.projection(s,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL);}
  function initial(seed){
   const s=stage;if(!s)throw Error('Preview account not bound.');
-  let local=null;
-  try{local=s.writer?s.writer.state().local:JSON.parse(localStorage.getItem(guestKey)||'null');}
-  catch(e){s.message='Saved original bytes require review. '+e.message;s.storageBlocked=true;}
+  const local=s.loadedLocal;
   // Exact stored domain records, no automatic seed adoption or restored notices.
   const out=local?{...clone(local),cloud:seed.cloud,form:{...local.form,cloudEmail:'',cloudPass:''}}:clone(seed);
   return out;
@@ -50,9 +48,9 @@
   s.unsaved.push({before,after});
   return drain(s);
  }
- function requireStored(s){if(s.unsaved.length||s.flight||s.storageBlocked)throw Error('Store or copy the unsaved local changes first.');}
+ function requireStored(s){if(s.unsaved.length||s.flight||s.storageBlocked||s.storageStatus!=='ready')throw Error('Store or copy the unsaved local changes first.');}
  function renderCalendar(s){
-  if(!active(s))return;
+  if(!active(s)||!s.app)return;
   const status=$('calendar-read-status'),effective=$('calendar-effective');
   status.replaceChildren();
   if(!s.adapter){
@@ -113,27 +111,39 @@
   say(s,force?'Force push replaced by explicit review. No shared write sent.':'Review current shared schedules. No shared write sent.');
   renderRecovery(s);return false;
  }
- function bind(owner){
+ async function bind(owner){
   if(stage?.owner===owner)return stage;
   F.selectOwner(owner);const scope=accounts.bind(owner);
   const unsaved=pendingByOwner.get(owner)||[];pendingByOwner.set(owner,unsaved);
-  const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},calendarDetails:{},readFlight:null,unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false};
+  const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},calendarDetails:{},readFlight:null,unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false,storageStatus:'ready',loadedLocal:null,initializing:true,recoverySeq:0,recoveryFlight:null};
   stage=s;
+  // Remove the previous owner's private controls/evidence before awaiting
+  // IndexedDB. A late completion must never populate another account.
+  for(const id of ['cycles','garbage','shared-actions','recovery','calendar-read-status','calendar-effective','calendar-read'])$(id).replaceChildren();
+  $('account').textContent=owner===F.A?'Synthetic account A':owner===F.B?'Synthetic account B':'Guest — local only';
+  say(s,'Opening saved Sukkiri records…');
   if(scope){
    const adapter=SkN5CAdapter.SukkiriHub(F.sb,{scope,storage:localStorage,locks:navigator.locks,project:v=>project(s.app,v)});
    s.adapter=adapter;s.writer=adapter.writer;
    try{const cached=adapter.calendarState();s.calendar=cached.values;s.calendarDetails=cached.details;}catch(e){s.message='Calendar cache needs review; original bytes retained.';}
   }
+  try{
+   if(s.writer){const v=await s.writer.inspectStorage();s.loadedLocal=v.state.local;s.storageStatus=v.status;}
+   else s.loadedLocal=JSON.parse(localStorage.getItem(guestKey)||'null');
+  }catch(e){s.message='Saved original bytes require review. '+e.message;s.storageBlocked=true;}
+  if(!active(s))return null;
   s.app=new SkN5CComponent();
   // Restore unsaved private local changes for the same owner only.
   if(unsaved.length)s.app.state={...s.app.state,...clone(unsaved.at(-1).after)};
-  render(s);if(unsaved.length)say(s,'Unsaved work for this account — copy or retry.');
+  if(!s.storageBlocked)s.message='Synthetic caller preparation — no hosted writes.';
+  render(s);if(s.recoveryFlight)await s.recoveryFlight;
+  if(active(s)){s.initializing=false;if(unsaved.length)say(s,'Unsaved work for this account — copy or retry.');}
   return s;
  }
  function button(host,label,kind,fn,id,s=stage){
   const b=el('button',label);b.type='button';b.dataset.action=kind;if(id!==undefined)b.dataset.item=String(id);
   b.onclick=async()=>{if(!active(s)||s.busy)return;s.busy=true;b.disabled=true;
-   try{await fn();if(active(s)&&s.flight)await s.flight;if(active(s))render(s);}
+   try{await fn();if(active(s)&&s.flight)await s.flight;if(active(s)&&kind!=='copy-private')render(s);}
    catch(e){if(active(s)){say(s,e.message||'Operation not confirmed. Original draft retained.');renderRecovery(s);}}
    finally{s.busy=false;b.disabled=false;}
   };host.appendChild(b);return b;
@@ -186,7 +196,20 @@
   renderCalendar(s);renderRecovery(s);
  }
  function renderRecovery(s){
-  if(!active(s))return;
+  if(!active(s)||!s.app)return;
+  const seq=++s.recoverySeq;
+  const work=(async()=>{
+   let inspected=null,error=null;
+   try{if(s.writer)inspected=await s.writer.inspectStorage();}catch(e){error=e;}
+   if(!active(s)||seq!==s.recoverySeq)return;
+   s.storageStatus=inspected?inspected.status:'blocked';
+   renderRecoveryView(s,inspected,error);
+  })();
+  s.recoveryFlight=work;
+  work.then(()=>{if(s.recoveryFlight===work)s.recoveryFlight=null;},()=>{if(s.recoveryFlight===work)s.recoveryFlight=null;});
+  return work;
+ }
+ function renderRecoveryView(s,inspected,error){
   const host=$('recovery');host.replaceChildren();
   if(['sukkiri_v1','calapp_sukkiri','akatsuki_seen_sukkiri','sukkiri_timers'].some(k=>localStorage.getItem(k)!==null))
    host.appendChild(el('p','Legacy unscoped data exists. Original bytes are untouched and not assigned to this account.'));
@@ -196,7 +219,30 @@
    button(host,'Retry local storage','retry-storage',()=>drain(s),undefined,s);
   }
   if(!s.writer){host.appendChild(el('p','Guest preview never sends shared writes.'));return;}
-  let st;try{st=s.writer.state();}catch(e){host.appendChild(el('p',e.message));return;}
+  if(error){host.appendChild(el('p',error.message));return;}
+  const st=inspected.state;
+  if(inspected.status!=='ready'){
+   host.appendChild(el('p',inspected.status==='legacy'?'Saved inline private records need a lossless move to independent storage.':
+    inspected.status==='staged'?'An exact private update is staged but its recovery journal has not committed. Original work remains intact.':
+    'Private data and journal are committed. Confirm storage cleanup before further changes.'));
+   button(host,inspected.status==='legacy'?'Separate saved private records':'Resume exact private storage transition','resume-private',async()=>{
+    if(!confirm('Resume this exact local storage transition? No shared request will be sent.'))return;
+    const v=await s.writer.resumeStorage();if(!active(s))return;
+    s.storageStatus=v.status;s.reviews.clear();s.results.clear();s.inventory={};
+    if(v.kind==='capture'&&s.unsaved.length&&same(s.unsaved[0].after,v.state.local))s.unsaved.shift();
+    if(!s.unsaved.length&&v.state.local!==null)s.app.state={...clone(v.state.local),cloud:s.app.state.cloud,form:{...v.state.local.form,cloudEmail:'',cloudPass:''}};
+    if(s.unsaved.length&&v.status==='ready')await drain(s);
+    say(s,v.status==='ready'?'Private storage transition confirmed. No shared request sent.':'Private records committed; storage cleanup still needs review.');
+   },undefined,s);
+   if(inspected.kind)button(host,'Show copyable staged transition','copy-private',async()=>{
+    const v=await s.writer.exportStorageTransition();if(!active(s))return;
+    const t=el('textarea');t.readOnly=true;t.value=JSON.stringify(v);t.setAttribute('aria-label','Copy staged Sukkiri transition');host.appendChild(t);t.select();
+   },undefined,s);
+   // Keep saved drafts visible as evidence, but do not display actions
+   // that could prepare or send while a local transition is unresolved.
+   host.append(el('h3','Retained recovery journal'),pre({drafts:st.drafts,history:st.history,bases:st.bases}));
+   return;
+  }
   for(const path of ['cycles','garbage']){
    const v=s.inventory[path];if(!v)continue;
    const item=el('div',undefined,'item');item.append(el('h3','Reviewed '+path+' inventory'),pre(v));
@@ -284,14 +330,14 @@
   if(st.history.length){const detail=el('details');detail.append(el('summary','Retained history ('+st.history.length+')'),pre(st.history));host.appendChild(detail);}
  }
  window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,
-  fixture:F,get app(){return stage?.app;},get writer(){return stage?.writer;},get context(){return stage;},snapshot:()=>snapshot(stage.app)};
+  fixture:F,get app(){return stage?.app;},get writer(){return stage?.app?stage.writer:null;},get context(){return stage;},snapshot:()=>snapshot(stage.app)};
  $('sign-a').onclick=()=>bind(F.A);$('sign-b').onclick=()=>bind(F.B);$('guest').onclick=()=>bind(null);
  window.addEventListener('storage',e=>{
-  const s=stage;if(!active(s)||!s.writer)return;
+  const s=stage;if(!active(s)||!s.writer||!s.app)return;
   if(e.key===s.writer.storageKey)renderRecovery(s);
   if(s.adapter.isCalendarCacheKey(e.key))applyCalendar(s);
  });
- window.addEventListener('focus',()=>{const s=stage;if(active(s)&&s.adapter)applyCalendar(s);});
+ window.addEventListener('focus',()=>{const s=stage;if(active(s)&&s.app&&s.adapter){applyCalendar(s);renderRecovery(s);}});
  window.addEventListener('beforeunload',e=>{if([...pendingByOwner.values()].some(x=>x.length)){e.preventDefault();e.returnValue='';}});
  bind(F.getOwner());
 })();

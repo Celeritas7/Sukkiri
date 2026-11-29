@@ -8,24 +8,29 @@ const project=s=>C.projection(s,c=>new Date(c.last+c.days*86400000).toISOString(
 const put=value=>({op:'put',value}),remove={op:'remove'},t=C.target('cycles','sk_c1'),g=C.target('garbage','g1'),scalar=C.target('garbage','');
 const memory=()=>{const data=new Map();return {data,fail:false,getItem:k=>data.get(k)??null,setItem(k,v){if(this.fail)throw Error('quota exceeded');data.set(k,String(v));}};};
 function locks(){const q=new Map();return {request(k,{signal},fn){const p=(q.get(k)||Promise.resolve()).catch(()=>{}).then(()=>{if(signal.aborted)throw Error('Sukkiri account changed.');return fn();});q.set(k,p);return p;}};}
-function fixture(){
- let owner=A,scope;const storage=memory(),l=locks(),server=M.server(memory()),accounts=C.createAccounts(()=>owner);
- const bind=o=>{owner=o;scope=accounts.bind(o);return scope;};bind(A);
- const writer=(s=scope,lk=l)=>C.createWriter({scope:s,storage,locks:lk,project,newId:randomUUID,client:{rpc:(n,a)=>server.rpc(s.owner,n,a)}});
- return {storage,l,server,bind,writer,scope:()=>scope};
+function privateMemory(){
+ const data=new Map();return {data,fail:false,failCleanup:false,writes:0,
+  async get(owner){return C.clone(data.get(owner)??null);},
+  async put(record){if(this.fail||this.failCleanup&&record.pending===null)throw Error('private quota exceeded');this.writes++;data.set(record.owner,C.clone(record));}};
 }
-async function edit(w,before,after){await w.capture(before,after);return w.state().drafts.at(-1);}
+function fixture(){
+ let owner=A,scope;const storage=memory(),privateStore=privateMemory(),l=locks(),server=M.server(memory()),accounts=C.createAccounts(()=>owner);
+ const bind=o=>{owner=o;scope=accounts.bind(o);return scope;};bind(A);
+ const writer=(s=scope,lk=l)=>C.createWriter({scope:s,storage,privateStore,locks:lk,project,newId:randomUUID,client:{rpc:(n,a)=>server.rpc(s.owner,n,a)}});
+ return {storage,privateStore,l,server,bind,writer,scope:()=>scope};
+}
+async function edit(w,before,after){await w.capture(before,after);return (await w.state()).drafts.at(-1);}
 async function review(w,d){return w.review(d.id,await w.inventory(d.path));}
 async function prepare(w,d){return w.prepare(d.id,await review(w,d));}
 const writes=f=>f.server.calls().filter(x=>x.name==='ga_calendar_shared_write');
 
 test('N5C projects original scheduling fields only, does not publish defaults, private data, or unchanged palette shifts',async()=>{
  const f=fixture(),w=f.writer(),v=local();f.storage.setItem('sukkiri_v1','legacy private');f.storage.setItem('calapp_sukkiri','legacy shared');
- await w.capture(v,v);assert.equal(w.state().drafts.length,0);assert.equal(writes(f).length,0);
+ await w.capture(v,v);assert.equal((await w.state()).drafts.length,0);assert.equal(writes(f).length,0);
  const next={...v,points:110,log:[...v.log,{text:'done'}],cycles:[{...cycle,last:cycle.last+86400000,gaps:[1,2]}]};
  const d=await edit(w,v,next);assert.equal(d.path,'cycles');assert.deepEqual(Object.keys(d.desired.value).sort(),['anchor','color','every','id','kind','name','wk']);
  assert.equal(d.desired.value.anchor,'2026-11-28');assert.equal(d.desired.value.kind,'home');
- assert.deepEqual(w.state().local,next);assert.equal(f.storage.getItem('sukkiri_v1'),'legacy private');assert.equal(f.storage.getItem('calapp_sukkiri'),'legacy shared');
+ assert.deepEqual((await w.state()).local,next);assert.equal(f.storage.getItem('sukkiri_v1'),'legacy private');assert.equal(f.storage.getItem('calapp_sukkiri'),'legacy shared');
  const reordered={...v,cycles:[{...cycle,id:'c2'},cycle]};
  const removed={...v,cycles:[cycle]};
  assert.deepEqual(C.diff(reordered,removed,project).map(x=>[x.id,x.desired.op]),[['sk_c2','remove']]);
@@ -63,18 +68,18 @@ test('N5C exact pending retry after lost reply/reload returns latest row without
  const p=await prepare(w,d);f.server.loseNextReply();await assert.rejects(()=>w.run(d.id),/not confirmed/);
  assert.equal(Object.keys(f.server.state().receipts).length,1);
  const latest=f.server.legacy(A,t,put({...p.intent.change.value,name:'New remote'}));
- const reload=f.writer();assert.deepEqual(reload.state().drafts[0].intent,p.intent);
+ const reload=f.writer();assert.deepEqual((await reload.state()).drafts[0].intent,p.intent);
  f.server.malformNextReply();await assert.rejects(()=>reload.run(d.id),/identity was not confirmed/);
  const result=await reload.run(d.id);assert.equal(result.result.replayed,true);assert.deepEqual(result.result.current,latest);
  await assert.rejects(()=>reload.resolve(d.id,C.clone(result),'confirm'),/Original displayed/);
- await reload.resolve(d.id,result,'confirm');assert.equal(reload.state().drafts.length,0);
+ await reload.resolve(d.id,result,'confirm');assert.equal((await reload.state()).drafts.length,0);
  assert.equal(Object.keys(f.server.state().receipts).length,1);assert.ok(writes(f).every(x=>x.args.p_request_id===p.intent.requestId));
 });
 test('N5C unscheduled-only garbage changes stay local; live scalar holds ordinary item writes; mixed/tombstone rows block migration',async()=>{
  const f=fixture(),w=f.writer(),v=local(),d=await edit(w,v,{...v,garbage:[{...rule,days:[]}]});
  assert.equal(d.hold,true);await assert.rejects(()=>prepare(w,d),/held locally/);assert.equal(writes(f).length,0);
  const old=[project(v).garbage[0]];f.server.legacy(A,scalar,put(old));
- const configured={...v,garbage:[{...rule,days:[2]}]},d2=await edit(w,w.state().local,configured);
+ const configured={...v,garbage:[{...rule,days:[2]}]},d2=await edit(w,(await w.state()).local,configured);
  await assert.rejects(()=>review(w,d2),/Live legacy garbage/);
  f.server.legacy(A,g,put(old[0]));f.server.legacy(A,g,remove);
  await assert.rejects(async()=>w.prepareMigration(await w.inventory('garbage')),/Mixed legacy/);
@@ -85,13 +90,13 @@ test('N5C scalar conversion is exact and explicit; replay preserves later item e
  await w.capture(v,v);f.server.legacy(A,scalar,put(old));
  const inv=await w.inventory('garbage');
  await assert.rejects(()=>w.prepareMigration(C.clone(inv)),/Review the exact/);
- const d=await w.prepareMigration(inv);assert.equal(d.intent.change.op,'migrate_garbage');assert.deepEqual(w.state().local,v);
+ const d=await w.prepareMigration(inv);assert.equal(d.intent.change.op,'migrate_garbage');assert.deepEqual((await w.state()).local,v);
  f.server.loseNextReply();await assert.rejects(()=>w.run(d.id),/not confirmed/);
  const latest=f.server.legacy(A,g,put({...old[0],days:[3]}));const reloaded=f.writer(),r=await reloaded.run(d.id);
  assert.equal(r.result.replayed,true);assert.equal(r.result.applied_items.length,2);assert.deepEqual(r.result.applied_items.map(x=>x.record.value),old);
  assert.deepEqual(r.result.current.record.value,old);assert.ok(r.result.current.record.deleted_at);
  assert.deepEqual(r.currentInventory.records.find(x=>x.target.key==='g1'),latest);
- await reloaded.resolve(d.id,r,'confirm');assert.deepEqual(reloaded.state().local,v);
+ await reloaded.resolve(d.id,r,'confirm');assert.deepEqual((await reloaded.state()).local,v);
  assert.equal(Object.keys(f.server.state().receipts).length,1);
 });
 test('N5C malformed/duplicate/unscheduled legacy scalars refuse conversion; explicit empty legacy retirement preserves fallback',async()=>{
@@ -107,20 +112,20 @@ test('N5C malformed/duplicate/unscheduled legacy scalars refuse conversion; expl
 test('N5C two tabs and storage refusal preserve original owner work, never send an unpersisted request',async()=>{
  const f=fixture(),a=f.writer(),b=f.writer(),v=local(),aNext={...v,cycles:[{...cycle,days:8}]},bNext={...v,points:120};
  await a.capture(v,v);
- const d=await edit(a,v,aNext);await assert.rejects(()=>b.capture(v,bNext),/Another tab changed/);assert.deepEqual(a.state().local,aNext);
+ const d=await edit(a,v,aNext);await assert.rejects(()=>b.capture(v,bNext),/Another tab changed/);assert.deepEqual((await a.state()).local,aNext);
  const raw=f.storage.getItem(a.storageKey),rv=await review(a,d);
  f.storage.fail=true;await assert.rejects(()=>a.prepare(d.id,rv),/quota/);assert.equal(f.storage.getItem(a.storageKey),raw);
  f.storage.fail=false;const noLock=f.writer(f.scope(),{});await assert.rejects(()=>noLock.capture(aNext,bNext),/Web Locks/);
  await prepare(a,d);const r=await a.run(d.id);await b.capture(aNext,{...aNext,points:130});
  await assert.rejects(()=>a.resolve(d.id,r,'confirm'),/Original displayed/);
- const retry=await a.run(d.id);await a.resolve(d.id,retry,'confirm');assert.equal(a.state().local.points,130);
+ const retry=await a.run(d.id);await a.resolve(d.id,retry,'confirm');assert.equal((await a.state()).local.points,130);
  assert.equal(Object.keys(f.server.state().receipts).length,1);
 });
 test('N5C A-B-A invalidates late result and token; B cannot adopt original draft',async()=>{
  const f=fixture(),a=f.writer(),v=local(),d=await edit(a,v,{...v,cycles:[{...cycle,days:8}]}),p=await prepare(a,d);
  const h=f.server.holdNextWrite(),run=a.run(d.id);await h.begun;
- f.bind(B);assert.equal(f.writer().state().drafts.length,0);h.release();await assert.rejects(run,/account changed/);
- f.bind(A);const back=f.writer();assert.deepEqual(back.state().drafts[0].intent,p.intent);const r=await back.run(d.id);assert.equal(r.result.replayed,true);
+ f.bind(B);assert.equal((await f.writer().state()).drafts.length,0);h.release();await assert.rejects(run,/account changed/);
+ f.bind(A);const back=f.writer();assert.deepEqual((await back.state()).drafts[0].intent,p.intent);const r=await back.run(d.id);assert.equal(r.result.replayed,true);
  await back.resolve(d.id,r,'confirm');
  let owner=A,sessionOwner=A,release,started,headers,signal;const accounts=C.createAccounts(()=>owner),scope=accounts.bind(A);
  const begun=new Promise(r=>started=r),wait=new Promise(r=>release=r);
@@ -153,25 +158,25 @@ test('N5C JSONB bounds and corrupted pending slots refuse unsafe sends, preserve
  assert.equal(C.pgBytes(put('x'.repeat(32743))),32769);assert.throws(()=>C.pgBytes(put('\0')),/NUL/);
  const f=fixture(),w=f.writer(),v=local(),d=await edit(w,v,{...v,cycles:[{...cycle,name:'日'.repeat(11000)}]});
  const p=await review(w,d);await assert.rejects(()=>w.prepare(d.id,p),/input bound/);assert.equal(writes(f).length,0);
- f.storage.setItem(w.storageKey,'{corrupt');assert.throws(()=>w.state());assert.equal(f.storage.getItem(w.storageKey),'{corrupt');
+ f.storage.setItem(w.storageKey,'{corrupt');await assert.rejects(()=>w.state());assert.equal(f.storage.getItem(w.storageKey),'{corrupt');
 });
 
 async function heldFixture(){
  const f=fixture(),w=f.writer(),v=local(),old=project(v).garbage[0];
  f.server.legacy(A,g,put(old));
- await w.capture(v,{...v,garbage:[]});const original=w.state().drafts[0];
+ await w.capture(v,{...v,garbage:[]});const original=(await w.state()).drafts[0];
  assert.equal(original.hold,true);assert.equal(original.desired.op,'remove');assert.equal(original.intent,null);
  const replacement={...rule,id:'g2',label:'Paper',days:[5],weeks:[2,4]};
- const add=async()=>{const before=w.state().local;await w.capture(before,{...before,garbage:[replacement]});return w.state().drafts.find(d=>d.itemId==='g2'&&d.desired.op==='put');};
+ const add=async()=>{const before=(await w.state()).local;await w.capture(before,{...before,garbage:[replacement]});return (await w.state()).drafts.find(d=>d.itemId==='g2'&&d.desired.op==='put');};
  const publish=async()=>{const d=await add();await prepare(w,d);const result=await w.run(d.id);assert.equal(result.result.status,'saved');await w.resolve(d.id,result,'confirm');};
  return {f,w,v,old,original,replacement,g2:C.target('garbage','g2'),add,publish};
 }
 test('N5R-D2 originally held last-category deletion recovers only after publishing another configured local rule',async()=>{
- const {f,w,old,original,g2,add}=await heldFixture(),originalBytes=C.clone(w.state().drafts[0]);
+ const {f,w,old,original,g2,add}=await heldFixture(),originalBytes=C.clone((await w.state()).drafts[0]);
  await assert.rejects(()=>review(w,original),/held locally/);
  const replacement=await add();
  await assert.rejects(()=>review(w,original),/Publish and confirm/);
- assert.deepEqual(w.state().drafts.find(d=>d.id===original.id),originalBytes);assert.equal(writes(f).length,0);
+ assert.deepEqual((await w.state()).drafts.find(d=>d.id===original.id),originalBytes);assert.equal(writes(f).length,0);
  const replacementIntent=await prepare(w,replacement);
  await assert.rejects(()=>review(w,original),/pending garbage requests/);
  const result=await w.run(replacement.id);
@@ -181,9 +186,9 @@ test('N5R-D2 originally held last-category deletion recovers only after publishi
  await w.resolve(replacement.id,result,'confirm');
  const reviewed=await review(w,original);
  assert.deepEqual(reviewed.release.replacement,result.result.current);
- assert.deepEqual(reviewed.release.localRule,project(w.state().local).garbage[0]);
+ assert.deepEqual(reviewed.release.localRule,project((await w.state()).local).garbage[0]);
  assert.equal(reviewed.base.target.key,g.key);assert.deepEqual(reviewed.base.record.value,old);
- assert.deepEqual(w.state().drafts.find(d=>d.id===original.id),originalBytes);
+ assert.deepEqual((await w.state()).drafts.find(d=>d.id===original.id),originalBytes);
  const prepared=await w.prepare(original.id,reviewed);
  assert.equal(prepared.id,original.id);assert.equal(prepared.hold,true);assert.equal(prepared.release.attempted,false);
  assert.deepEqual(prepared.before,original.before);assert.deepEqual(prepared.intent.change,remove);assert.equal(prepared.intent.expectedRevision,reviewed.base.revision);
@@ -194,7 +199,7 @@ test('N5R-D2 originally held last-category deletion recovers only after publishi
  assert.deepEqual(f.server.snapshot(A,g2),result.result.current);assert.equal(writes(f).length,2);
 });
 test('N5R-D2 replacement requires exact local and live remote schedule, not an unrelated row, pending draft, or mixed inventory',async()=>{
- const {f,w,original,replacement,g2,add}=await heldFixture(),d=await add(),projected=project(w.state().local).garbage[0];
+ const {f,w,original,replacement,g2,add}=await heldFixture(),d=await add(),projected=project((await w.state()).local).garbage[0];
  const raw=f.storage.getItem(w.storageKey);
  f.server.legacy(A,C.target('garbage','foreign'),put({...projected,id:'foreign'}));
  await assert.rejects(()=>review(w,original),/Publish and confirm/);
@@ -213,7 +218,7 @@ test('N5R-D2 replacement requires exact local and live remote schedule, not an u
  f.server.legacy(A,scalar,remove);
  f.server.legacy(A,g2,put({...projected,days:[2]}));
  await assert.rejects(()=>review(w,original),/Publish and confirm/);
- const before=w.state().local;await w.capture(before,{...before,garbage:[replacement,rule]});
+ const before=(await w.state()).local;await w.capture(before,{...before,garbage:[replacement,rule]});
  await assert.rejects(()=>review(w,original),/exists locally again/);
  assert.equal(writes(f).length,0);
 });
@@ -246,11 +251,11 @@ test('N5R-D2 first-send refusal keeps unsent preparation, explicit reopen retain
  assert.deepEqual(reopened.history.at(-1).draft.intent,p.intent);assert.equal(reopened.history.at(-1).draft.release.attempted,false);
  const second=await prepare(w,fresh);assert.notEqual(second.intent.requestId,p.intent.requestId);
  // A local change also invalidates the unsent preparation.
- const before=w.state().local;await w.capture(before,{...before,garbage:[{...replacement,days:[]}]});
+ const before=(await w.state()).local;await w.capture(before,{...before,garbage:[{...replacement,days:[]}]});
  await assert.rejects(()=>w.run(fresh.id),/held locally/);
- assert.equal(w.state().drafts.find(d=>d.id===fresh.id).release.attempted,false);
+ assert.equal((await w.state()).drafts.find(d=>d.id===fresh.id).release.attempted,false);
  assert.equal(writes(f).length,1);
- await w.resetHeldDeletion(fresh.id);assert.equal(w.state().drafts.find(d=>d.itemId==='g1').hold,true);
+ await w.resetHeldDeletion(fresh.id);assert.equal((await w.state()).drafts.find(d=>d.itemId==='g1').hold,true);
 });
 test('N5R-D2 dispatch marker persists before write; lost reply reload retries same UUID even if replacement later changes',async()=>{
  const {f,w,original,g2,publish}=await heldFixture();await publish();
@@ -258,15 +263,15 @@ test('N5R-D2 dispatch marker persists before write; lost reply reload retries sa
  f.storage.fail=true;await assert.rejects(()=>w.run(original.id),/quota/);f.storage.fail=false;
  assert.equal(f.storage.getItem(w.storageKey),bytes);assert.equal(writes(f).length,1);
  f.server.loseNextReply();await assert.rejects(()=>w.run(original.id),/not confirmed/);
- const reload=f.writer(),pending=reload.state().drafts.find(d=>d.id===original.id);
+ const reload=f.writer(),pending=(await reload.state()).drafts.find(d=>d.id===original.id);
  assert.equal(pending.release.attempted,true);assert.deepEqual(pending.intent,p.intent);
  assert.ok(f.server.snapshot(A,g).record.deleted_at);assert.equal(Object.keys(f.server.state().receipts).length,2);
  await assert.rejects(()=>reload.resetHeldDeletion(original.id),/attempted deletion/);
  await assert.rejects(()=>reload.localOnly(original.id),/Prepared Sukkiri request/);
  const replacement=f.server.snapshot(A,g2).record.value;
  f.server.legacy(A,g2,put({...replacement,days:[1]}));
- const before=reload.state().local;await reload.capture(before,{...before,garbage:[{...before.garbage[0],days:[2]}]});
- const competing=reload.state().drafts.find(d=>d.itemId==='g2');
+ const before=(await reload.state()).local;await reload.capture(before,{...before,garbage:[{...before.garbage[0],days:[2]}]});
+ const competing=(await reload.state()).drafts.find(d=>d.itemId==='g2');
  await assert.rejects(()=>prepare(reload,competing),/Resolve the original recovered/);
  const replay=await reload.run(original.id);assert.equal(replay.result.replayed,true);assert.equal(replay.result.request_id,p.intent.requestId);
  await reload.resolve(original.id,replay,'confirm');
@@ -277,7 +282,7 @@ test('N5R-D2 dispatch marker persists before write; lost reply reload retries sa
 test('N5R-D2 target race at dispatch produces conflict, and reapply is a new held draft requiring fresh review',async()=>{
  const {f,w,original,publish}=await heldFixture();await publish();
  const p=await prepare(w,original);let raced=false;
- const writer=C.createWriter({scope:f.scope(),storage:f.storage,locks:f.l,project,newId:randomUUID,client:{rpc:(n,a)=>{
+ const writer=C.createWriter({scope:f.scope(),storage:f.storage,privateStore:f.privateStore,locks:f.l,project,newId:randomUUID,client:{rpc:(n,a)=>{
   if(n==='ga_calendar_shared_write'&&!raced){raced=true;const v=f.server.snapshot(A,g).record.value;f.server.legacy(A,g,put({...v,label:'Concurrent remote edit'}));}
   return f.server.rpc(A,n,a);
  }}});
@@ -291,14 +296,14 @@ test('N5R-D2 target race at dispatch produces conflict, and reapply is a new hel
 });
 test('N5R-D2 recovery survives account re-entry without transferring proof or reusing a possibly dispatched request',async()=>{
  const {f,w,original,publish}=await heldFixture();await publish();
- const rv=await review(w,original);f.bind(B);const b=f.writer();assert.equal(b.state().drafts.length,0);
+ const rv=await review(w,original);f.bind(B);const b=f.writer();assert.equal((await b.state()).drafts.length,0);
  await assert.rejects(()=>b.prepare(original.id,rv),/draft changed/);
  f.bind(A);const a=f.writer();await assert.rejects(()=>a.prepare(original.id,rv),/Review the exact/);
  const p=await prepare(a,original);
  const h=f.server.holdNextWrite(),run=a.run(original.id);await h.begun;
- f.bind(B);assert.equal(f.writer().state().drafts.length,0);
+ f.bind(B);assert.equal((await f.writer().state()).drafts.length,0);
  h.release();await assert.rejects(run,/account changed/);
- f.bind(A);const back=f.writer(),pending=back.state().drafts.find(d=>d.id===original.id);
+ f.bind(A);const back=f.writer(),pending=(await back.state()).drafts.find(d=>d.id===original.id);
  assert.deepEqual(pending.intent,p.intent);assert.equal(pending.release.attempted,true);
  const replay=await back.run(original.id);assert.equal(replay.result.replayed,true);await back.resolve(original.id,replay,'confirm');
 });
@@ -306,13 +311,13 @@ test('N5R-D2 malformed release evidence and missing locks fail closed, ordinary 
  const {f,w,original,publish}=await heldFixture();await publish();const p=await prepare(w,original),raw=f.storage.getItem(w.storageKey);
  const noLock=f.writer(f.scope(),{});await assert.rejects(()=>noLock.run(original.id),/Web Locks/);
  for(const alter of [d=>delete d.release,d=>{d.release.attempted='false';},d=>{d.release.replacement.owner=B;},d=>{d.release.localRule.days=[];}]){
-  const s=C.clone(w.state()),d=s.drafts.find(x=>x.id===original.id);alter(d);f.storage.setItem(w.storageKey,C.canonical(s));const corrupt=f.storage.getItem(w.storageKey);
+  const s=JSON.parse(raw),d=s.drafts.find(x=>x.id===original.id);alter(d);f.storage.setItem(w.storageKey,C.canonical(s));const corrupt=f.storage.getItem(w.storageKey);
   await assert.rejects(()=>w.run(original.id));assert.equal(f.storage.getItem(w.storageKey),corrupt);f.storage.setItem(w.storageKey,raw);
  }
- assert.deepEqual(w.state().drafts.find(d=>d.id===original.id).intent,p.intent);
+ assert.deepEqual((await w.state()).drafts.find(d=>d.id===original.id).intent,p.intent);
  assert.equal(writes(f).length,1);
  const f2=fixture(),w2=f2.writer(),v=local();const d=await edit(w2,v,{...v,garbage:[{...rule,days:[]}]});assert.equal(d.hold,true);
- await w2.capture(w2.state().local,{...v,garbage:[{...rule,days:[]},{...rule,id:'g2',days:[4]}]});
+ await w2.capture((await w2.state()).local,{...v,garbage:[{...rule,days:[]},{...rule,id:'g2',days:[4]}]});
  await assert.rejects(()=>prepare(w2,d),/held locally/);assert.equal(writes(f2).length,0);
 });
 
@@ -325,7 +330,7 @@ test('N5R-F2 exact rejection is permanent across lost reply, reload, and changed
  const server=f.server.state();assert.equal(server.seq,before.seq);assert.deepEqual(server.rows,before.rows);assert.deepEqual(server.receipts,before.receipts);
  assert.equal(Object.keys(server.rejections).length,1);assert.equal(f.storage.getItem(w.storageKey),raw);
  const latest=f.server.legacy(A,t,put({...p.intent.change.value,name:'New remote'}));
- const reload=f.writer();assert.deepEqual(reload.state().drafts[0].intent,p.intent);
+ const reload=f.writer();assert.deepEqual((await reload.state()).drafts[0].intent,p.intent);
  f.server.malformNextReply();await assert.rejects(()=>reload.run(d.id),/identity was not confirmed/);
  const proof=await reload.run(d.id);assert.equal(proof.result.status,'rejected');assert.equal(proof.result.replayed,true);assert.deepEqual(proof.result.current,latest);
  assert.equal(proof.result.rejected_revision,p.intent.expectedRevision);assert.equal(proof.currentInventory,null);
@@ -335,8 +340,8 @@ test('N5R-F2 exact rejection is permanent across lost reply, reload, and changed
  f.storage.fail=true;await assert.rejects(()=>reload.resolve(d.id,proof,'keep-rejected'),/quota/);assert.equal(f.storage.getItem(w.storageKey),raw);f.storage.fail=false;
  const closed=await reload.resolve(d.id,proof,'keep-rejected');
  assert.deepEqual(closed.history.at(-1),{draft:p,resolution:'rejected-local-only',rejection:proof.result});
- assert.deepEqual(closed.local,w.state().local);assert.equal(closed.drafts.length,0);
- assert.deepEqual(f.writer().state(),closed);assert.ok(writes(f).every(x=>x.args.p_request_id===p.intent.requestId));
+ assert.deepEqual(closed.local,(await w.state()).local);assert.equal(closed.drafts.length,0);
+ assert.deepEqual((await f.writer().state()),closed);assert.ok(writes(f).every(x=>x.args.p_request_id===p.intent.requestId));
 });
 test('N5R-F2 malformed rejection fields and contradictory outcomes cannot authorize archival',async()=>{
  const f=fixture(),w=f.writer(),v=local(),d=await edit(w,v,{...v,cycles:[{...cycle,days:8}]});
@@ -350,8 +355,8 @@ test('N5R-F2 malformed rejection fields and contradictory outcomes cannot author
   const malformed=C.clone(result);alter(malformed);assert.throws(()=>C.checkResult(malformed,A,p.intent,p.base));
  }
  for(const alter of [h=>delete h.rejection,h=>{h.rejection.rejection_code='unknown';},h=>{h.rejection.change.value.every=99;}]){
-  const st=C.clone(w.state());st.drafts=[];st.history.push({draft:p,resolution:'rejected-local-only',rejection:result});alter(st.history.at(-1));
-  f.storage.setItem(w.storageKey,C.canonical(st));const corrupt=f.storage.getItem(w.storageKey);assert.throws(()=>w.state());assert.equal(f.storage.getItem(w.storageKey),corrupt);f.storage.setItem(w.storageKey,raw);
+  const st=JSON.parse(raw);st.drafts=[];st.history.push({draft:p,resolution:'rejected-local-only',rejection:result});alter(st.history.at(-1));
+  f.storage.setItem(w.storageKey,C.canonical(st));const corrupt=f.storage.getItem(w.storageKey);await assert.rejects(()=>w.state());assert.equal(f.storage.getItem(w.storageKey),corrupt);f.storage.setItem(w.storageKey,raw);
  }
  f.server.failNextWrite('42501');await assert.rejects(()=>w.run(d.id),/not confirmed/);
  await assert.rejects(()=>w.resolve(d.id,{result,currentInventory:null},'keep-rejected'),/Original displayed/);
@@ -361,7 +366,7 @@ test('N5R-F2 correction keeps independent local draft and requires fresh invento
  const f=fixture(),w=f.writer(),v=local();f.server.legacy(A,t,put(project(v).cycles[0]));
  const d=await edit(w,v,{...v,cycles:[{...cycle,days:8}]});const p=await prepare(w,d);
  f.server.rejectNextWrite('invalid_value');const original=await w.run(d.id);
- const before=w.state().local,after={...before,cycles:[{...cycle,days:9}],points:111};
+ const before=(await w.state()).local,after={...before,cycles:[{...cycle,days:9}],points:111};
  const n=await edit(w,before,after);const oldInventory=await w.inventory('cycles'),oldReview=await w.review(n.id,oldInventory);
  await assert.rejects(()=>w.resolve(d.id,original,'correct-rejected',n.id),/Original displayed/);
  const replay=await w.run(d.id);const closed=await w.resolve(d.id,replay,'correct-rejected',n.id);
@@ -372,13 +377,13 @@ test('N5R-F2 correction keeps independent local draft and requires fresh invento
  await assert.rejects(()=>w.review(n.id,oldInventory),/Review current/);
  const next=await prepare(w,n);assert.notEqual(next.intent.requestId,p.intent.requestId);assert.equal(next.intent.change.value.every,9);
  const result=await w.run(n.id);assert.equal(result.result.status,'saved');await w.resolve(n.id,result,'confirm');
- assert.deepEqual(f.writer().state().local,after);assert.equal(f.writer().state().history.at(-2).correctedDraftId,n.id);
+ assert.deepEqual((await f.writer().state()).local,after);assert.equal((await f.writer().state()).history.at(-2).correctedDraftId,n.id);
 });
 test('N5R-F2 held deletion rejection retains original hold, attempted marker and exact replacement across reload',async()=>{
  const {f,w,original,g2,publish}=await heldFixture();await publish();
- const p=await prepare(w,original),before=w.state().local;f.server.rejectNextWrite('legacy_reconciliation');f.server.loseNextReply();
+ const p=await prepare(w,original),before=(await w.state()).local;f.server.rejectNextWrite('legacy_reconciliation');f.server.loseNextReply();
  await assert.rejects(()=>w.run(original.id),/not confirmed/);
- const pending=w.state().drafts.find(x=>x.id===original.id);assert.equal(pending.release.attempted,true);assert.deepEqual(pending.intent,p.intent);
+ const pending=(await w.state()).drafts.find(x=>x.id===original.id);assert.equal(pending.release.attempted,true);assert.deepEqual(pending.intent,p.intent);
  const replacement=f.server.snapshot(A,g2).record.value;f.server.legacy(A,g2,put({...replacement,days:[0]}));
  const reload=f.writer();await assert.rejects(()=>reload.resetHeldDeletion(original.id),/attempted deletion/);
  const proof=await reload.run(original.id);assert.equal(proof.result.status,'rejected');assert.equal(proof.result.replayed,true);
@@ -404,10 +409,128 @@ test('N5R-F2 concurrent tabs, account switches and failed retry invalidate exact
  const f=fixture(),a=f.writer(),b=f.writer(),v=local(),d=await edit(a,v,{...v,cycles:[{...cycle,days:8}]});
  const p=await prepare(a,d);f.server.rejectNextWrite('invalid_value');const proof=await a.run(d.id);
  f.server.failNextWrite('22023');await assert.rejects(()=>a.run(d.id),/not confirmed/);await assert.rejects(()=>a.resolve(d.id,proof,'keep-rejected'),/Original displayed/);
- const next=await a.run(d.id);await b.capture(b.state().local,{...b.state().local,points:123});
+ const next=await a.run(d.id);await b.capture((await b.state()).local,{...b.state().local,points:123});
  await assert.rejects(()=>a.resolve(d.id,next,'keep-rejected'),/Original displayed/);
- const h=f.server.holdNextWrite(),run=a.run(d.id);await h.begun;f.bind(B);assert.equal(f.writer().state().drafts.length,0);h.release();await assert.rejects(run,/account changed/);
- f.bind(A);const reload=f.writer();assert.deepEqual(reload.state().drafts[0].intent,p.intent);
+ const h=f.server.holdNextWrite(),run=a.run(d.id);await h.begun;f.bind(B);assert.equal((await f.writer().state()).drafts.length,0);h.release();await assert.rejects(run,/account changed/);
+ f.bind(A);const reload=f.writer();assert.deepEqual((await reload.state()).drafts[0].intent,p.intent);
  await assert.rejects(()=>reload.resolve(d.id,next,'keep-rejected'),/Original displayed/);
- const replay=await reload.run(d.id);await reload.resolve(d.id,replay,'keep-rejected');assert.equal(reload.state().local.points,123);
+ const replay=await reload.run(d.id);await reload.resolve(d.id,replay,'keep-rejected');assert.equal((await reload.state()).local.points,123);
+});
+
+test('N5R-G1 large private photos do not consume the bounded recovery journal or rewrite private bytes during RPC recovery',async()=>{
+ const f=fixture(),w=f.writer(),v=local();
+ const big={...v,areas:[{id:'bed',ideal:'data:image/jpeg;base64,'+'a'.repeat(1800000)}],log:[...v.log,{text:'completion history'}]};
+ await w.capture(v,big);
+ const raw=f.storage.getItem(w.storageKey),j=JSON.parse(raw);
+ assert.equal(j.version,2);assert.ok(j.privateRef);assert.equal(Object.hasOwn(j,'local'),false);assert.ok(raw.length<1000);assert.ok(!raw.includes('base64'));
+ assert.deepEqual((await f.writer().state()).local,big);
+ const next={...big,cycles:[{...cycle,days:8}]},d=await edit(w,big,next);
+ const count=f.privateStore.writes,privateRecord=C.clone(f.privateStore.data.get(A));
+ const p=await prepare(w,d);f.server.rejectNextWrite('invalid_value');f.server.loseNextReply();
+ await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ const reload=f.writer(),proof=await reload.run(d.id);assert.equal(proof.result.status,'rejected');
+ await reload.resolve(d.id,proof,'keep-rejected');
+ assert.equal(f.privateStore.writes,count);assert.deepEqual(f.privateStore.data.get(A),privateRecord);
+ assert.deepEqual((await reload.state()).local,next);assert.deepEqual((await reload.state()).history.at(-1).draft.intent,p.intent);
+ assert.ok(f.storage.getItem(w.storageKey).length<10000);
+ assert.ok(writes(f).every(x=>!JSON.stringify(x).includes('base64')));
+});
+test('N5R-G1 lossless inline v1 migration retains all requests, held provenance, rejection history and private records',async()=>{
+ const {f,w,original,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original);f.server.rejectNextWrite('legacy_reconciliation');const proof=await w.run(original.id);await w.resolve(original.id,proof,'keep-rejected');
+ const d=await w.stageItem('cycles','sk_c1',(await w.state()).local);await prepare(w,d);
+ const legacy=await w.state();legacy.local.areas=[{id:'bed',ideal:'data:image/jpeg;base64,'+'b'.repeat(1300000)}];
+ const originalBytes=C.canonical(legacy);f.privateStore.data.delete(A);f.storage.setItem(w.storageKey,originalBytes);
+ const reload=f.writer();assert.equal((await reload.inspectStorage()).status,'legacy');assert.deepEqual(await reload.state(),legacy);
+ await assert.rejects(()=>reload.run(d.id),/transition requires review/);
+ f.privateStore.fail=true;await assert.rejects(()=>reload.resumeStorage(),/private quota/);f.privateStore.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),originalBytes);assert.equal(f.privateStore.data.has(A),false);
+ f.storage.fail=true;await assert.rejects(()=>reload.resumeStorage(),/quota/);f.storage.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),originalBytes);assert.equal((await reload.inspectStorage()).status,'staged');
+ const staged=await reload.exportStorageTransition();assert.equal(staged.previous,originalBytes);
+ assert.deepEqual(JSON.parse(staged.snapshot.data),legacy.local);
+ const resumed=await f.writer().resumeStorage();assert.equal(resumed.status,'ready');assert.deepEqual(resumed.state,legacy);
+ assert.equal(JSON.parse(f.storage.getItem(w.storageKey)).version,2);
+ assert.deepEqual((await f.writer().state()).history,legacy.history);
+ assert.deepEqual((await f.writer().state()).history.find(h=>h.resolution==='rejected-local-only').draft.intent,p.intent);
+ assert.deepEqual((await f.writer().state()).drafts,legacy.drafts);
+});
+test('N5R-G1 private quota refusal and journal quota refusal preserve committed state and exact staged capture',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const raw=f.storage.getItem(w.storageKey),record=C.clone(f.privateStore.data.get(A));
+ const next={...v,cycles:[{...cycle,days:9}],areas:[{id:'bed',ideal:'x'.repeat(1600000)}]};
+ f.privateStore.fail=true;await assert.rejects(()=>w.capture(v,next),/private quota/);f.privateStore.fail=false;
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.privateStore.data.get(A),record);
+ f.storage.fail=true;await assert.rejects(()=>w.capture(v,next),/quota/);f.storage.fail=false;
+ const reload=f.writer(),staged=await reload.exportStorageTransition();
+ assert.equal((await reload.inspectStorage()).status,'staged');assert.deepEqual((await reload.state()).local,v);
+ assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(JSON.parse(staged.snapshot.data),next);
+ await assert.rejects(()=>reload.capture(v,{...v,points:999}),/transition requires review/);
+ const final=await reload.capture(v,next);assert.deepEqual(final.local,next);
+ assert.deepEqual(final.drafts,JSON.parse(staged.next).drafts);assert.equal((await reload.inspectStorage()).status,'ready');
+ assert.equal(writes(f).length,0);
+});
+test('N5R-G1 interrupted cleanup, missing or corrupt private records and missing journal fail closed',async()=>{
+ const f=fixture(),w=f.writer(),v=local(),next={...v,cycles:[{...cycle,days:9}]};
+ f.privateStore.failCleanup=true;const saved=await w.capture(v,next);
+ assert.deepEqual(saved.local,next);assert.equal((await w.inspectStorage()).status,'cleanup');
+ const d=saved.drafts[0],raw=f.storage.getItem(w.storageKey);
+ await assert.rejects(()=>review(w,d),/transition requires review/);
+ assert.equal((await w.resumeStorage()).status,'cleanup');f.privateStore.failCleanup=false;
+ assert.equal((await f.writer().resumeStorage()).status,'ready');assert.equal(f.storage.getItem(w.storageKey),raw);
+ const record=C.clone(f.privateStore.data.get(A));
+ f.privateStore.data.delete(A);await assert.rejects(()=>w.state(),/missing/);assert.equal(f.storage.getItem(w.storageKey),raw);
+ f.privateStore.data.set(A,{...record,current:{...record.current,data:C.canonical({...next,points:999})}});
+ await assert.rejects(()=>w.state(),/integrity/);
+ f.privateStore.data.set(A,record);f.storage.data.delete(w.storageKey);
+ await assert.rejects(()=>w.state(),/disagree/);assert.deepEqual(f.privateStore.data.get(A),record);
+ f.storage.setItem(w.storageKey,raw);assert.deepEqual(await w.state(),saved);assert.equal(writes(f).length,0);
+});
+test('N5R-G1 owner switch during private transaction never publishes another owner or loses staged bytes',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const raw=f.storage.getItem(w.storageKey),next={...v,points:222,areas:[{id:'bed',ideal:'private-A'}]};
+ const putRecord=f.privateStore.put.bind(f.privateStore);let release,started;
+ const begun=new Promise(r=>started=r),gate=new Promise(r=>release=r);
+ f.privateStore.put=async record=>{await putRecord(record);if(record.pending){started();await gate;}};
+ const pending=w.capture(v,next);await begun;f.bind(B);assert.equal((await f.writer().state()).local,null);release();
+ await assert.rejects(pending,/account changed/);assert.equal(f.storage.getItem(w.storageKey),raw);
+ f.privateStore.put=putRecord;f.bind(A);const back=f.writer();assert.equal((await back.inspectStorage()).status,'staged');
+ const recovered=await back.resumeStorage();assert.deepEqual(recovered.state.local,next);assert.equal(writes(f).length,0);
+ f.bind(B);assert.equal((await f.writer().state()).local,null);assert.equal(f.privateStore.data.has(B),false);
+});
+
+test('N5R-G1 a lost local completion after journal commit confirms only the exact unchanged capture',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const after={...v,cycles:[{...cycle,days:10}],points:150};
+ const putRecord=f.privateStore.put.bind(f.privateStore);let release,started;
+ const begun=new Promise(r=>started=r),gate=new Promise(r=>release=r);
+ f.privateStore.put=async record=>{await putRecord(record);if(record.pending===null){started();await gate;}};
+ const interrupted=w.capture(v,after);await begun;
+ const committed=f.storage.getItem(w.storageKey),record=C.clone(f.privateStore.data.get(A));
+ f.bind(B);assert.equal((await f.writer().state()).local,null);release();await assert.rejects(interrupted,/account changed/);
+ f.privateStore.put=putRecord;f.bind(A);const back=f.writer(),stored=await back.state();
+ assert.deepEqual(stored.local,after);assert.equal(stored.drafts.length,1);assert.equal((await back.inspectStorage()).status,'ready');
+ const count=f.privateStore.writes;assert.deepEqual(await back.capture(v,after),stored);
+ assert.equal(f.storage.getItem(w.storageKey),committed);assert.deepEqual(f.privateStore.data.get(A),record);assert.equal(f.privateStore.writes,count);
+ await assert.rejects(()=>back.capture({...v,points:99},after),/Another tab changed/);
+ await prepare(back,stored.drafts[0]);
+ await assert.rejects(()=>back.capture(v,after),/Another tab changed/);
+ assert.equal((await back.state()).drafts.length,1);assert.equal(writes(f).length,0);
+});
+test('N5R-G1 shared journal bounds remain independent; corrupted transition cannot replace original evidence',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const raw=f.storage.getItem(w.storageKey),record=C.clone(f.privateStore.data.get(A)),count=f.privateStore.writes;
+ await assert.rejects(()=>w.capture(v,{...v,cycles:[{...cycle,name:'s'.repeat(1300000)}]}),/recovery storage is full/);
+ assert.equal(f.privateStore.writes,count);assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.privateStore.data.get(A),record);
+ await assert.rejects(()=>w.capture(v,{...v,cycles:Array.from({length:241},(_,i)=>({...cycle,id:'n'+i}))}),/recovery requires review/);
+ assert.equal(f.privateStore.writes,count);assert.equal(f.storage.getItem(w.storageKey),raw);
+ const next={...v,cycles:[{...cycle,days:8}]};
+ f.storage.fail=true;await assert.rejects(()=>w.capture(v,next),/quota/);f.storage.fail=false;
+ const staged=C.clone(f.privateStore.data.get(A));const tampered=C.clone(staged);tampered.pending.snapshot.source.beforeDigest='f'.repeat(64);f.privateStore.data.set(A,tampered);
+ await assert.rejects(()=>w.resumeStorage(),/integrity/);assert.equal(f.storage.getItem(w.storageKey),raw);assert.deepEqual(f.privateStore.data.get(A),tampered);
+ f.privateStore.data.set(A,staged);
+ const other=C.clone(staged);const j=JSON.parse(other.pending.next);j.drafts[0].desired.value.every=17;other.pending.next=C.canonical(j);f.privateStore.data.set(A,other);
+ await assert.rejects(()=>w.resumeStorage(),/identity/);assert.equal(f.storage.getItem(w.storageKey),raw);
+ f.privateStore.data.set(A,staged);const final=await w.resumeStorage();assert.deepEqual(final.state.local,next);
+ assert.deepEqual(final.state.drafts,JSON.parse(staged.pending.next).drafts);assert.equal(writes(f).length,0);
 });
