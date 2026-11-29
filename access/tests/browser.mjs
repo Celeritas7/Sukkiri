@@ -597,4 +597,64 @@ try{
   console.log('PASS R1R-A2 actual runtime ordinary garbage removal, exact replacement race rejection, cold reload and explicit guarded re-review');
  }finally{await guardCtx.close();}
 
+
+ // R1R-B2: invalid real component input remains a durable local draft,
+ // including after offline reload. Only a reviewed renderable value
+ // receives a shared request UUID. Test-only transport, real UI/runtime.
+ const validationCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external,consoleErrors}=await pageFor(validationCtx,1280,'runtime.html');
+  await x.locator('#sign-a').click();await idle(x);
+  const original=(name,sel='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+sel).first();
+  const add=async(label,days)=>{
+   await x.locator('#runtime-host [data-field="cycleName"]').fill(label);await idle(x);
+   await x.locator('#runtime-host [data-field="cycleDays"]').fill(String(days));await idle(x);
+   await original('addCycle').click();await idle(x);
+  };
+  await original('goNav','[data-id="today"]').click();await idle(x);
+  await add('Retained local interval 日本語',36501);
+  const invalid=(await state(x)).drafts.find(d=>d.desired.value?.name==='Retained local interval 日本語');
+  assert.ok(invalid);assert.equal(invalid.desired.value.every,36501);assert.equal(invalid.intent,null);
+  const card=x.locator('[data-draft="'+invalid.id+'"]');
+  assert.match(await card.textContent(),/Not publishable.*36500/);
+  const originalState=await state(x),raw=await x.evaluate(()=>localStorage.getItem(SkN5CPreview.writer.storageKey));
+  await click(x,'review-draft',invalid.id);
+  assert.match(await x.locator('#status').textContent(),/Not publishable.*36500/);
+  assert.equal(await action(x,'prepare-reviewed',invalid.id).count(),0);
+  assert.equal(await action(x,'prepare-captured',invalid.id).count(),0);assert.equal((await writes(x)).length,0);
+  assert.equal(await x.evaluate(()=>localStorage.getItem(SkN5CPreview.writer.storageKey)),raw);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await idle(x);
+  assert.deepEqual(await state(x),originalState);assert.match(await card.textContent(),/Not publishable.*36500/);
+  await x.locator('#sign-b').click();await idle(x);assert.equal((await state(x)).local,null);
+  await x.locator('#sign-a').click();await idle(x);assert.deepEqual(await state(x),originalState);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(false));
+  await click(x,'local-only',invalid.id);
+  assert.deepEqual((await state(x)).history.at(-1).draft,invalid);
+  assert.equal((await state(x)).local.cycles.find(c=>c.name==='Retained local interval 日本語').days,36501);
+  await add('Publishable boundary 日本語',36500);
+  const valid=(await state(x)).drafts.find(d=>d.desired.value?.name==='Publishable boundary 日本語');
+  await prepare(x,valid.id);
+  const prepared=(await state(x)).drafts.find(d=>d.id===valid.id);
+  assert.equal(prepared.intent.change.value.every,36500);assert.equal((await writes(x)).length,0);
+  await click(x,'send',valid.id);await click(x,'confirm',valid.id);
+  assert.equal((await writes(x)).length,1);
+  assert.equal((await state(x)).local.cycles.find(c=>c.name==='Retained local interval 日本語').days,36501);
+  // Unsafe legacy scalar is visible but conversion cannot be prepared.
+  const old=await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture,app=SkN5CPreview.app,C=SkN5C;
+   const rule=C.projection(app.state,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL).garbage[0];
+   return F.legacy(F.A,C.target('garbage',''),{op:'put',value:[{...rule,icon:'constructor'}]});
+  });
+  await original('goNav','[data-id="settings"]').click();await idle(x);
+  await original('pushNow').click();await idle(x);
+  await x.waitForFunction(()=>!!SkN5CPreview.context.inventory.garbage&&!SkN5CPreview.context.recoveryFlight);
+  assert.match(await x.locator('#recovery').textContent(),/Legacy scalar conversion blocked.*unsupported garbage icon/);
+  assert.equal(await action(x,'migrate').count(),0);assert.equal((await writes(x)).length,1);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.fixture.snapshot(SkN5CPreview.fixture.A,SkN5C.target('garbage',''))),old);
+  assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);
+  await x.screenshot({path:path.join(out,'r1r-b2-retained-invalid-local-draft.png'),fullPage:false});
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(consoleErrors,[]);
+  console.log('PASS R1R-B2 actual runtime invalid draft retention, offline reload, account isolation, valid boundary and unsafe scalar conversion hold');
+ }finally{await validationCtx.close();}
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}

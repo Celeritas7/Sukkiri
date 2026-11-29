@@ -409,3 +409,51 @@ acceptance was completed in R1R-A; the pinned actual-caller/real-backend
 review must be updated and rerun in Review 1R-R. R1R-B validation alignment,
 legacy privileges, physical-device and hosted acceptance remain separate.
 No production app, SQL, hosted state or protected PR changes.
+
+
+### R1R-B2 — Candidate 31 fresh publication validation
+
+Candidate 31 (Commonplace PR #194, merged at
+`59ba8975c5d3c504cf1e95c1f3b3dcbc613906e4`) aligns the private
+server validator with Calendar N5R-C's consumer item renderability.
+Sukkiri adds a **separate fresh-publication check**: safe ASCII item ID
+(1–200), home interval 1–36500 days, empty or real ISO anchor date,
+optional null/valid hex color, optional string garbage short label,
+optional null/empty/allowlisted icon. Existing structural value checks,
+projection, private capture, local journal schema, guards and JSONB
+bounds remain. Labels and unknown opaque fields are preserved. Validate
+the final proposed wire value after the original adapter merges reviewed
+server fields, not just the local projection. A fresh captured revision
+also passes the check. Validate every original scalar item before a new
+conversion is prepared; the exact original scalar remains untouched
+when a value cannot render.
+
+Invalid drafts within the previously accepted local structural domain
+remain durable, visible, editable/local-only and owner-scoped. The
+recovery view explains why publication is blocked. There is no new
+restriction on private records, normalization of values, silent
+clamping, deletion or prepared UUID for a blocked draft. Already prepared
+requests may have been dispatched; they are decoded and retried with
+their original exact payload and UUID without reapplying fresh
+publication validation. This includes pre-31 saved or rejected
+outcomes and scalar-conversion receipt proofs that would not qualify
+for a new preparation. Display an advisory, not a disabled retry.
+A fresh correction needs the normal reviewed path and new UUID.
+Prior structural limitations (unrepresentable/malformed local data,
+storage capacity) still fail closed; no expansion of local shape or
+collection capacity is claimed.
+
+Native tests cover boundary values, local storage and account isolation,
+captured revision path, inherited legacy presentation fields and opaque
+extras, unsafe scalar conversion, historical prepared puts and exact
+scalar-conversion receipts. The actual pinned DC/React runtime exercises
+an invalid 36501-day cycle, durable local-only history through offline
+reload, a valid 36500-day boundary publication and invalid legacy
+scalar review. The synthetic fixture uses candidate-31 refusal behavior
+and historical modes only to seed test evidence; it is not the actual
+SQL validator or hosted service. Review 1R-R must repin the upgraded
+Sukkiri caller and exercise both it and Calendar against the same
+disposable candidate-31 backend. Physical devices, full rendered
+two-app/real-backend acceptance, legacy direct DML closure and hosted
+activation remain separately gated. No deployed application,
+production database or protected reference PR changes.

@@ -381,7 +381,9 @@
    const item=el('div',undefined,'item');item.append(el('h3','Reviewed '+path+' inventory'),pre(v));
    if(path==='garbage'&&v.records.some(x=>x.target.key===''&&x.record.deleted_at===null)){
     if(v.records.length===1){
-     button(item,'Prepare exact legacy scalar conversion','migrate',async()=>{
+     const b=v.records[0],issue=C.publicationIssue(b.target,{op:'migrate_garbage'},b);
+     if(issue)item.appendChild(el('p','Legacy scalar conversion blocked. '+issue+' Original scalar is unchanged.'));
+     else button(item,'Prepare exact legacy scalar conversion','migrate',async()=>{
       requireStored(s);if(!confirm('Convert only the reviewed original scalar; keep its tombstone and exact values?'))return;
       await s.writer.prepareMigration(v);say(s,'Conversion request retained. Send explicitly.');
      },undefined,s);
@@ -400,17 +402,20 @@
     'No garbage weekdays configured when edited. Held locally; Calendar fallback preserved.'));
    const review=s.reviews.get(d.id),displayed=s.results.get(d.id);
    if(!d.intent){
+    const localIssue=C.publicationIssue(C.target(d.path,d.itemId),d.desired,d.base);
+    if(localIssue)item.appendChild(el('p',localIssue));
     const fresh=st.history.some(h=>['rejected-local-only','rejected-corrected','rejected-removal-reopened'].includes(h.resolution)&&h.draft.path===d.path&&h.draft.itemId===d.itemId);
     if(fresh)item.appendChild(el('p','Review the current server inventory again after the definitive rejection.'));
-    if(d.base&&d.path==='cycles'&&!fresh)button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
+    if(d.base&&d.path==='cycles'&&!fresh&&!localIssue)button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
     button(item,'Review exact server row and proposed payload','review-draft',async()=>{
-     requireStored(s);const v=await s.writer.inventory(d.path);if(!active(s))return;s.inventory[d.path]=v;
+     requireStored(s);s.reviews.delete(d.id);
+     const v=await s.writer.inventory(d.path);if(!active(s))return;s.inventory[d.path]=v;
      const p=await s.writer.review(d.id,v);if(active(s)){s.reviews.set(d.id,p);say(s,'Compare the displayed exact server row and proposed payload.');}
     },d.id,s);
     if(review){
      item.append(el('p','Exact reviewed row and proposed payload'),pre(review));
      if(review.release)item.appendChild(el('p','The displayed replacement must remain configured locally and confirmed remotely. Its exact key and revision are bound to the removal at the server. Preparation and first send recheck both rows.'));
-     if(garbageRemoval?!!review.release:!d.hold)button(item,garbageRemoval?'Prepare reviewed guarded deletion':'Prepare this reviewed request','prepare-reviewed',async()=>{
+     if(!localIssue&&(garbageRemoval?!!review.release:!d.hold))button(item,garbageRemoval?'Prepare reviewed guarded deletion':'Prepare this reviewed request','prepare-reviewed',async()=>{
       requireStored(s);
       if(!confirm(garbageRemoval?'Prepare removal of the displayed original row using the displayed confirmed replacement? No deletion is sent yet.':'Prepare this exact payload against the displayed revision?'))return;
       await s.writer.prepare(d.id,review);say(s,'Original request retained. Send explicitly.');
@@ -419,6 +424,8 @@
     button(item,'Keep local only (retain history)','local-only',async()=>{requireStored(s);await s.writer.localOnly(d.id);say(s,'Original local draft retained in history.');},d.id,s);
    }else{
     item.appendChild(pre(d.intent));
+    const issue=C.publicationIssue(d.intent.target,d.intent.change,d.base);
+    if(issue)item.appendChild(el('p','Previously prepared request: '+issue+' Do not change its UUID or payload. Retry the exact original request to resolve its outcome.'));
     if(d.release){
      item.append(el('p',d.release.attempted?'Deletion may have been dispatched. Retry only its original request.':legacyBare?'Unsent legacy bare deletion. Reopen it for a fresh guarded review; do not send it.':'Unsent guarded deletion. Replacement and target must still match before first dispatch.'),pre(d.release));
      if(!d.release.attempted)button(item,'Reopen unsent deletion for review','reset-held-deletion',async()=>{

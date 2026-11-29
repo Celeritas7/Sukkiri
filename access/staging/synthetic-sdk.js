@@ -10,7 +10,7 @@
   const save=s=>storage.setItem(key,JSON.stringify(s));
   const address=t=>JSON.stringify([t.doc,t.path,t.key]);
   const revision=n=>n.toString(16).padStart(32,'0');
-  let offline=false,lost=false,malform=false,hold=null,remoteHold=null,dispatchHold=null,writeError=null,rejectNext=null,candidate29=false;
+  let offline=false,lost=false,malform=false,hold=null,remoteHold=null,dispatchHold=null,writeError=null,rejectNext=null,candidate29=false,candidate30=false;
   const remoteOverrides=new Map();
   const ok=data=>({data:clone(data),error:null}),err=(code,message)=>({data:null,error:{code,message}});
   function snap(s,owner,t){
@@ -101,6 +101,13 @@
       if(list(s,owner,'garbage').records.some(r=>r.target.key!==''))reason='legacy_reconciliation';
       else try{values=C.migrationValues(current);}catch{reason='legacy_reconciliation';}
      }
+     // Synthetic candidate-31 value refusal. Historical receipts are
+     // looked up before this branch; legacy modes seed pre-31 evidence
+     // only in regression tests. Real SQL is tested in Commonplace.
+     if(!reason&&!candidate29&&!candidate30)try{
+      if(c.op==='put')C.checkPublishValue(t.path,c.value);
+      if(c.op==='migrate_garbage')for(const v of values)C.checkPublishValue('garbage',v);
+     }catch{reason='invalid_value';}
      if(!reason&&t.path==='cycles'&&c.op==='put'&&list(s,owner,'cycles').records.some(r=>r.target.key!==t.key&&r.record.value?.id===c.value.id&&
       (r.record.deleted_at===null||current.record===null)))reason='duplicate_cycle';
      if(reason){
@@ -126,7 +133,7 @@
    purge(owner,t){const s=get();delete s.rows[owner]?.[address(t)];save(s);},
    legacy(owner,t,c){const s=get(),r=mutate(s,owner,t,c);save(s);return r;},
    offline(v){offline=!!v;},loseNextReply(){lost=true;},malformNextReply(){malform=true;},failNextWrite(code){writeError=code;},rejectNextWrite(code){rejectNext=code;},
-   useCandidate29(v){candidate29=!!v;},
+   useCandidate29(v){candidate29=!!v;},useCandidate30(v){candidate30=!!v;},
    holdNextDispatch(){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);dispatchHold={wait,started};return {begun,release};},
    holdNextWrite(){let release,started;const wait=new Promise(r=>release=r),begun=new Promise(r=>started=r);hold={wait,started};return {begun,release};}};
  }
