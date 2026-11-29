@@ -228,5 +228,101 @@ try{
   assert.deepEqual(left.errors,[]);assert.deepEqual(right.errors,[]);assert.deepEqual(left.external,[]);assert.deepEqual(right.external,[]);
   console.log('PASS N5R-D1 legacy cache, away clash deletion, fallback overlay, independent held read, input continuity, A-B-A, cold reload, zero shared writes');
  }finally{await readCtx.close();}
+ // N5R-D2: use the original garbage actions to delete the last configured
+ // category, add and publish a replacement, and explicitly recover the hold.
+ const heldCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const left=await pageFor(heldCtx,360),x=left.p;
+  await x.locator('#sign-a').click();await idle(x);
+  await x.evaluate(()=>{
+   const P=SkN5CPreview,F=P.fixture,app=P.app,C=SkN5C;
+   localStorage.setItem('sukkiri_v1','original unscoped private bytes');localStorage.setItem('calapp_sukkiri','original shared bytes');
+   const g=C.projection(app.state,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL).garbage.find(x=>x.id==='g1');
+   F.legacy(F.A,C.target('garbage','g1'),{op:'put',value:{...g,legacyExtra:{keep:'original'}}});
+  });
+  const others=await x.evaluate(()=>SkN5CPreview.app.state.garbage.filter(g=>g.id!=='g1').map(g=>g.id));
+  for(const id of others){
+   await click(x,'delete-garbage',id);
+   const draft=(await state(x)).drafts.find(d=>d.itemId===id);
+   assert.equal(draft.hold,false);await click(x,'local-only',draft.id);
+  }
+  await click(x,'delete-garbage','g1');let original=(await state(x)).drafts.find(d=>d.itemId==='g1');
+  assert.equal(original.hold,true);assert.equal(original.desired.op,'remove');assert.equal(original.intent,null);
+  await click(x,'review-draft',original.id);assert.match(await x.locator('#status').textContent(),/held locally/);
+  assert.equal(await action(x,'prepare-reviewed',original.id).count(),0);assert.equal((await writes(x)).length,0);
+  // Add a real new category and configure a weekday.
+  await x.locator('#garbage-label').fill('Replacement paper 日本語');
+  await click(x,'add-garbage');
+  const newId=await x.evaluate(()=>SkN5CPreview.app.state.garbage[0].id);
+  assert.notEqual(newId,'g1');
+  const unconfigured=(await state(x)).drafts.find(d=>d.itemId===newId);assert.equal(unconfigured.hold,true);
+  await click(x,'garbage-day',newId+':5');
+  const configured=(await state(x)).drafts.find(d=>d.itemId===newId&&!d.hold);
+  assert.ok(configured);await click(x,'local-only',unconfigured.id);
+  await click(x,'review-draft',original.id);assert.match(await x.locator('#status').textContent(),/Publish and confirm/);
+  await prepare(x,configured.id);
+  await click(x,'review-draft',original.id);assert.match(await x.locator('#status').textContent(),/pending garbage requests/);
+  await click(x,'send',configured.id);await click(x,'confirm',configured.id);
+  assert.equal((await writes(x)).length,1);
+  assert.deepEqual((await state(x)).drafts.find(d=>d.id===original.id),original);
+  await click(x,'review-draft',original.id);
+  const card=()=>x.locator('[data-draft="'+original.id+'"]');
+  let exact=(await card().locator('pre').allTextContents()).map(JSON.parse).find(v=>v.release&&v.base);
+  assert.equal(exact.base.target.key,'g1');assert.deepEqual(exact.base.record.value.legacyExtra,{keep:'original'});
+  assert.equal(exact.release.replacement.target.key,newId);assert.deepEqual(exact.release.localRule.days,[5]);
+  await click(x,'prepare-reviewed',original.id);
+  const first=(await state(x)).drafts.find(d=>d.id===original.id);
+  assert.equal(first.hold,true);assert.equal(first.release.attempted,false);
+  assert.equal((await writes(x)).length,1);
+  // A newer remote version invalidates the unsent preparation; explicit
+  // reopen retains its original UUID and does not send it.
+  await x.evaluate(id=>{
+   const F=SkN5CPreview.fixture,t=SkN5C.target('garbage',id),v=F.snapshot(F.A,t).record.value;
+   F.legacy(F.A,t,{op:'put',value:{...v,reviewChange:'new remote metadata'}});
+  },newId);
+  await click(x,'send',original.id);assert.match(await x.locator('#status').textContent(),/replacement garbage category changed/);
+  assert.deepEqual((await state(x)).drafts.find(d=>d.id===original.id),first);
+  assert.equal((await writes(x)).length,1);
+  await click(x,'reset-held-deletion',original.id);
+  const reopened=await state(x);assert.deepEqual(reopened.history.at(-1).draft.intent,first.intent);
+  original=reopened.drafts.find(d=>d.itemId==='g1');assert.equal(original.hold,true);assert.equal(original.intent,null);
+  await prepare(x,original.id);
+  const pending=(await state(x)).drafts.find(d=>d.id===original.id);assert.notEqual(pending.intent.requestId,first.intent.requestId);
+  const privateBefore=(await state(x)).local;
+  // Keep a screenshot of the exact review evidence and unsent request.
+  await x.screenshot({path:path.join(out,'n5r-d2-held-review-mobile.png'),fullPage:true});
+  await x.evaluate(()=>SkN5CPreview.fixture.loseNextReply());await click(x,'send',original.id);
+  assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  assert.equal((await state(x)).drafts.find(d=>d.id===original.id).release.attempted,true);
+  await x.locator('#sign-b').click();assert.equal((await state(x)).drafts.length,0);
+  assert.equal(await x.locator('[data-draft="'+original.id+'"]').count(),0);
+  await x.locator('#sign-a').click();await x.reload({waitUntil:'load'});await x.waitForFunction(()=>SkN5CPreview.writer?.owner===SkN5CPreview.fixture.A);
+  const retained=(await state(x)).drafts.find(d=>d.id===original.id);
+  assert.deepEqual(retained.intent,pending.intent);assert.equal(retained.release.attempted,true);
+  assert.equal(await action(x,'reset-held-deletion',original.id).count(),0);
+  // A later remote change cannot alter the immutable retry.
+  await x.evaluate(id=>{
+   const F=SkN5CPreview.fixture,t=SkN5C.target('garbage',id),v=F.snapshot(F.A,t).record.value;
+   F.legacy(F.A,t,{op:'put',value:{...v,days:[4],label:'Newer remote replacement'}});
+  },newId);
+  await click(x,'send',original.id);
+  const result=await x.evaluate(id=>SkN5CPreview.context.results.get(id),original.id);
+  assert.equal(result.result.replayed,true);assert.equal(result.result.request_id,pending.intent.requestId);
+  assert.ok(result.result.current.record.deleted_at);assert.deepEqual(result.result.current.record.value.legacyExtra,{keep:'original'});
+  const shown=(await card().locator('pre').allTextContents()).map(JSON.parse).find(v=>v.result);
+  assert.deepEqual(shown,result);await click(x,'confirm',original.id);
+  const closed=await state(x);assert.equal(closed.drafts.length,0);assert.deepEqual(closed.local,privateBefore);
+  assert.deepEqual(closed.history.at(-1).draft.intent,pending.intent);assert.equal(closed.history.at(-1).draft.release.attempted,true);
+  assert.equal(await x.evaluate(id=>SkN5CPreview.fixture.snapshot(SkN5CPreview.fixture.A,SkN5C.target('garbage',id)).record.value.label,newId),'Newer remote replacement');
+  assert.equal(Object.keys(await x.evaluate(()=>SkN5CPreview.fixture.state().receipts)).length,2);
+  assert.deepEqual(await x.evaluate(()=>[localStorage.getItem('sukkiri_v1'),localStorage.getItem('calapp_sukkiri')]),['original unscoped private bytes','original shared bytes']);
+  const right=await pageFor(heldCtx,1280),y=right.p;await y.locator('#sign-a').click();await idle(y);
+  assert.deepEqual(await state(y),closed);
+  for(const page of [x,y])assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  await y.screenshot({path:path.join(out,'n5r-d2-retained-history-desktop.png'),fullPage:false});
+  assert.deepEqual(left.errors,[]);assert.deepEqual(right.errors,[]);assert.deepEqual(left.external,[]);assert.deepEqual(right.external,[]);
+  console.log('PASS N5R-D2 actual garbage actions, replacement confirmation, exact review, stale unsent reopen, immutable lost-reply retry, account isolation and retained private history');
+ }finally{await heldCtx.close();}
+
 
 }finally{await browser.close();await new Promise(r=>server.close(r));}

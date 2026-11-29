@@ -166,3 +166,62 @@ full DC renderer or installed PWA. No hosted activation/SQL, private backup
 or original app/runtime changes. Sukkiri #4 remains untouched; N5R-D2 held
 garbage deletion, N5R-E/F1/F2 rejection recovery and N5R-G1/G2 capacity/runtime
 remain separate.
+
+### N5R-D2 — Recover a held last-category garbage deletion
+
+N5R-D1 #8 merged at `206066244ac88cebaef7e98157bc9efe66214b22`.
+Review 1 R1-05 identified that a deletion created when the last configured
+weekday disappeared stayed held forever even after a different category was
+configured. It could not be restaged because the original item was no longer
+local. This correction retains the exact original draft and its hold provenance.
+
+- No automatic release, send, local re-adoption, or deletion on inventory
+  omission. Only a held **remove** of an exact live item is eligible; held
+  puts retain their prior behavior. The deleted ID must still be absent
+  locally. A different local category must have configured weekdays, a
+  matching confirmed live remote projection, and no unresolved draft for
+  that replacement. The caller cannot use a remote-only, unconfigured,
+  malformed, mixed or locally unsent rule as replacement evidence.
+- Publish and confirm the replacement independently first. The normal
+  request path remains explicit and no pending garbage intent is discarded.
+  Display the exact target snapshot, proposed removal, replacement snapshot
+  and local rule. Re-read the target and replacement inventory at preparation
+  and before the first possible dispatch, under the owner Web Lock. Other
+  prepared garbage requests must be resolved first; while this recovered
+  deletion is pending, competing garbage preparations wait.
+- Preserve `hold:true` and the original before/change/ID in the owner slot.
+  Optional `release` evidence stores the exact replacement snapshot,
+  local projection and an `attempted` boolean. Old v1 journals remain readable.
+  Persist the possibly-dispatched marker before calling the original candidate
+  27 RPC. Failed storage means no send. If a pre-dispatch recheck fails,
+  keep the exact unsent intent; explicit reopen archives that UUID and creates
+  a fresh held draft requiring a new review. No cancellation/rebase without
+  exact outcome is allowed once an attempt may have occurred.
+- Lost/malformed/uncertain responses retain the original immutable UUID,
+  CAS, target and payload. Retry that request, not a newly invented deletion,
+  even if the replacement later changes. Conflict reapply retains the old
+  request history and creates an unprepared held draft. No private completion,
+  local rules, cache, unrelated rows or legacy unscoped bytes are rewritten.
+- Fix multi-child DOM insertion in the existing recovery evidence cards so
+  the exact reviewed target/replacement, request outcome and retained history
+  are actually displayed, rather than only their headings. Test the evidence
+  in the DOM, not just controller state.
+
+**Boundary:** candidate 27 provides CAS on the target row, not an atomic
+condition on another item's version. The first-dispatch inventory recheck
+and local lock narrow the race but cannot prevent another device/legacy
+writer from changing the replacement between the check and the server
+mutation. An uncertain attempted request must still be reconciled using
+its original UUID. Do not claim a cross-row guarantee; assess the need for
+a server-side invariant in Review 1R before hosted activation. No SQL or
+server contract changes in this phase. N5R-E/F1/F2 and N5R-G1/G2 stay separate.
+
+Eight new controller regressions cover the held recovery, exact replacement,
+stale review, unsent reopen, persisted dispatch marker, exact retries,
+conflict reapply, account isolation and malformed/failed storage. Browser
+acceptance uses the original extracted garbage callbacks in the isolated
+harness, including real deletion of the last rule, adding/configuring and
+publishing a replacement, explicit review and lost-response reload. All
+prior N5C and N5R-D1 tests remain. Full DC runtime, physical device and
+hosted acceptance remain gated; original deployed app and Sukkiri #4
+unchanged. Hosted installation, activation and enrollment remain on hold.
