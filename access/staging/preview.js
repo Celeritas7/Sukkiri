@@ -1,0 +1,210 @@
+/* Loopback-only caller/recovery harness. No full DC renderer or live credentials. */
+(function(){
+ 'use strict';
+ const C=SkN5C,F=SkN5CMock.browserFixture(localStorage,sessionStorage),accounts=C.createAccounts(()=>F.getOwner());
+ const guestKey='sk-n5c-guest-v1',pendingByOwner=new Map(),clone=C.clone,same=C.same;
+ let stage=null;
+ const active=s=>stage===s&&(!s.scope||!s.scope.signal.aborted);
+ const $=id=>document.getElementById(id);
+ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ const pre=x=>el('pre',JSON.stringify(x,null,2),'value');
+ function say(s,msg){if(active(s)){s.message=msg;$('status').textContent=msg;}}
+ function json(x){return JSON.parse(JSON.stringify(x));}
+ function snapshot(app){const s=json(app.state);delete s.saveErr;delete s.authReady;delete s.cloud;
+  if(s.form){delete s.form.cloudEmail;delete s.form.cloudPass;}return s;}
+ function project(app,s){return C.projection(s,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL);}
+ function initial(seed){
+  const s=stage;if(!s)throw Error('Preview account not bound.');
+  let local=null;
+  try{local=s.writer?s.writer.state().local:JSON.parse(localStorage.getItem(guestKey)||'null');}
+  catch(e){s.message='Saved original bytes require review. '+e.message;s.storageBlocked=true;}
+  // Exact stored domain records, no automatic seed adoption or restored notices.
+  const out=local?{...clone(local),cloud:seed.cloud,form:{...local.form,cloudEmail:'',cloudPass:''}}:clone(seed);
+  return out;
+ }
+ async function drain(s){
+  if(s.flight)return s.flight;
+  const work=(async()=>{
+   if(s.storageBlocked)throw Error('Saved original bytes require review; no unsafe overwrite.');
+   while(s.unsaved.length&&active(s)){
+    const item=s.unsaved[0];
+    if(s.writer)await s.writer.capture(item.before,item.after);
+    else{
+     const raw=localStorage.getItem(guestKey),old=raw===null?null:JSON.parse(raw);
+     if(old!==null&&!same(old,item.before))throw Error('Another tab changed guest work. Copy unsaved data.');
+     localStorage.setItem(guestKey,C.canonical(item.after));
+    }
+    s.unsaved.shift();if(active(s))say(s,'Local work retained. Review individual schedule drafts before sending.');
+   }
+  })();
+  s.flight=work;
+  try{await work;}catch(e){if(active(s))say(s,'Local save not confirmed: '+e.message+' Keep this page open or copy your unsaved data.');}
+  finally{if(s.flight===work)s.flight=null;if(active(s))renderRecovery(s);}
+ }
+ function save(app,patch,entry){
+  const s=stage;if(!active(s)||s.app!==app)throw Error('Original Sukkiri account changed.');
+  const before=snapshot(app),next={...app.state,...json(patch)};
+  if(entry)next.log=[{ts:Date.now(),kind:entry.kind||'info',text:entry.text},...(app.state.log||[])].slice(0,400);
+  next.savedAt=Date.now();app.state=next;
+  const after=snapshot(app);
+  s.unsaved.push({before,after});
+  return drain(s);
+ }
+ function requireStored(s){if(s.unsaved.length||s.flight||s.storageBlocked)throw Error('Store or copy the unsaved local changes first.');}
+ async function pullCalendar(app){
+  const s=stage;if(!s||s.app!==app||!s.adapter)return false;
+  try{const v=await s.adapter.pullCalendar();if(active(s)){s.calendar=v;say(s,'Calendar-owned practical data read only.');render(s);}return true;}
+  catch(e){if(active(s))say(s,'Calendar read unavailable or ambiguous. Last good account cache retained.');return false;}
+ }
+ function calendarValue(app,path,fallback){return stage?.app===app&&stage.calendar&&Object.hasOwn(stage.calendar,path)?clone(stage.calendar[path]):fallback;}
+ async function reviewPush(app,force){
+  const s=stage;if(!active(s)||s.app!==app)return false;
+  if(!s.writer){say(s,'Guest preview is local only. No shared requests were sent.');return false;}
+  requireStored(s);
+  // Even the original force button only fetches reviewable snapshots.
+  const cycles=await s.writer.inventory('cycles'),garbage=await s.writer.inventory('garbage');
+  if(!active(s))return false;
+  s.inventory={cycles,garbage};
+  say(s,force?'Force push replaced by explicit review. No shared write sent.':'Review current shared schedules. No shared write sent.');
+  renderRecovery(s);return false;
+ }
+ function bind(owner){
+  if(stage?.owner===owner)return stage;
+  F.selectOwner(owner);const scope=accounts.bind(owner);
+  const unsaved=pendingByOwner.get(owner)||[];pendingByOwner.set(owner,unsaved);
+  const s={owner,scope,writer:null,adapter:null,app:null,calendar:{},unsaved,flight:null,inventory:{},reviews:new Map(),results:new Map(),busy:false,message:'Synthetic caller preparation — no hosted writes.',storageBlocked:false};
+  stage=s;
+  if(scope){
+   const adapter=SkN5CAdapter.SukkiriHub(F.sb,{scope,storage:localStorage,locks:navigator.locks,project:v=>project(s.app,v)});
+   s.adapter=adapter;s.writer=adapter.writer;
+   try{s.calendar=adapter.calendarCache();}catch(e){s.message='Calendar cache needs review; original bytes retained.';}
+  }
+  s.app=new SkN5CComponent();
+  // Restore unsaved private local changes for the same owner only.
+  if(unsaved.length)s.app.state={...s.app.state,...clone(unsaved.at(-1).after)};
+  render(s);if(unsaved.length)say(s,'Unsaved work for this account — copy or retry.');
+  return s;
+ }
+ function button(host,label,kind,fn,id,s=stage){
+  const b=el('button',label);b.type='button';b.dataset.action=kind;if(id!==undefined)b.dataset.item=String(id);
+  b.onclick=async()=>{if(!active(s)||s.busy)return;s.busy=true;b.disabled=true;
+   try{await fn();if(active(s)&&s.flight)await s.flight;if(active(s))render(s);}
+   catch(e){if(active(s)){say(s,e.message||'Operation not confirmed. Original draft retained.');renderRecovery(s);}}
+   finally{s.busy=false;b.disabled=false;}
+  };host.appendChild(b);return b;
+ }
+ function input(host,label,id,type='text'){
+  const l=el('label',label),n=el('input');n.id=id;n.type=type;l.appendChild(n);host.appendChild(l);return n;
+ }
+ function event(id,extra={}){return {currentTarget:{dataset:{id,...extra}}};}
+ function render(s){
+  if(!active(s))return;
+  $('account').textContent=s.owner===F.A?'Synthetic account A':s.owner===F.B?'Synthetic account B':'Guest — local only';
+  $('status').textContent=s.message;
+  const app=s.app,view=app.renderVals(),g=app.garbageVals(app.state),log=app.logVals(app.state);
+  const cycleHost=$('cycles'),garbageHost=$('garbage');cycleHost.replaceChildren();garbageHost.replaceChildren();
+  for(const row of view.todayTasks){
+   const item=el('div',undefined,'item');item.appendChild(el('strong',row.name),el('p',row.sub+' · '+row.wkMark));
+   button(item,'Mark done','done',()=>view.markDone(event(row.id)),row.id,s);
+   button(item,'Toggle weekend','weekend',()=>view.toggleWk(event(row.id)),row.id,s);
+   button(item,'Remove cycle','delete-cycle',()=>view.deleteCycle(event(row.id)),row.id,s);
+   if(s.writer)button(item,'Review this local cycle','stage-cycle',async()=>{requireStored(s);await s.writer.stageItem('cycles','sk_'+row.id,snapshot(app));say(s,'Local cycle draft retained. Review exact server identity.');},row.id,s);
+   cycleHost.appendChild(item);
+  }
+  const add=el('div',undefined,'item'),name=input(add,'New cycle name','cycle-name'),days=input(add,'Interval (days)','cycle-days','number');days.value='7';
+  button(add,'Add cycle','add-cycle',async()=>{
+   view.onField({currentTarget:{dataset:{field:'cycleName'},value:name.value}});
+   if(s.flight)await s.flight;requireStored(s);
+   app.renderVals().onField({currentTarget:{dataset:{field:'cycleDays'},value:days.value}});
+   if(s.flight)await s.flight;requireStored(s);app.renderVals().addCycle();
+  },undefined,s);cycleHost.appendChild(add);
+  for(const cat of g.garbageCats){
+   const item=el('div',undefined,'item');item.appendChild(el('strong',cat.jp?cat.jp+' / '+cat.label:cat.label),el('p',cat.summary));
+   for(const chip of cat.dayChips)button(item,chip.label,'garbage-day',()=>g.toggleGDay(event(cat.id,{d:chip.d})),cat.id+':'+chip.d,s);
+   for(const chip of cat.weekChips)button(item,'Week '+chip.label,'garbage-week',()=>g.toggleGWeek(event(cat.id,{w:chip.w})),cat.id+':'+chip.w,s);
+   button(item,'Remove category','delete-garbage',()=>g.deleteGCat(event(cat.id)),cat.id,s);
+   if(s.writer)button(item,'Review this local rule','stage-garbage',async()=>{requireStored(s);await s.writer.stageItem('garbage',cat.id,snapshot(app));say(s,'Local garbage draft retained. Review exact server identity.');},cat.id,s);
+   garbageHost.appendChild(item);
+  }
+  const addG=el('div',undefined,'item'),label=input(addG,'New garbage label','garbage-label'),jp=input(addG,'Japanese label (optional)','garbage-jp');
+  button(addG,'Add category','add-garbage',async()=>{
+   app.renderVals().onField({currentTarget:{dataset:{field:'gLabel'},value:label.value}});if(s.flight)await s.flight;requireStored(s);
+   app.renderVals().onField({currentTarget:{dataset:{field:'gJp'},value:jp.value}});if(s.flight)await s.flight;requireStored(s);
+   app.garbageVals(app.state).addGCat();
+  },undefined,s);garbageHost.appendChild(addG);
+  const actions=$('shared-actions');actions.replaceChildren();
+  button(actions,'Push cycles to calendar (review only)','force',()=>log.pushNow(),undefined,s);
+  button(actions,'Read Calendar practical data','pull',()=>app.pullCalAway(),undefined,s);
+  $('calendar-read').replaceChildren(pre(s.calendar));renderRecovery(s);
+ }
+ function renderRecovery(s){
+  if(!active(s))return;
+  const host=$('recovery');host.replaceChildren();
+  if(['sukkiri_v1','calapp_sukkiri','akatsuki_seen_sukkiri','sukkiri_timers'].some(k=>localStorage.getItem(k)!==null))
+   host.appendChild(el('p','Legacy unscoped data exists. Original bytes are untouched and not assigned to this account.'));
+  if(s.unsaved.length||s.storageBlocked){
+   host.appendChild(el('p','Local work is not durably stored. Keep this page open and copy it before reloading.'));
+   const t=el('textarea');t.readOnly=true;t.value=JSON.stringify(s.unsaved,null,2);t.setAttribute('aria-label','Copy unsaved Sukkiri work');host.appendChild(t);
+   button(host,'Retry local storage','retry-storage',()=>drain(s),undefined,s);
+  }
+  if(!s.writer){host.appendChild(el('p','Guest preview never sends shared writes.'));return;}
+  let st;try{st=s.writer.state();}catch(e){host.appendChild(el('p',e.message));return;}
+  for(const path of ['cycles','garbage']){
+   const v=s.inventory[path];if(!v)continue;
+   const item=el('div',undefined,'item');item.appendChild(el('h3','Reviewed '+path+' inventory'),pre(v));
+   if(path==='garbage'&&v.records.some(x=>x.target.key===''&&x.record.deleted_at===null)){
+    if(v.records.length===1){
+     button(item,'Prepare exact legacy scalar conversion','migrate',async()=>{
+      requireStored(s);if(!confirm('Convert only the reviewed original scalar; keep its tombstone and exact values?'))return;
+      await s.writer.prepareMigration(v);say(s,'Conversion request retained. Send explicitly.');
+     },undefined,s);
+    }else item.appendChild(el('p','Mixed legacy scalar/item representations require reconciliation. No automatic cleanup.'));
+   }
+   host.appendChild(item);
+  }
+  host.appendChild(el('h3','Saved schedule drafts ('+st.drafts.length+')'));
+  for(const d of st.drafts){
+   const item=el('div',undefined,'item');item.dataset.draft=d.id;
+   item.appendChild(el('strong',d.path+' / '+(d.itemId||'legacy scalar')+(d.intent?' — original request pending':' — local draft')),pre(d.desired));
+   if(d.hold)item.appendChild(el('p','No garbage weekdays configured when edited. Held locally; Calendar fallback preserved.'));
+   const review=s.reviews.get(d.id),displayed=s.results.get(d.id);
+   if(!d.intent){
+    if(d.base&&d.path==='cycles')button(item,'Prepare captured revision','prepare-captured',async()=>{requireStored(s);await s.writer.prepare(d.id);say(s,'Captured revision request retained. Send explicitly.');},d.id,s);
+    button(item,'Review exact server row and proposed payload','review-draft',async()=>{
+     requireStored(s);const v=await s.writer.inventory(d.path);if(!active(s))return;s.inventory[d.path]=v;
+     const p=await s.writer.review(d.id,v);if(active(s)){s.reviews.set(d.id,p);say(s,'Compare the displayed exact server row and proposed payload.');}
+    },d.id,s);
+    if(review){
+     item.appendChild(el('p','Exact reviewed row and proposed payload'),pre(review));
+     if(!d.hold)button(item,'Prepare this reviewed request','prepare-reviewed',async()=>{
+      requireStored(s);if(!confirm('Prepare this exact payload against the displayed revision?'))return;
+      await s.writer.prepare(d.id,review);say(s,'Original request retained. Send explicitly.');
+     },d.id,s);
+    }
+    button(item,'Keep local only (retain history)','local-only',async()=>{requireStored(s);await s.writer.localOnly(d.id);say(s,'Original local draft retained in history.');},d.id,s);
+   }else{
+    item.appendChild(pre(d.intent));
+    button(item,'Send / retry original request','send',async()=>{
+     requireStored(s);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
+    },d.id,s);
+    if(displayed){
+     item.appendChild(el('strong',displayed.result.status==='conflict'?'Conflict — current state':'Saved receipt — current state'),pre(displayed));
+     const resolve=async action=>{requireStored(s);await s.writer.resolve(d.id,displayed,action);if(active(s)){s.results.delete(d.id);s.reviews.delete(d.id);say(s,action==='reapply'?'Original request archived; review new draft before preparing.':'Original intent retained in history. Private Sukkiri history was not rewritten.');}};
+     if(displayed.result.status==='saved')button(item,'Confirm displayed result','confirm',()=>resolve('confirm'),d.id,s);
+     else{
+      button(item,'Keep server value; retain draft history','keep',()=>resolve('keep'),d.id,s);
+      if(d.desired.op!=='migrate_garbage')button(item,'Reapply after new explicit review','reapply',()=>resolve('reapply'),d.id,s);
+     }
+    }
+   }
+   host.appendChild(item);
+  }
+  if(st.history.length){const detail=el('details');detail.appendChild(el('summary','Retained history ('+st.history.length+')'),pre(st.history));host.appendChild(detail);}
+ }
+ window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,
+  fixture:F,get app(){return stage?.app;},get writer(){return stage?.writer;},get context(){return stage;},snapshot:()=>snapshot(stage.app)};
+ $('sign-a').onclick=()=>bind(F.A);$('sign-b').onclick=()=>bind(F.B);$('guest').onclick=()=>bind(null);
+ window.addEventListener('storage',e=>{const s=stage;if(active(s)&&s.writer&&e.key===s.writer.storageKey)renderRecovery(s);});
+ window.addEventListener('beforeunload',e=>{if([...pendingByOwner.values()].some(x=>x.length)){e.preventDefault();e.returnValue='';}});
+ bind(F.getOwner());
+})();
