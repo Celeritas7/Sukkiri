@@ -436,13 +436,14 @@
      },d.id,s);
     }else if(legacyBare)item.appendChild(el('p','Legacy removal without a dispatch marker: outcome may be uncertain. Retry its exact original bare request; never silently add a guard.'));
     if(!(legacyBare&&d.release&&!d.release.attempted))button(item,'Send / retry original request','send',async()=>{
-     requireStored(s);s.results.delete(d.id);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='rejected'?'Definitive rejection confirmed. Review the original request and current server data.':r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
+     requireStored(s);s.results.delete(d.id);const r=await s.writer.run(d.id);if(active(s)){s.results.set(d.id,r);say(s,r.result.status==='rejected'?(r.result.rejection_code==='collection_capacity'?'Collection capacity rejection confirmed. Local work retained; publication was refused.':'Definitive rejection confirmed. Review the original request and current server data.'):r.result.status==='conflict'?'Conflict. Compare current server data.':'Receipt confirmed. Review current server data before closing.');}
     },d.id,s);
     if(displayed){
      item.append(el('strong',displayed.result.status==='rejected'?'Definitive rejection — original request and current state':displayed.result.status==='conflict'?'Conflict — current state':'Saved receipt — current state'),pre(displayed));
      const resolve=async action=>{requireStored(s);await s.writer.resolve(d.id,displayed,action);if(active(s)){s.results.delete(d.id);s.reviews.delete(d.id);say(s,action==='reapply'?'Original request archived; review new draft before preparing.':'Original intent retained in history. Private Sukkiri history was not rewritten.');}};
      if(displayed.result.status==='saved')button(item,'Confirm displayed result','confirm',()=>resolve('confirm'),d.id,s);
      else if(displayed.result.status==='rejected'){
+      if(displayed.result.rejection_code==='collection_capacity')item.appendChild(el('p','Collection capacity hold: this publication would exceed the reviewed retained-row or byte limit. Local work remains saved. Removing an item retains its tombstone and does not free a row slot. Do not clear saved data. The original UUID cannot become saved; a later fresh publication requires explicit review.'));
       item.appendChild(el('p',d.desired.op==='migrate_garbage'?
        'Conversion was rejected, not confirmed. Archive the exact rejection and review a newly fetched inventory before considering another migration.':
        'The original UUID cannot become saved. Keep the local work or select a different draft saved through the local editor. Retry the original to refresh its proof after any local edit.'));
@@ -472,7 +473,10 @@
    }
    host.appendChild(item);
   }
-  if(st.history.length){const detail=el('details');detail.append(el('summary','Retained history ('+st.history.length+')'),pre(st.history));host.appendChild(detail);}
+  if(st.history.length){const detail=el('details');detail.appendChild(el('summary','Retained history ('+st.history.length+')'));
+   const capacityHistory=st.history.filter(h=>h.rejection?.rejection_code==='collection_capacity');
+   if(capacityHistory.length)host.appendChild(el('p','Retained capacity rejection history: '+capacityHistory.length+' earlier publication attempt(s) were refused. Exact evidence is preserved; this history does not establish current server capacity.'));
+   detail.appendChild(pre(st.history));host.appendChild(detail);}
  }
  window.SkN5CPreview={load:initial,save,bind,reviewPush,pullCalendar,calendarValue,runtimeActive,runtimeMount,runtimeUnmount,runtimeUpdate,runtimePhoto,
   runtimeStats:()=>({...lifecycle}),

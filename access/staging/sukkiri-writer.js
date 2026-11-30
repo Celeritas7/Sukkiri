@@ -9,7 +9,7 @@
  const has=(o,k)=>Object.hasOwn(o,k);
  const exact=(v,keys)=>obj(v)&&Object.keys(v).length===keys.length&&keys.every(k=>has(v,k));
  const timestamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
- const rejectionCodes=['invalid_value','invalid_put','duplicate_cycle','not_live_item','legacy_reconciliation','invalid_operation','replacement_required','replacement_changed'];
+ const rejectionCodes=['invalid_value','invalid_put','duplicate_cycle','not_live_item','legacy_reconciliation','invalid_operation','replacement_required','replacement_changed','collection_capacity'];
  const rejectedResolutions=['rejected-local-only','rejected-corrected','rejected-removal-reopened'];
  const guardProtocol='calendar.garbage.guard.v1';
  const replacementCodes=['replacement_required','replacement_changed'];
@@ -157,8 +157,8 @@
   catch(e){return e.message||'Publication requires review. Original work retained.';}
  }
  function checkRejection(r,owner,p,base){
-  // Candidate 29: a terminal receipt is a precise envelope, never a
-  // SQLSTATE or an inference from the absence of a successful receipt.
+  // Candidates 29/30/35: a terminal rejection is a precise envelope,
+  // never a SQLSTATE, local capacity estimate or missing saved receipt.
   if(!exact(r,['protocol','owner','target','request_id','expected_revision','change','status','replayed','rejection_code','rejected_revision','current'])||
    !rejectionCodes.includes(r.rejection_code)||r.rejected_revision!==p.expectedRevision||
    !exact(r.current,['protocol','owner','target','revision','record'])||

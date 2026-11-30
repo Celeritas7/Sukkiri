@@ -136,3 +136,43 @@ test('N5R-D1 delayed account scope cannot commit or render after A-B-A; fresh ow
  f.bind(A);const back=f.controller();assert.deepEqual(back.current().values,{away:['2026-12-01'],wm:false});
  release();await assert.rejects(pending,/account changed/);assert.equal(f.storage.getItem(back.key('away')),raw);
 });
+
+
+test('R1R-CAP-B complete 1024 retained rows confirm; 1025 or candidate-35 read refusal preserves every tombstone and prior slot',async()=>{
+ const f=fixture(),r=f.controller(),rows=Array.from({length:1023},(_,i)=>{
+  const id='historic_'+String(i).padStart(4,'0');return row('garbage',id,{...rule,id},i+1,true);
+ });
+ rows.push(row('garbage','z_live',{...rule,id:'z_live'},1024));
+ const at=collection('garbage','items',rows);f.reply('garbage',at);
+ const confirmed=await r.refresh('garbage');
+ assert.deepEqual(confirmed.values.garbage,[rows.at(-1).record.value]);assert.equal(confirmed.details.garbage.note,'confirmed');
+ const raw=f.storage.getItem(r.key('garbage'));assert.deepEqual(JSON.parse(raw).collection,at);
+ const over=collection('garbage','items',[...rows,row('garbage','zz_extra',{...rule,id:'zz_extra'},1025)]);
+ f.reply('garbage',over);assert.match((await r.refresh('garbage')).details.garbage.note,/held:.*retained-row capacity/);
+ assert.equal(f.storage.getItem(r.key('garbage')),raw);
+ f.responses.set(A+':garbage',{data:null,error:{code:'22023',message:'calendar collection exceeds review limit'}});
+ const held=await r.refresh('garbage');assert.match(held.details.garbage.note,/held:.*reviewed server capacity/);
+ assert.deepEqual(held.values.garbage,confirmed.values.garbage);
+ assert.equal(f.storage.getItem(r.key('garbage')),raw);assert.deepEqual(f.controller().current().values.garbage,confirmed.values.garbage);
+ f.responses.set(A+':garbage',{data:null,error:{code:'22023',message:'different input error'}});
+ assert.match((await r.refresh('garbage')).details.garbage.note,/held:.*unavailable/);
+ assert.equal(f.storage.getItem(r.key('garbage')),raw);
+});
+test('R1R-CAP-B full canonical slot byte bound is inclusive and UTF-8, never a truncated projection',async()=>{
+ // Synthetic response defense only: real candidate 35 additionally
+ // enforces the independent raw row and snapshot envelope bounds.
+ const f=fixture(),r=f.controller(),bytes=s=>new TextEncoder().encode(s).length;
+ const slot=v=>C.canonical({version:1,owner:A,path:'done',collection:v});
+ const prefix='日本語';
+ const n=2400000-bytes(slot(scalar('done',{[prefix]:true},1)));assert.ok(n>0);
+ const at=scalar('done',{[prefix+'x'.repeat(n)]:true},1);
+ assert.equal(bytes(slot(at)),2400000);assert.ok(slot(at).length<2400000);
+ f.reply('done',at);const confirmed=await r.refresh('done');assert.equal(confirmed.details.done.note,'confirmed');
+ const raw=f.storage.getItem(r.key('done'));assert.equal(raw,slot(at));
+ const over=scalar('done',{[prefix+'x'.repeat(n+1)]:true},2);
+ assert.equal(bytes(slot(over)),2400001);f.reply('done',over);
+ const held=await r.refresh('done');assert.match(held.details.done.note,/held:.*local cache limit/);
+ assert.equal(f.storage.getItem(r.key('done')),raw);
+ assert.deepEqual(held.values.done,confirmed.values.done);
+ assert.deepEqual(f.controller().current().values.done,confirmed.values.done);
+});

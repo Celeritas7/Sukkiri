@@ -657,4 +657,108 @@ try{
   console.log('PASS R1R-B2 actual runtime invalid draft retention, offline reload, account isolation, valid boundary and unsafe scalar conversion hold');
  }finally{await validationCtx.close();}
 
+
+ // R1R-CAP-B: actual runtime/recovery controls and genuine Web Storage
+ // quota exhaustion in a disposable Chromium origin. The RPC outcomes
+ // here are synthetic; candidate 35 SQL is tested in Commonplace.
+ const capacityCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external,consoleErrors}=await pageFor(capacityCtx,1280,'runtime.html');
+  await x.locator('#sign-a').click();await idle(x);
+  const original=(name,sel='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+sel).first();
+  const add=async label=>{
+   await x.locator('#runtime-host [data-field="cycleName"]').fill(label);await idle(x);
+   await x.locator('#runtime-host [data-field="cycleDays"]').fill('7');await idle(x);
+   await original('addCycle').click();await idle(x);
+  };
+  await original('goNav','[data-id="today"]').click();await idle(x);
+  await add('Capacity local work 日本語');
+  const d=(await state(x)).drafts.find(v=>v.desired.value?.name==='Capacity local work 日本語');
+  assert.ok(d);await prepare(x,d.id);
+  const pending=(await state(x)).drafts.find(v=>v.id===d.id),localBefore=(await state(x)).local;
+  const before=await x.evaluate(()=>SkN5CPreview.fixture.state());
+  await x.evaluate(()=>{SkN5CPreview.fixture.rejectNextWrite('collection_capacity');SkN5CPreview.fixture.loseNextReply();});
+  await click(x,'send',d.id);assert.match(await x.locator('#status').textContent(),/not confirmed/);
+  assert.equal(await action(x,'keep-rejected',d.id).count(),0);
+  const rejected=await x.evaluate(()=>SkN5CPreview.fixture.state());
+  assert.equal(rejected.seq,before.seq);assert.deepEqual(rejected.rows,before.rows);assert.deepEqual(rejected.receipts,before.receipts);
+  assert.equal(Object.keys(rejected.rejections).length,1);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await idle(x);
+  assert.deepEqual((await state(x)).drafts.find(v=>v.id===d.id),pending);assert.deepEqual((await state(x)).local,localBefore);
+  await click(x,'send',d.id);assert.equal(await action(x,'keep-rejected',d.id).count(),0);
+  await x.evaluate(()=>{SkN5CPreview.fixture.offline(false);SkN5CPreview.fixture.malformNextReply();});await click(x,'send',d.id);
+  assert.equal(await action(x,'keep-rejected',d.id).count(),0);
+  await click(x,'send',d.id);
+  const card=x.locator('[data-draft="'+d.id+'"]'),proof=await x.evaluate(id=>SkN5CPreview.context.results.get(id),d.id);
+  assert.equal(proof.result.rejection_code,'collection_capacity');assert.equal(proof.result.replayed,true);
+  assert.equal(proof.result.request_id,pending.intent.requestId);assert.deepEqual(proof.result.change,pending.intent.change);
+  assert.match(await card.textContent(),/Collection capacity hold.*tombstone/);
+  assert.match(await x.locator('#status').textContent(),/Collection capacity rejection confirmed/);
+  assert.equal(await action(x,'confirm',d.id).count(),0);assert.equal(await action(x,'reapply',d.id).count(),0);
+  await x.screenshot({path:path.join(out,'r1r-cap-b-capacity-rejection.png'),fullPage:false});
+  await click(x,'keep-rejected',d.id);const closed=await state(x);
+  assert.deepEqual(closed.local,localBefore);assert.deepEqual(closed.history.at(-1),{draft:pending,resolution:'rejected-local-only',rejection:proof.result});
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.fixture.state()),rejected);
+  await x.reload({waitUntil:'load'});await idle(x);
+  assert.deepEqual(await state(x),closed);assert.match(await x.locator('#recovery').textContent(),/Retained capacity rejection history: 1/);
+  await original('goNav','[data-id="today"]').click();await idle(x);
+  await add('Independent pending draft');
+  const next=(await state(x)).drafts.find(v=>v.desired.value?.name==='Independent pending draft');assert.ok(next);await prepare(x,next.id);
+  const pendingState=await state(x);
+  // Store another owner's independent cache, plus legacy and current
+  // owner cache slots and a durable pending request before filling quota.
+  await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture,T=(path)=>({doc:'calapp_sukkiri',app:'cal',path,key:''});
+   F.legacy(F.A,T('done'),{op:'put',value:{old:true}});
+   F.legacy(F.A,T('away'),{op:'put',value:['2026-12-01']});
+   F.legacy(F.B,T('show'),{op:'put',value:false});
+   localStorage.setItem('calapp_sukkiri','preserve legacy unscoped bytes');
+  });
+  await click(x,'pull');assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.calendar.done),{old:true});
+  await x.locator('#sign-b').click();await idle(x);await click(x,'pull');
+  assert.equal(await x.evaluate(()=>SkN5CPreview.context.calendar.show),false);assert.equal((await state(x)).local,null);
+  await x.locator('#sign-a').click();await idle(x);assert.deepEqual(await state(x),pendingState);
+  const quota=await x.evaluate(()=>{
+   const P=SkN5CPreview,F=P.fixture,T={doc:'calapp_sukkiri',app:'cal',path:'done',key:''};
+   const value={old:true,['日本語'+'x'.repeat(20000)]:true};
+   F.legacy(F.A,T,{op:'put',value});
+   const filler='sk-r1r-cap-b-disposable-quota-filler',doneKey='sk-n5r-d1-calendar-v1:'+F.A+':done';
+   if(localStorage.getItem(filler)!==null)throw Error('Unexpected test-only quota filler');
+   const entries=Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));
+   // No Storage monkeypatch: find actual origin quota with one
+   // fixture-only key. Do not remove or replace any application data.
+   let lo=0,hi=6*1024*1024,hit=false;
+   while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2);
+    try{localStorage.setItem(filler,'x'.repeat(mid));lo=mid;}
+    catch(e){if(e.name!=='QuotaExceededError')throw e;hit=true;hi=mid-1;}
+   }
+   if(!hit||lo===0)throw Error('Actual Chromium storage quota not established within test bound');
+   localStorage.setItem(filler,'x'.repeat(lo));
+   return {filler,doneKey,entries,value,collection:F.collection(F.A,'done'),units:lo};
+  });
+  assert.ok(quota.units>0);assert.ok(quota.entries[quota.doneKey]);
+  const entries=()=>x.evaluate(filler=>Object.fromEntries(Object.keys(localStorage).filter(k=>k!==filler).sort().map(k=>[k,localStorage.getItem(k)])),quota.filler);
+  await click(x,'pull');assert.match(await x.locator('[data-calendar-path="done"]').textContent(),/held:.*storage quota reached/);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.calendar.done),{old:true});assert.deepEqual(await entries(),quota.entries);
+  assert.deepEqual(await state(x),pendingState);assert.equal((await writes(x)).length,0);
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await idle(x);
+  assert.deepEqual(await state(x),pendingState);assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.calendar.done),{old:true});
+  await click(x,'pull');assert.deepEqual(await entries(),quota.entries);
+  await x.evaluate(filler=>{localStorage.removeItem(filler);SkN5CPreview.fixture.offline(false);},quota.filler);
+  await click(x,'pull');assert.match(await x.locator('[data-calendar-path="done"]').textContent(),/confirmed/);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.calendar.done),quota.value);
+  const after=await entries();assert.deepEqual(JSON.parse(after[quota.doneKey]).collection,quota.collection);
+  assert.deepEqual({...after,[quota.doneKey]:quota.entries[quota.doneKey]},quota.entries);
+  assert.deepEqual(await state(x),pendingState);assert.equal((await writes(x)).length,0);
+  await x.locator('#sign-b').click();await idle(x);
+  assert.equal(await x.evaluate(()=>SkN5CPreview.context.calendar.show),false);
+  assert.equal(await x.evaluate(()=>Object.hasOwn(SkN5CPreview.context.calendar,'done')),false);assert.equal((await state(x)).local,null);
+  await x.locator('#sign-a').click();await idle(x);assert.deepEqual(await state(x),pendingState);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.calendar.done),quota.value);
+  assert.equal(await x.locator('#runtime-host .sc-has-error').count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(consoleErrors,[]);
+  console.log('PASS R1R-CAP-B actual runtime exact capacity rejection, lost reply/offline reload, genuine Chromium quota exhaustion, complete cache and pending journal recovery, owner isolation');
+ }finally{await capacityCtx.close();}
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}
