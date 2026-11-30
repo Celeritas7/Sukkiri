@@ -812,3 +812,76 @@ test('R1R-B2 historical scalar conversion receipts replay even if original item 
   assert.deepEqual((await back.state()).history.at(-1).draft,d);assert.deepEqual((await back.state()).local,v);
  }
 });
+
+
+test('R1R-CAP-B exact capacity rejection is permanent, lost reply/offline reload retains draft and private work, fresh review uses a new UUID',async()=>{
+ const f=fixture(),w=f.writer(),v=local(),next={...v,cycles:[{...cycle,days:8}],areas:[{id:'bed',ideal:'data:image/jpeg;base64,'+'x'.repeat(1300000)}]};
+ f.server.legacy(A,t,put(project(v).cycles[0]));
+ const d=await edit(w,v,next),p=await prepare(w,d),raw=f.storage.getItem(w.storageKey),before=f.server.state();
+ const privateRecord=C.clone(f.privateStore.data.get(A)),privateWrites=f.privateStore.writes;
+ // SQLSTATE alone is not an exact terminal outcome.
+ f.server.failNextWrite('22023');await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ assert.deepEqual(f.server.state(),before);assert.equal(f.storage.getItem(w.storageKey),raw);
+ f.server.rejectNextWrite('collection_capacity');f.server.loseNextReply();
+ await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ const rejected=f.server.state();
+ assert.equal(rejected.seq,before.seq);assert.deepEqual(rejected.rows,before.rows);assert.deepEqual(rejected.receipts,before.receipts);
+ assert.equal(Object.keys(rejected.rejections).length,1);assert.equal(f.storage.getItem(w.storageKey),raw);
+ f.bind(B);assert.equal((await f.writer().state()).local,null);
+ f.bind(A);const back=f.writer();assert.deepEqual((await back.state()).drafts[0],p);
+ f.server.offline(true);await assert.rejects(()=>back.run(d.id),/not confirmed/);
+ assert.equal(f.storage.getItem(back.storageKey),raw);assert.deepEqual((await back.state()).local,next);
+ f.server.offline(false);f.server.malformNextReply();await assert.rejects(()=>back.run(d.id),/identity was not confirmed/);
+ const shown=await back.run(d.id);
+ assert.equal(shown.result.status,'rejected');assert.equal(shown.result.replayed,true);
+ assert.equal(shown.result.rejection_code,'collection_capacity');assert.equal(shown.result.rejected_revision,p.intent.expectedRevision);
+ assert.equal(shown.currentInventory,null);assert.deepEqual(shown.result.current,p.base);
+ for(const alter of [r=>{r.owner=B;},r=>{r.target.key='sk_other';},r=>{r.request_id=randomUUID();},r=>{r.change.value.every=9;},
+  r=>{r.rejected_revision=null;},r=>{r.replayed='true';},r=>{r.applied_items=[];},r=>{r.current.record.value.name='changed';},r=>{r.rejection_code='unknown_capacity';}]){
+  const wrong=C.clone(shown.result);alter(wrong);assert.throws(()=>C.checkResult(wrong,A,p.intent,p.base));
+ }
+ await assert.rejects(()=>back.resolve(d.id,C.clone(shown),'keep-rejected'),/Original displayed/);
+ await assert.rejects(()=>back.resolve(d.id,shown,'confirm'),/definitive/);
+ await assert.rejects(()=>back.localOnly(d.id),/Prepared Sukkiri request/);
+ f.storage.fail=true;await assert.rejects(()=>back.resolve(d.id,shown,'keep-rejected'),/quota/);f.storage.fail=false;
+ assert.equal(f.storage.getItem(back.storageKey),raw);assert.deepEqual((await back.state()).drafts[0],p);
+ const closed=await back.resolve(d.id,shown,'keep-rejected');
+ assert.deepEqual(closed.history.at(-1),{draft:p,resolution:'rejected-local-only',rejection:shown.result});
+ assert.deepEqual(closed.local,next);assert.deepEqual(closed.drafts,[]);
+ assert.deepEqual(await f.writer().state(),closed);assert.deepEqual(f.privateStore.data.get(A),privateRecord);
+ assert.equal(f.privateStore.writes,privateWrites);assert.deepEqual(f.server.state(),rejected);
+ const calls=writes(f);assert.ok(calls.every(x=>x.args.p_request_id===p.intent.requestId&&C.same(x.args.p_change,p.intent.change)));
+ // Re-stage only by explicit local action. This does not imply capacity
+ // was freed or authorize automatic retry of the rejected UUID.
+ const n=await back.stageItem('cycles','sk_c1',closed.local);
+ await assert.rejects(()=>back.prepare(n.id),/Review current/);
+ const fresh=await prepare(back,n);assert.notEqual(fresh.intent.requestId,p.intent.requestId);
+ assert.equal(writes(f).length,calls.length);assert.deepEqual((await back.state()).history.at(-1),closed.history.at(-1));
+});
+test('R1R-CAP-B capacity refusal of scalar conversion keeps the live scalar and exact rejected request, never adopts an inventory',async()=>{
+ const f=fixture(),w=f.writer(),v=local();await w.capture(v,v);
+ const original=f.server.legacy(A,scalar,put(project(v).garbage));
+ const d=await w.prepareMigration(await w.inventory('garbage'));
+ const before=f.server.state();
+ f.server.rejectNextWrite('collection_capacity');f.server.loseNextReply();
+ await assert.rejects(()=>w.run(d.id),/not confirmed/);
+ const cold=f.writer(),proof=await cold.run(d.id);
+ assert.equal(proof.result.status,'rejected');assert.equal(proof.result.replayed,true);assert.equal(proof.result.rejection_code,'collection_capacity');
+ assert.equal(proof.currentInventory,null);assert.deepEqual(f.server.snapshot(A,scalar),original);
+ assert.deepEqual(f.server.state().rows,before.rows);assert.deepEqual(f.server.state().receipts,before.receipts);assert.equal(f.server.state().seq,before.seq);
+ const closed=await cold.resolve(d.id,proof,'keep-rejected');
+ assert.deepEqual(closed.local,v);assert.deepEqual(closed.history.at(-1).draft,d);assert.deepEqual(closed.history.at(-1).rejection,proof.result);
+});
+test('R1R-CAP-B capacity refusal of guarded deletion preserves attempted guard, original live rule and private removal',async()=>{
+ const {f,w,original,publish}=await heldFixture();await publish();
+ const p=await prepare(w,original),localBefore=(await w.state()).local,before=f.server.state();
+ f.server.rejectNextWrite('collection_capacity');f.server.loseNextReply();
+ await assert.rejects(()=>w.run(original.id),/not confirmed/);
+ const cold=f.writer(),pending=(await cold.state()).drafts.find(x=>x.id===original.id);
+ assert.equal(pending.release.attempted,true);assert.deepEqual(pending.intent,p.intent);
+ const proof=await cold.run(original.id);assert.equal(proof.result.replayed,true);assert.equal(proof.result.rejection_code,'collection_capacity');
+ await assert.rejects(()=>cold.resolve(original.id,proof,'review-removal-again'),/Review the original rejected removal/);
+ assert.deepEqual(f.server.state().rows,before.rows);assert.equal(f.server.state().seq,before.seq);assert.deepEqual(f.server.state().receipts,before.receipts);
+ const closed=await cold.resolve(original.id,proof,'keep-rejected');
+ assert.deepEqual(closed.local,localBefore);assert.deepEqual(closed.history.at(-1).draft,pending);assert.deepEqual(closed.history.at(-1).rejection,proof.result);
+});

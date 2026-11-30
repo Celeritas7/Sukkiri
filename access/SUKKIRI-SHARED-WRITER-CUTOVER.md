@@ -457,3 +457,48 @@ disposable candidate-31 backend. Physical devices, full rendered
 two-app/real-backend acceptance, legacy direct DML closure and hosted
 activation remain separately gated. No deployed application,
 production database or protected reference PR changes.
+
+### R1R-CAP-B — Candidate 35 capacity evidence and cache recovery
+
+Commonplace #208 is merged at `c28958dfed68c2e346f14e79ad52b08f5af7bf32`.
+Candidate 35 enforces 1,024 retained rows, 2 MiB raw row JSONB and
+2,398,976 snapshot-array bytes (with a 1,024-byte wrapper reserve).
+An exact fresh over-capacity request receives immutable
+`collection_capacity` rejection evidence before row mutation.
+The SQLSTATE alone is not definitive evidence. The existing Sukkiri
+owner/UUID/target/payload/revision/current-snapshot checks now recognize
+that exact reason; all other proof validation and original request
+replay rules are unchanged. Local-only archive keeps the full original
+draft and rejection; an independently edited or explicitly restaged
+draft needs fresh reviewed evidence and a new UUID. No automatic
+republication or eviction; a removed row's tombstone still occupies a
+retained row slot. A capacity-rejected migration or guarded removal
+does not adopt inventory or change replacement-guard provenance.
+
+Keep the existing per-owner/path cache format and limits. Validate the
+complete response's 1,024-row bound and measure the full canonical
+2,400,000 UTF-8 byte slot before cloning/projecting a new response.
+The server's exact collection-capacity error is a read hold, not a
+deletion or terminal writer outcome. Browser quota failure explicitly
+holds the previous confirmed slot, all retained rows, other accounts'
+slots, legacy bytes and the writer journal. No cache or journal eviction,
+pruning or fallback truncation. Keep actual Web Storage atomic
+replacement and read-back confirmation. Continue to rely on IndexedDB
+for private records. Do not equate the UTF-8 per-slot budget with origin
+quota or guarantee availability of a larger cache on a physical device.
+
+Tests exercise exact rejection identity and immutable retry after a lost
+reply, offline reload, malformed proof, owner isolation, archive quota
+failure, fresh review, guarded removal and scalar migration. Native
+cache tests cover 1,024/1,025 retained rows, exact 2,400,000/2,400,001
+UTF-8 slot bytes and server refusal, with complete last-good evidence.
+The real-renderer Chromium fixture fills actual localStorage quota using
+only a bounded disposable test key, confirms a failed cache growth keeps
+all other stored bytes and pending draft/private state, reloads offline,
+then removes only the test key and confirms the full newer snapshot.
+The fixture RPC is synthetic; it does not prove server SQL or hosted
+activation. Commonplace real-backend repinning and combined caller
+qualification remain necessary after R1R-CAP-C. Physical iPad/Android
+quota/auth acceptance, legacy direct DML closure and hosted activation
+remain separate. No live database, deployment configuration or
+production-runtime cutover is authorized by this PR.
