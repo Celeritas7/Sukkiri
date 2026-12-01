@@ -21,7 +21,12 @@
   // Exact stored domain records, no automatic seed adoption.
   const out=local?{...clone(local),cloud:seed.cloud,form:{...local.form,cloudEmail:'',cloudPass:''}}:clone(seed);
   if(realRuntime&&s.owner)out.cloud={status:'on',email:'synthetic-owner@invalid.example',msg:'Synthetic scheduling review only. No hosted backup.'};
-  if(realRuntime){s.editorLocal=local?clone(local):null;out.authReady=false;out.inspecting=false;}
+  if(realRuntime){
+   // Match the original load(): feedback belongs to the visit that raised it.
+   // Keep the exact stored snapshot as the next save's comparison baseline.
+   s.editorLocal=local?clone(local):null;
+   out.authReady=false;out.inspecting=false;out.notice='';out.inspectError='';
+  }
   return out;
  }
  function runtimeActive(app){return realRuntime&&active(stage)&&stage.app===app&&app.props.runtimeToken===stage.token;}

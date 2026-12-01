@@ -543,6 +543,72 @@ try{
   console.log('PASS N5R-G2 unchanged DC runtime + React, original DOM actions, real commit/unmount, photo compression/account recovery, lost reply, rejection, cache and quota recovery');
  }finally{await runtimeCtx.close();}
 
+ // C4-R-C: a previous visit's transient feedback must not be displayed as
+ // current confirmation. Restoring the view must not rewrite durable work.
+ const noticeCtx=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const {p:x,errors,external,consoleErrors}=await pageFor(noticeCtx,390,'runtime.html');
+  const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
+  const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
+  const nav=async id=>actual('goNav','[data-id="'+id+'"]');
+  const durable=()=>x.evaluate(async()=>({
+   slots:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),
+   privateA:await SkN5C.createPrivateStore().get(SkN5CPreview.fixture.A),
+   privateB:await SkN5C.createPrivateStore().get(SkN5CPreview.fixture.B)
+  }));
+  await x.locator('#sign-a').click();await idle(x);await nav('today');
+  await actual('toggleWk','[data-id="c1"]');
+  const pendingDraft=(await state(x)).drafts.find(d=>d.itemId==='sk_c1');
+  await prepare(x,pendingDraft.id);
+  await x.evaluate(()=>SkN5CPreview.fixture.loseNextReply());await click(x,'send',pendingDraft.id);
+  await actual('toggleWk','[data-id="c2"]');
+  const rejected=(await state(x)).drafts.find(d=>d.itemId==='sk_c2');
+  await prepare(x,rejected.id);
+  await x.evaluate(()=>SkN5CPreview.fixture.rejectNextWrite('invalid_value'));await click(x,'send',rejected.id);
+  await click(x,'keep-rejected',rejected.id);
+  await x.evaluate(()=>{
+   const F=SkN5CPreview.fixture;
+   F.legacy(F.A,{doc:'calapp_sukkiri',app:'cal',path:'away',key:''},{op:'put',value:['2026-12-01']});
+  });
+  await click(x,'pull');
+  await actual('markDone','[data-id="c3"]');
+  const notice=await x.evaluate(()=>SkN5CPreview.app.state.notice);
+  assert.match(notice,/Nice work/);
+  await x.evaluate(()=>SkN5CPreview.app.save({screen:'checkin',inspectError:'Earlier visit inspection failure'}));await idle(x);
+  const saved=await state(x),before=await durable();
+  assert.equal(saved.local.notice,notice);assert.equal(saved.local.inspectError,'Earlier visit inspection failure');
+  assert.equal(saved.history.at(-1).resolution,'rejected-local-only');
+  assert.ok(saved.drafts.find(d=>d.id===pendingDraft.id).intent);
+  const cleared=async()=>{
+   assert.deepEqual(await x.evaluate(()=>({notice:SkN5CPreview.app.state.notice,error:SkN5CPreview.app.state.inspectError})),{notice:'',error:''});
+   assert.ok(!(await x.locator('#runtime-host').textContent()).includes(notice));
+   assert.ok(!(await x.locator('#runtime-host').textContent()).includes('Earlier visit inspection failure'));
+  };
+  await x.evaluate(()=>SkN5CPreview.fixture.offline(true));await x.reload({waitUntil:'load'});await idle(x);
+  await cleared();assert.deepEqual(await state(x),saved);assert.deepEqual(await durable(),before);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.editorLocal),saved.local);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.app.awayDays()),['2026-12-01']);
+  await x.locator('#sign-b').click();await idle(x);await cleared();
+  assert.equal((await state(x)).local,null);assert.deepEqual(await durable(),before);
+  await x.locator('#sign-a').click();await idle(x);await cleared();
+  assert.deepEqual(await state(x),saved);assert.deepEqual(await durable(),before);
+  assert.deepEqual(await x.evaluate(()=>SkN5CPreview.context.editorLocal),saved.local);
+  // The first new save compares against the retained raw snapshot, even
+  // though its old transient fields are absent from the rendered view.
+  await nav('today');await actual('markDone','[data-id="c4"]');
+  const after=await state(x);assert.equal(after.local.points,saved.local.points+10);
+  assert.deepEqual(after.history,saved.history);
+  assert.deepEqual(after.drafts.find(d=>d.id===pendingDraft.id).intent,saved.drafts.find(d=>d.id===pendingDraft.id).intent);
+  assert.equal(await x.evaluate(()=>SkN5CPreview.context.unsaved.length),0);
+  assert.match(await x.locator('#runtime-host').textContent(),/Nice work! \+10 points/);
+  assert.equal((await writes(x)).length,0);
+  const beforeFade=await durable();
+  await x.waitForFunction(()=>SkN5CPreview.app.state.notice==='');
+  assert.deepEqual(await durable(),beforeFade);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(consoleErrors,[]);
+  console.log('PASS C4-R-C actual runtime transient feedback cleared on cold reload and A-B-A, exact stored work/cache/receipts retained, first save and current notice expiry preserved');
+ }finally{await noticeCtx.close();}
+
 
  // R1R-A2: actual original garbage DOM removal, candidate-30 synthetic
  // transport race, reload, explicit guarded re-review and exact send.

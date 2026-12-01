@@ -502,3 +502,30 @@ qualification remain necessary after R1R-CAP-C. Physical iPad/Android
 quota/auth acceptance, legacy direct DML closure and hosted activation
 remain separate. No live database, deployment configuration or
 production-runtime cutover is authorized by this PR.
+
+### C4-R-C — Transient feedback on prepared-runtime restoration
+
+Reference Sukkiri #4 remains separate at
+`2da38f3cf75c4e73c986f409729797df44b9e8c8`. Its token styles,
+Forest Morning/Classic choice and installable offline application are
+feature proposals, not missing G0 shared-writer contracts. No reference
+files, service worker or deployment settings are adopted here.
+
+Both that reference and current production `load()` discard a previous
+visit's notice and inspection error. The prepared DC/React runtime had
+restored those fields from private storage, potentially displaying old
+success feedback as current. Initialization now clears only those
+rendered transient fields. The original saved bytes and `editorLocal`
+comparison baseline remain exact, so the first subsequent local save
+still checks the correct stored snapshot. Current-visit action feedback
+and its existing expiry remain intact. Writer proofs, pending requests,
+rejection history, cache capacity and owner checks are unchanged.
+
+The actual-runtime browser regression retains a pending lost-response
+request, rejected history, private work and a Calendar cache through
+cold reload and A–B–A. It compares all localStorage bytes and both owners'
+IndexedDB records, then exercises the first new save and notice expiry.
+Its RPC transport is synthetic; offline means that transport is
+unavailable while the loopback application shell remains served. This
+does not qualify the reference PWA's offline installation or a hosted
+runtime cutover.
