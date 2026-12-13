@@ -199,6 +199,11 @@ html.sk-measure .sk-page { height: auto !important; }
                 <button type="button" onClick="{{ startCycleTimer }}" data-id="{{ po.id }}" data-mins="{{ po.mins }}" style="min-height:44px; min-width:56px; padding:0 12px; border-radius:999px; border:1.5px solid {{ po.border }}; background:{{ po.bg }}; color:{{ po.color }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer;">{{ po.label }}</button>
               </sc-for>
             </div>
+            <button type="button" onClick="{{ cycleArea }}" data-id="{{ sheetId }}" aria-label="Folder: {{ sheetArea }}. Tap to move it to the next folder" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid #e0e3d6; border-radius:14px; background:#fff; padding:8px 14px; cursor:pointer; font-family:'Nunito',sans-serif; margin-bottom:10px;">
+              <span aria-hidden="true" style="font-size:20px;">📁</span>
+              <span style="flex:1;"><span style="display:block; font-weight:800; font-size:15px; color:#3b4038;">Folder</span><span style="display:block; font-size:13px; font-weight:600; color:#5d6455;">Tap to move it to another folder on Today.</span></span>
+              <span style="font-weight:900; font-size:13px; padding:5px 12px; border-radius:999px; background:#eef0e4; color:#3b4038; white-space:nowrap;">{{ sheetArea }}</span>
+            </button>
             <button type="button" onClick="{{ togglePrio }}" data-id="{{ sheetId }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid #e0e3d6; border-radius:14px; background:#fff; padding:8px 14px; cursor:pointer; font-family:'Nunito',sans-serif; margin-bottom:10px;">
               <span aria-hidden="true" style="font-size:20px;">⭐</span>
               <span style="flex:1;"><span style="display:block; font-weight:800; font-size:15px; color:#3b4038;">Priority</span><span style="display:block; font-size:13px; font-weight:600; color:#5d6455;">{{ sheetPrioSub }}</span></span>
@@ -576,12 +581,23 @@ html.sk-measure .sk-page { height: auto !important; }
                   <span style="font-size:13px; font-weight:800; color:#5d6455;">{{ t.count }}</span>
                 </div>
               </sc-if>
+              <sc-if value="{{ t.isFolder }}" hint-placeholder-val="{{ false }}">
+                <button type="button" onClick="{{ toggleArea }}" data-id="{{ t.area }}" data-area-toggle="{{ t.area }}" aria-expanded="{{ t.openAttr }}" aria-label="{{ t.aria }}" style="width:100%; min-height:54px; margin-top:{{ t.mt }}; display:flex; align-items:center; gap:10px; text-align:left; padding:6px 12px; background:#fcfcf9; border:1px solid {{ t.edge }}; border-bottom-width:0; border-radius:14px 14px 0 0; cursor:pointer; font-family:'Nunito',sans-serif;">
+                  <span aria-hidden="true" style="font-size:22px;">{{ t.icon }}</span>
+                  <span style="flex:1; min-width:0;">
+                    <span style="display:block; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:16px; color:#3b4038; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.title }} · {{ t.count }}</span>
+                    <span style="display:block; font-size:12.5px; font-weight:700; color:{{ t.sumColor }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.summary }}</span>
+                  </span>
+                  <span style="flex-shrink:0; min-height:36px; display:{{ t.pillShow }}; align-items:center; padding:0 12px; border-radius:999px; background:#e7eee4; color:#3f5540; font-weight:800; font-size:13px;">{{ t.toggleText }}</span>
+                </button>
+              </sc-if>
               <sc-if value="{{ t.isEmpty }}" hint-placeholder-val="{{ false }}">
                 <div style="background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; color:#4f5848;">{{ t.text }}</div>
               </sc-if>
               <sc-if value="{{ t.isTidy }}" hint-placeholder-val="{{ false }}">
                 <div style="display:flex; align-items:center; gap:6px; min-height:48px; padding:0 4px 0 10px; background:{{ t.rowBg }}; border:1px solid #e0e3d6; border-top-width:{{ t.bt }}; border-radius:{{ t.rad }}; opacity:{{ t.op }};">
                   <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:#c9822b; flex-shrink:0;"></span>
+                  <span style="flex-shrink:0; display:{{ t.labelShow }}; font-size:11px; font-weight:900; letter-spacing:0.04em; color:#3f5540;">{{ t.label }}</span>
                   <span title="{{ t.sub }}" style="flex:1; font-weight:800; font-size:15px; color:#3b4038; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">{{ t.name }}</span>
                   <sc-if value="{{ t.notRunning }}" hint-placeholder-val="{{ true }}">
                     <button type="button" onClick="{{ startPreset }}" data-label="{{ t.name }}" data-mins="{{ t.sugMins }}" aria-label="{{ t.timerAria }}" style="flex-shrink:0; min-width:64px; height:40px; padding:0 10px; border-radius:999px; border:1.5px solid {{ t.tBorder }}; background:{{ t.tBg }}; color:{{ t.tColor }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; white-space:nowrap; cursor:pointer; font-variant-numeric:tabular-nums;">{{ t.timerText }}</button>
@@ -597,6 +613,7 @@ html.sk-measure .sk-page { height: auto !important; }
                 <div style="display:flex; align-items:center; gap:6px; min-height:48px; padding:0 4px 0 10px; background:{{ t.rowBg }}; border:1px solid #e0e3d6; border-top-width:{{ t.bt }}; border-radius:{{ t.rad }}; opacity:{{ t.op }};">
                   <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:{{ t.dot }}; flex-shrink:0;"></span>
                   <span style="flex:1; min-width:0; display:flex; align-items:baseline; gap:5px;">
+                    <span style="flex-shrink:0; display:{{ t.labelShow }}; font-size:11px; font-weight:900; letter-spacing:0.04em; color:#3f5540;">{{ t.label }}</span>
                     <span style="font-weight:800; font-size:15px; color:#3b4038; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">{{ t.name }}</span>
                     <span style="flex-shrink:0; font-size:12px; font-weight:800; color:{{ t.tagColor }}; white-space:nowrap;">{{ t.tag }}</span>
                   </span>
@@ -1393,7 +1410,7 @@ class Component extends DCLogic {
       const raw = localStorage.getItem('sukkiri_v1');
       if (raw) {
         const saved = JSON.parse(raw);
-        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {} });
+        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {}, openAreas: {} });
         s.form = Object.assign({}, seed.form, saved.form || {});
         // Seed cycles the user deleted stay deleted: removedIds is the tombstone list.
         const gone = new Set(s.removedIds || []);
@@ -1432,7 +1449,7 @@ save(patch, entry) {
     }, () => {
       const s = { ...this.state, inspecting: false, inspectError: '', savedAt: Date.now() };
       delete s.cloud; delete s.authReady; delete s.saveErr;
-      delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp; // open menus and pickers belong to this visit
+      delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp; delete s.openAreas; // open menus and pickers belong to this visit
       // A full localStorage (photos are stored inline) used to fail silently here and every
       // later change was lost on reload. Surface it instead, and clear it once a save lands.
       let ok = true;
@@ -1446,7 +1463,7 @@ save(patch, entry) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261213-ui3';
+  BUILD = 'sk-20261213-ui4';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1481,7 +1498,7 @@ save(patch, entry) {
   payload() {
     const s = { ...this.state, savedAt: Date.now() };
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
-    delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp;
+    delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp; delete s.openAreas;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
     delete s.wx; delete s.wxErr; delete s.wxAt; // forecast is a local cache, not user data
     return s;
@@ -2098,6 +2115,23 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     return /cloth|laundry|sock|sheet|pillow|towel|duvet/i.test((c && c.name) || '') ? 'normal' : 'high';
   }
 
+  /* Today groups due tasks into area folders. A cycle's own area wins; without one, the name
+     decides, and anything that doesn't plainly fit goes into Room & bathroom. */
+  areaList() {
+    return [
+      { id: 'room', name: 'Room & bathroom', short: 'Room', icon: '🛁' },
+      { id: 'clothes', name: 'Clothes & bedding', short: 'Clothes', icon: '🧺' },
+      { id: 'kitchen', name: 'Fridge, table & bins', short: 'Fridge & table', icon: '🍳' }
+    ];
+  }
+  areaOf(c) {
+    if (c && this.areaList().some(a => a.id === c.area)) return c.area;
+    const n = (c && c.name) || '';
+    if (/cloth|laundry|sock|sheet|pillow|towel|duvet|futon|blanket/i.test(n)) return 'clothes';
+    if (/fridge|kitchen|desk|table|bin|trash|dish|microwave|stove|sink/i.test(n)) return 'kitchen';
+    return 'room';
+  }
+
   startTimer(label, mins, cycleId) {
     mins = Math.max(1, Math.min(600, Math.round(mins) || 20));
     if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
@@ -2481,17 +2515,18 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       const tag = late ? `${-t._days}d late` : t._doneToday ? 'done' : t._days > 0 ? `in ${t._days}d` : '';
       const extra = t.prio === 'normal' ? ' 🧺' : '';
       const dry = t.hasDry && !t._doneToday ? (t.dryFix ? ' ☔' : ' ☀︎') : '';
-      return { ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true,
+      return { ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true, isFolder: false, late, label: '', labelShow: 'none',
         canDone: !t._doneToday, op: t._doneToday ? '0.6' : '1', rowBg: late ? '#fdf4f7' : '#fff',
         dot: late ? '#d95c8a' : t.prio === 'high' ? '#5c7a58' : '#b5b9aa',
         tag: (tag + extra + dry).trim(), tagColor: late ? '#a83e66' : '#5d6455',
         menuLabel: `More options for ${t.name}`,
         ...timerBits(t._doneToday ? null : runFor['c:' + t.id], t.sugMins, t.name), ...(t._doneToday ? { notRunning: false, running: false } : {}) };
     };
-    const head = (key, title, n, first) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, title, count: n ? String(n) : '', headMargin: first ? '2px' : '14px' });
+    const head = (key, title, n, first) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, isFolder: false, title, count: n ? String(n) : '', headMargin: first ? '2px' : '14px' });
     const tidyRows = tidyOpen.map(x => {
       const name = `Tidy the ${x.name.toLowerCase()}`;
-      return { key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false,
+      return { key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false, isFolder: false,
+        area: this.areaOf({ name: x.name }), late: false, label: '', labelShow: 'none',
         name, sub: `It didn't match its standard photo on ${this.fmtDate(x.ts)}`, sugMins: '15', op: '1', rowBg: '#fff',
         ...timerBits(runFor['l:' + name], '15', name) };
     });
@@ -2499,9 +2534,27 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const byPrio = (a, b) => rank(a) - rank(b) || a._days - b._days;
     const T = ctx.tasks, dueNow = T.filter(t => t._days <= 0 && !t._doneToday).sort(byPrio), doneToday = T.filter(t => t._doneToday), later = T.filter(t => t._days > 0 && !t._doneToday);
     const missed = dueNow.filter(t => t._days < 0), dueRest = dueNow.filter(t => t._days >= 0);
-    const taskRows = [head('h-due', 'Due now', dueNow.length + tidyRows.length, true), ...shape([...missed.map(row), ...tidyRows, ...dueRest.map(row)])];
-    if (!dueNow.length && !tidyRows.length) taskRows.push({ key: 'empty', isEmpty: true, isHead: false, isTask: false, isTidy: false, text: 'Nothing due right now. Enjoy the clean room.' });
-    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length), ...shape(later.map(row)));
+    // Due now: one folder per area. A closed folder shows its next task (or the one with a
+    // running timer) with its timer ready; "+N more" opens the rest of that folder.
+    const openAreas = S.openAreas || {}, taskRows = [];
+    const dueAll = [...missed.map(row), ...tidyRows, ...dueRest.map(row)];
+    this.areaList().forEach(ar => {
+      const list = dueAll.filter(r => r.area === ar.id);
+      if (!list.length) return;
+      const runI = list.findIndex(r => r.running), nextI = runI >= 0 ? runI : 0, isOpen = !!openAreas[ar.id];
+      const nMiss = list.filter(r => r.late).length, more = list.length - 1;
+      const summary = nMiss === list.length ? `${nMiss} missed` : nMiss ? `${nMiss} missed · ${list.length - nMiss} due today` : `${list.length} due today`;
+      taskRows.push({ key: 'f-' + ar.id, isFolder: true, isHead: false, isTask: false, isTidy: false, isEmpty: false,
+        area: ar.id, icon: isOpen ? '📂' : ar.icon, title: ar.name, count: String(list.length), summary,
+        sumColor: nMiss ? '#a83e66' : '#5d6455', edge: '#e0e3d6', mt: taskRows.length ? '8px' : '2px',
+        openAttr: isOpen ? 'true' : 'false', pillShow: more ? 'flex' : 'none', toggleText: isOpen ? 'Close' : `+${more} more`,
+        aria: `${ar.name}, ${list.length} due${nMiss ? `, ${nMiss} missed` : ''}. ${isOpen ? 'Close the folder' : 'Open the folder'}` });
+      const shown = [list[nextI], ...(isOpen ? list.filter((r, i) => i !== nextI) : [])].map((r, i) => i === 0
+        ? { ...r, label: runI >= 0 ? 'NOW' : 'NEXT', labelShow: 'inline' } : r);
+      taskRows.push(...shape(shown).map((r, i) => ({ ...r, rad: i === shown.length - 1 ? '0 0 14px 14px' : '0' })));
+    });
+    if (!dueNow.length && !tidyRows.length) taskRows.push({ key: 'empty', isEmpty: true, isHead: false, isTask: false, isTidy: false, isFolder: false, text: 'Nothing due right now. Enjoy the clean room.' });
+    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length, !taskRows.length), ...shape(later.map(row)));
     if (doneToday.length) taskRows.push(head('h-done', 'Done today', doneToday.length), ...shape(doneToday.map(row)));
 
     // --- ⋯ sheet for one cycle ---
@@ -2534,6 +2587,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       sheetOpen: !!sc, sheetMain: !!sc && !S.sheetDel, sheetDel: !!sc && !!S.sheetDel,
       sheetId: sc ? sc.id : '', sheetTitle: sc ? sc.name : '',
       sheetSub: st ? `${st.dueLabel} · every ${sc.days} days` + (st.hasDry ? ` · ${st.dryFlag}${st.dryFix ? '. ' + st.dryFix : ''}` : '') : '',
+      sheetArea: sc ? (this.areaList().find(a => a.id === this.areaOf(sc)) || {}).short || '' : '',
       sheetPrio: sc && this.prioOf(sc) === 'high' ? 'High' : 'Normal',
       sheetPrioSub: sc && this.prioOf(sc) === 'high' ? 'Shows before washing on Today.' : 'Shows after room cleaning on Today.',
       sheetMins: st ? st.pickOpts.map(p => ({ ...p, id: sc.id, label: p.label.replace(' ·', ' (suggested)') })) : [],
@@ -2541,6 +2595,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       sheetWkBg: sc && sc.wk ? '#3f5540' : '#eef0e4', sheetWkColor: sc && sc.wk ? '#fff' : '#3b4038',
       sheetWkSub: sc && sc.wk ? 'Due dates move to the next Saturday or Sunday.' : 'Due dates can fall on any day.',
       openSheet: e => this.setState({ sheetFor: e.currentTarget.dataset.id, sheetDel: false }),
+      toggleArea: e => { const id = e.currentTarget.dataset.id, o = this.state.openAreas || {}; this.setState({ openAreas: { ...o, [id]: !o[id] } }); },
       closeSheet: () => this.setState({ sheetFor: '', sheetDel: false }),
       askDelete: () => this.setState({ sheetDel: true }),
       tidyDone: e => {
@@ -3133,7 +3188,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         }
       }
       return { id: c.id, name: c.name, sub: `Every ${c.days} days · last done ${this.fmtDate(c.last)}`,
-        prio: this.prioOf(c), sugMins: String(sug),
+        prio: this.prioOf(c), area: this.areaOf(c), sugMins: String(sug),
         dryFlag, dryFix, hasDry: !!dryFlag,
         dryBg: dryFix ? '#fbe9f0' : '#e6f2e7', dryColor: dryFix ? '#a83e66' : '#276b43',
         picking: S.timerPick === c.id,
@@ -3278,6 +3333,13 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           points: S.points + 10,
           notice: strict ? 'Done. Next cycle scheduled.' : 'Nice work! +10 points — cycle regenerated.'
         }, { kind: 'done', text: `Done: ${cyc ? cyc.name : 'cycle'} (+10) — next in ${cyc ? cyc.days : '?'} days` });
+      },
+      cycleArea: e => {
+        const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id); if (!cyc) return;
+        const list = this.areaList(), i = list.findIndex(a => a.id === this.areaOf(cyc)), next = list[(i + 1) % list.length];
+        const text = `${cyc.name} moved to ${next.name}`;
+        // The sheet stays open so another tap can move it on to the next folder.
+        this.save({ cycles: S.cycles.map(c => c.id === id ? { ...c, area: next.id } : c), notice: text + '.' }, { kind: 'change', text });
       },
       togglePrio: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id); if (!cyc) return;
