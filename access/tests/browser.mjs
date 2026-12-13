@@ -421,7 +421,10 @@ try{
   const {p:x,errors,external,consoleErrors}=await pageFor(runtimeCtx,1280,'runtime.html');
   const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
   const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
-  const nav=async id=>actual('goNav','[data-id="'+id+'"]');
+  // Screens off the bottom bar are reached through More; a cycle's weekend
+  // switch lives in its ⋯ sheet.
+  const nav=async id=>{if(!(await original('goNav','[data-id="'+id+'"]').isVisible()))await actual('goNav','[data-id="more"]');await actual('goNav','[data-id="'+id+'"]');};
+  const weekend=async id=>{await x.locator('#runtime-host [data-menu-for="'+id+'"]').click();await idle(x);await actual('toggleWk','[data-id="'+id+'"]');};
   await x.locator('#sign-a').click();await idle(x);
   assert.equal(await x.evaluate(()=>React.version),'18.3.1');
   assert.equal(await x.evaluate(()=>typeof SkN5CComponent),'undefined');
@@ -517,7 +520,7 @@ try{
    window.g2Restore=()=>{Storage.prototype.setItem=original;};
    Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key)throw new DOMException('test quota','QuotaExceededError');return original.call(this,k,v);};
   });
-  await actual('toggleWk','[data-id="c1"]');
+  await weekend('c1');
   assert.match(await x.locator('#status').textContent(),/not confirmed/);
   assert.match(await x.locator('#runtime-host').textContent(),/Local save not confirmed/);
   assert.equal((await writes(x)).length,writesBefore);
@@ -550,18 +553,21 @@ try{
   const {p:x,errors,external,consoleErrors}=await pageFor(noticeCtx,390,'runtime.html');
   const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
   const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
-  const nav=async id=>actual('goNav','[data-id="'+id+'"]');
+  // Screens off the bottom bar are reached through More; a cycle's weekend
+  // switch lives in its ⋯ sheet.
+  const nav=async id=>{if(!(await original('goNav','[data-id="'+id+'"]').isVisible()))await actual('goNav','[data-id="more"]');await actual('goNav','[data-id="'+id+'"]');};
+  const weekend=async id=>{await x.locator('#runtime-host [data-menu-for="'+id+'"]').click();await idle(x);await actual('toggleWk','[data-id="'+id+'"]');};
   const durable=()=>x.evaluate(async()=>({
    slots:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),
    privateA:await SkN5C.createPrivateStore().get(SkN5CPreview.fixture.A),
    privateB:await SkN5C.createPrivateStore().get(SkN5CPreview.fixture.B)
   }));
   await x.locator('#sign-a').click();await idle(x);await nav('today');
-  await actual('toggleWk','[data-id="c1"]');
+  await weekend('c1');
   const pendingDraft=(await state(x)).drafts.find(d=>d.itemId==='sk_c1');
   await prepare(x,pendingDraft.id);
   await x.evaluate(()=>SkN5CPreview.fixture.loseNextReply());await click(x,'send',pendingDraft.id);
-  await actual('toggleWk','[data-id="c2"]');
+  await weekend('c2');
   const rejected=(await state(x)).drafts.find(d=>d.itemId==='sk_c2');
   await prepare(x,rejected.id);
   await x.evaluate(()=>SkN5CPreview.fixture.rejectNextWrite('invalid_value'));await click(x,'send',rejected.id);
@@ -711,6 +717,7 @@ try{
    const rule=C.projection(app.state,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL).garbage[0];
    return F.legacy(F.A,C.target('garbage',''),{op:'put',value:[{...rule,icon:'constructor'}]});
   });
+  if(!(await original('goNav','[data-id="settings"]').isVisible())){await original('goNav','[data-id="more"]').click();await idle(x);}
   await original('goNav','[data-id="settings"]').click();await idle(x);
   await original('pushNow').click();await idle(x);
   await x.waitForFunction(()=>!!SkN5CPreview.context.inventory.garbage&&!SkN5CPreview.context.recoveryFlight);

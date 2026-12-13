@@ -21,13 +21,13 @@
 <style>
 html, body { margin:0; padding:0; background:#f1f2ea; }
 *, *::before, *::after { box-sizing: border-box; }
-a { color:#5c7a58; } a:hover { color:#d95c8a; }
+a { color:#5c7a58; } a:hover { color:#b03f69; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes floaty2 { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(9px) scale(1.06); } }
 @keyframes twinkle { 0%, 100% { opacity:0.25; transform:scale(0.7); } 50% { opacity:1; transform:scale(1.15); } }
 @keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(9px, -5px); } }
-input::placeholder { color:#a8ad9f; }
+input::placeholder { color:#5d6455; }
 @page { margin: 10mm; }
 /* Print-sheet geometry lives in custom properties on the root element (React owns the
    inline style attribute, so fitSheets can never write there). --sk-k zooms the sheet
@@ -72,97 +72,152 @@ html.sk-measure .sk-page { height: auto !important; }
       <div style="width:100%; max-width:410px; display:flex; flex-direction:column; gap:22px;">
         <div style="text-align:center;">
           <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:40px; color:#3f5540; line-height:1;">Sukkiri</div>
-          <div style="font-size:13px; color:#a0a696; font-weight:700; margin-top:6px;">すっきり · room coach</div>
+          <div style="font-size:13px; color:#5d6455; font-weight:700; margin-top:6px;">すっきり · room coach</div>
         </div>
         <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:22px; padding:28px 26px; box-shadow:0 12px 40px rgba(59,64,56,0.08); display:flex; flex-direction:column; gap:16px;">
           <div>
             <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:24px; margin:0 0 6px; color:#3b4038;">Welcome back</h1>
-            <div style="font-size:14px; color:#7c8274; font-weight:600; line-height:1.5; text-wrap:pretty;">Sign in with the account you use for your calendar and cost apps.</div>
+            <div style="font-size:14px; color:#5d6455; font-weight:600; line-height:1.5; text-wrap:pretty;">Sign in with the account you use for your calendar and cost apps.</div>
           </div>
           <sc-if value="{{ hasLoginMsg }}" hint-placeholder-val="{{ false }}">
             <div style="font-size:13px; font-weight:700; color:{{ loginMsgColor }}; background:{{ loginMsgBg }}; border-radius:12px; padding:10px 13px; line-height:1.45;">{{ loginMsg }}</div>
           </sc-if>
           <div>
-            <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:6px;">EMAIL</div>
+            <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:6px;">EMAIL</div>
             <input value="{{ form.cloudEmail }}" data-field="cloudEmail" onChange="{{ onField }}" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%; box-sizing:border-box; border:1px solid #dde0d1; border-radius:12px; padding:12px 14px; font-family:'Nunito',sans-serif; font-size:15px; background:#fff; color:#3b4038; outline:none;">
           </div>
           <div>
-            <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:6px;">PASSWORD</div>
+            <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:6px;">PASSWORD</div>
             <input value="{{ form.cloudPass }}" data-field="cloudPass" onChange="{{ onField }}" onKeyDown="{{ cloudKey }}" type="password" autocomplete="current-password" placeholder="Your password" style="width:100%; box-sizing:border-box; border:1px solid #dde0d1; border-radius:12px; padding:12px 14px; font-family:'Nunito',sans-serif; font-size:15px; background:#fff; color:#3b4038; outline:none;">
           </div>
           <div onClick="{{ cloudIn }}" style="background:#5c7a58; color:#fff; font-weight:800; font-size:15px; padding:13px 18px; border-radius:999px; cursor:pointer; text-align:center;" style-hover="background:#4a6647;" style-active="transform:scale(0.98);">{{ signInLabel }}</div>
           <div style="display:flex; align-items:center; gap:12px;">
             <div style="flex:1; height:1px; background:#e0e3d6;"></div>
-            <div style="font-size:12px; font-weight:800; color:#a8ad9f;">or</div>
+            <div style="font-size:12px; font-weight:800; color:#5d6455;">or</div>
             <div style="flex:1; height:1px; background:#e0e3d6;"></div>
           </div>
           <div onClick="{{ cloudGoogle }}" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; border:1.5px solid #dde0d1; color:#3b4038; font-weight:800; font-size:15px; padding:12px 18px; border-radius:999px; cursor:pointer;" style-hover="background:#f7f8f2; border-color:#cfd4c2;" style-active="transform:scale(0.98);">
             <svg viewBox="0 0 48 48" width="18" height="18"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.090-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.970-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.180 1.48-4.93 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>
             <span>Continue with Google</span>
           </div>
-          <div style="display:flex; justify-content:center; gap:6px; font-size:13.5px; font-weight:700; color:#7c8274;">
+          <div style="display:flex; justify-content:center; gap:6px; font-size:13.5px; font-weight:700; color:#5d6455;">
             <span>New here?</span>
             <span onClick="{{ cloudUp }}" style="color:#5c7a58; font-weight:800; cursor:pointer; text-decoration:underline; text-underline-offset:3px;">Create an account</span>
           </div>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
-          <div onClick="{{ useLocal }}" style="font-size:13.5px; font-weight:800; color:#8b917f; cursor:pointer; padding:6px 10px;" style-hover="color:#5c7a58;">Continue on this device only →</div>
-          <div style="font-size:11px; color:#b3b8a8; font-weight:700;">Without an account, nothing reaches your calendar or cost app · build {{ buildId }}</div>
+          <div onClick="{{ useLocal }}" style="font-size:13.5px; font-weight:800; color:#5d6455; cursor:pointer; padding:6px 10px;" style-hover="color:#5c7a58;">Continue on this device only →</div>
+          <div style="font-size:12px; color:#5d6455; font-weight:700;">Without an account, nothing reaches your calendar or cost app · build {{ buildId }}</div>
         </div>
       </div>
     </div>
   </sc-if>
   <sc-if value="{{ showApp }}" hint-placeholder-val="{{ true }}">
-  <div data-noprint="1" style="display:flex; align-items:center; flex-wrap:wrap; gap:14px; padding:14px 22px; background:#fbfbf6; border-bottom:1px solid #e0e3d6;">
-    <div style="display:flex; align-items:baseline; gap:8px; margin-right:8px;">
-      <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:24px; color:#3f5540;">Sukkiri</div>
-      <div style="font-size:12px; color:#a0a696; font-weight:700;">すっきり · room coach</div>
+  <div data-noprint="1" style="display:flex; align-items:center; gap:12px; padding:12px 18px; background:#fbfbf6; border-bottom:1px solid #e0e3d6;">
+    <div style="display:flex; align-items:baseline; gap:8px; flex:1; min-width:0; flex-wrap:wrap;">
+      <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:22px; color:#3f5540;">Sukkiri</div>
+      <div style="font-size:12px; color:#5d6455; font-weight:700; white-space:nowrap;">すっきり · room coach</div>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:6px; flex:1;">
-      <sc-for list="{{ navItems }}" as="nv" hint-placeholder-count="5">
-        <div onClick="{{ goNav }}" data-id="{{ nv.id }}" style="display:flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px; cursor:pointer; background:{{ nv.bg }}; color:{{ nv.color }}; font-weight:800; font-size:13.5px; white-space:nowrap;" style-hover="filter:brightness(0.97);">
-          <span style="width:7px; height:7px; border-radius:50%; background:{{ nv.dot }};"></span>
-          <span>{{ nv.label }}</span>
-        </div>
-      </sc-for>
-    </div>
-    <div style="display:flex; align-items:center; gap:14px;">
+    <div style="display:flex; align-items:center; gap:16px;">
       <div style="text-align:right;">
-        <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:20px; color:#d95c8a; line-height:1;">{{ points }}</div>
-        <div style="font-size:11px; color:#a0a696; font-weight:700;">points</div>
+        <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:20px; color:#b03f69; line-height:1;">{{ points }}</div>
+        <div style="font-size:12px; color:#5d6455; font-weight:700;">points</div>
       </div>
       <div style="text-align:right;">
-        <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:20px; color:#5c7a58; line-height:1;">{{ streak }}</div>
-        <div style="font-size:11px; color:#a0a696; font-weight:700;">week streak</div>
+        <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:20px; color:#3f5540; line-height:1;">{{ streak }}</div>
+        <div style="font-size:12px; color:#5d6455; font-weight:700;">week streak</div>
       </div>
     </div>
   </div>
-  <sc-if value="{{ hasTimers }}" hint-placeholder-val="{{ false }}">
-    <div data-noprint="1" style="position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; justify-content:center; padding:12px; pointer-events:none;">
-      <div style="display:flex; flex-direction:column; gap:8px; width:100%; max-width:640px; pointer-events:auto;">
-        <sc-for list="{{ timerView }}" as="tm" hint-placeholder-count="1">
-          <div style="position:relative; overflow:hidden; background:{{ tm.bg }}; border:1.5px solid {{ tm.border }}; border-radius:16px; padding:12px 16px; box-shadow:0 10px 30px rgba(59,64,56,0.16); display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-            <div style="position:absolute; left:0; bottom:0; height:3px; background:{{ tm.bar }}; width:{{ tm.pct }}%; transition:width 1s linear;"></div>
-            <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:23px; color:{{ tm.color }}; min-width:80px;">{{ tm.timeLeft }}</div>
-            <div style="flex:1; min-width:140px;">
-              <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ tm.label }}</div>
-              <div style="font-size:12px; font-weight:700; color:#9aa08e;">{{ tm.sub }}</div>
-            </div>
-            <sc-if value="{{ tm.running }}" hint-placeholder-val="{{ true }}">
-              <div style="display:flex; gap:8px;">
-                <div onClick="{{ extendTimer }}" data-id="{{ tm.id }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:999px; border:1.5px solid #cfd4c2; color:#7c8274;" style-hover="background:#f4f5ec;">+5 min</div>
-                <div onClick="{{ stopTimer }}" data-id="{{ tm.id }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:999px; color:#c98aa4;" style-hover="color:#a83e66;">Stop</div>
-              </div>
+  <div data-noprint="1" style="position:fixed; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom, 0px)); z-index:42; display:flex; justify-content:center; padding:0 12px 10px; pointer-events:none;">
+    <div style="display:flex; flex-direction:column; gap:8px; width:100%; max-width:640px;">
+      <div role="status" aria-live="polite">
+        <sc-if value="{{ hasNotice }}" hint-placeholder-val="{{ false }}">
+          <div style="pointer-events:auto; display:flex; align-items:center; gap:10px; background:#2e3a2f; border-radius:14px; padding:8px 8px 8px 16px; box-shadow:0 10px 30px rgba(40,44,38,0.28);">
+            <div style="flex:1; font-size:14px; font-weight:700; color:#fff; padding:6px 0;">{{ noticeText }}</div>
+            <sc-if value="{{ hasUndo }}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{ undoLast }}" style="min-height:44px; padding:0 14px; border:none; border-radius:10px; background:transparent; color:#f6c9da; font-family:'Nunito',sans-serif; font-weight:900; font-size:14px; cursor:pointer;">Undo</button>
             </sc-if>
-            <sc-if value="{{ tm.done }}" hint-placeholder-val="{{ false }}">
-              <div onClick="{{ finishTimer }}" data-id="{{ tm.id }}" style="cursor:pointer; background:#d95c8a; color:#fff; font-size:13px; font-weight:800; padding:9px 17px; border-radius:999px; white-space:nowrap;" style-hover="background:#c74a78;">{{ tm.finishLabel }}</div>
-            </sc-if>
+            <button type="button" onClick="{{ dismissNotice }}" aria-label="Dismiss message" style="width:44px; height:44px; border:none; border-radius:10px; background:transparent; color:#d5dccf; font-size:16px; font-weight:900; cursor:pointer;">✕</button>
           </div>
-        </sc-for>
+        </sc-if>
+      </div>
+      <sc-if value="{{ hasTimers }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ timerView }}" as="tm" hint-placeholder-count="1">
+              <div style="pointer-events:auto; position:relative; overflow:hidden; background:{{ tm.bg }}; border:1.5px solid {{ tm.border }}; border-radius:16px; padding:12px 16px; box-shadow:0 10px 30px rgba(59,64,56,0.16); display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <div style="position:absolute; left:0; bottom:0; height:3px; background:{{ tm.bar }}; width:{{ tm.pct }}%; transition:width 1s linear;"></div>
+                <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:23px; color:{{ tm.color }}; min-width:80px;">{{ tm.timeLeft }}</div>
+                <div style="flex:1; min-width:140px;">
+                  <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ tm.label }}</div>
+                  <div style="font-size:12px; font-weight:700; color:#5d6455;">{{ tm.sub }}</div>
+                </div>
+                <sc-if value="{{ tm.running }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex; gap:8px;">
+                    <div onClick="{{ extendTimer }}" data-id="{{ tm.id }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455;" style-hover="background:#f4f5ec;">+5 min</div>
+                    <div onClick="{{ stopTimer }}" data-id="{{ tm.id }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:999px; color:#a83e66;" style-hover="color:#a83e66;">Stop</div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ tm.done }}" hint-placeholder-val="{{ false }}">
+                  <div onClick="{{ finishTimer }}" data-id="{{ tm.id }}" style="cursor:pointer; background:#b03f69; color:#fff; font-size:13px; font-weight:800; padding:9px 17px; border-radius:999px; white-space:nowrap;" style-hover="background:#963557;">{{ tm.finishLabel }}</div>
+                </sc-if>
+              </div>
+            </sc-for>
+      </sc-if>
+    </div>
+  </div>
+  <nav data-noprint="1" aria-label="Main" style="position:fixed; left:0; right:0; bottom:0; z-index:45; background:#fbfbf6; border-top:1px solid #e0e3d6; padding:4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); box-shadow:0 -4px 16px rgba(59,64,56,0.06);">
+    <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:2px; max-width:640px; margin:0 auto;">
+      <sc-for list="{{ navItems }}" as="nv" hint-placeholder-count="5">
+        <button type="button" onClick="{{ goNav }}" data-id="{{ nv.id }}" aria-current="{{ nv.cur }}" aria-label="{{ nv.aria }}" style="position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; border:none; border-radius:14px; background:{{ nv.bg }}; color:{{ nv.color }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:12px; cursor:pointer; padding:4px 2px;">
+          <span aria-hidden="true" style="font-size:20px; line-height:1;">{{ nv.icon }}</span>
+          <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">{{ nv.label }}</span>
+          <sc-if value="{{ nv.hasBadge }}" hint-placeholder-val="{{ false }}">
+            <span aria-hidden="true" style="position:absolute; top:3px; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; border-radius:999px; background:#b03f69; color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">{{ nv.badge }}</span>
+          </sc-if>
+        </button>
+      </sc-for>
+    </div>
+  </nav>
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div data-noprint="1" style="position:fixed; left:0; right:0; top:0; bottom:0; z-index:60; display:flex; flex-direction:column; justify-content:flex-end;">
+      <button type="button" onClick="{{ closeSheet }}" aria-label="Close options" style="position:absolute; left:0; right:0; top:0; bottom:0; background:rgba(40,44,38,0.38); border:none; cursor:pointer;"></button>
+      <div role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}" style="position:relative; box-sizing:border-box; width:100%; max-width:640px; margin:0 auto; background:#fcfcf9; border-radius:22px 22px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow:0 -10px 30px rgba(40,44,38,0.18);">
+        <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:14px;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:19px; color:#3b4038;">{{ sheetTitle }}</div>
+            <div style="font-size:13.5px; color:#5d6455; font-weight:700;">{{ sheetSub }}</div>
+          </div>
+          <button type="button" onClick="{{ closeSheet }}" aria-label="Close" style="width:44px; height:44px; border:none; border-radius:999px; background:#eef0e4; color:#3b4038; font-size:16px; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+        <sc-if value="{{ sheetMain }}" hint-placeholder-val="{{ true }}">
+          <div>
+            <div style="font-size:13px; font-weight:900; color:#3f5540; margin-bottom:8px;">⏱ Start a timer</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+              <sc-for list="{{ sheetMins }}" as="po" hint-placeholder-count="8">
+                <button type="button" onClick="{{ startCycleTimer }}" data-id="{{ po.id }}" data-mins="{{ po.mins }}" style="min-height:44px; min-width:56px; padding:0 12px; border-radius:999px; border:1.5px solid {{ po.border }}; background:{{ po.bg }}; color:{{ po.color }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer;">{{ po.label }}</button>
+              </sc-for>
+            </div>
+            <button type="button" onClick="{{ toggleWk }}" data-id="{{ sheetId }}" aria-pressed="{{ sheetWkPressed }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid #e0e3d6; border-radius:14px; background:#fff; padding:8px 14px; cursor:pointer; font-family:'Nunito',sans-serif; margin-bottom:10px;">
+              <span aria-hidden="true" style="font-size:20px;">🗓</span>
+              <span style="flex:1;"><span style="display:block; font-weight:800; font-size:15px; color:#3b4038;">Weekends only</span><span style="display:block; font-size:13px; font-weight:600; color:#5d6455;">{{ sheetWkSub }}</span></span>
+              <span style="font-weight:900; font-size:13px; padding:5px 12px; border-radius:999px; background:{{ sheetWkBg }}; color:{{ sheetWkColor }};">{{ sheetWk }}</span>
+            </button>
+            <button type="button" onClick="{{ askDelete }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:52px; text-align:left; border:none; border-radius:14px; background:transparent; padding:8px 14px; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:800; font-size:15px; color:#a8323f;">Delete this cycle…</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ sheetDel }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="background:#fbeceb; border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; color:#a8323f; margin-bottom:12px;">Delete "{{ sheetTitle }}"? It stops showing up and stops syncing to your calendar. You can undo right after.</div>
+            <div style="display:flex; gap:10px;">
+              <button type="button" onClick="{{ closeSheet }}" style="flex:1; min-height:48px; border:1.5px solid #cfd4c2; border-radius:999px; background:#fff; color:#3b4038; font-family:'Nunito',sans-serif; font-weight:800; font-size:15px; cursor:pointer;">Keep it</button>
+              <button type="button" onClick="{{ deleteCycle }}" data-id="{{ sheetId }}" style="flex:1; min-height:48px; border:none; border-radius:999px; background:#a8323f; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:15px; cursor:pointer;">Delete</button>
+            </div>
+          </div>
+        </sc-if>
       </div>
     </div>
   </sc-if>
-  <div class="sk-main" style="max-width:960px; margin:0 auto; padding:26px 20px 60px;">
+  <div class="sk-main" style="max-width:960px; margin:0 auto; padding:20px 16px {{ mainPadB }};">
     <input type="file" accept="image/*" ref="{{ fileRef }}" onChange="{{ onFileChosen }}" style="display:none;">
 
     <sc-if value="{{ hasSaveErr }}" hint-placeholder-val="{{ false }}">
@@ -171,39 +226,34 @@ html.sk-measure .sk-page { height: auto !important; }
         <div style="flex:1; font-size:14px; font-weight:700; color:#9a6c1c;">{{ saveErrText }}</div>
       </div>
     </sc-if>
-    <sc-if value="{{ hasNotice }}" hint-placeholder-val="{{ false }}">
-      <div data-noprint="1" role="status" style="display:flex; align-items:center; gap:12px; background:#fbe9f0; border:1px solid #f2cdda; border-radius:14px; padding:12px 16px; margin-bottom:20px;">
-        <div style="flex:1; font-size:14px; font-weight:700; color:#a83e66;">{{ noticeText }}</div>
-        <div onClick="{{ dismissNotice }}" style="cursor:pointer; color:#c98aa4; font-weight:800; padding:2px 8px;" style-hover="color:#a83e66;">✕</div>
-      </div>
-    </sc-if>
+
 
     <sc-if value="{{ isCal }}" hint-placeholder-val="{{ false }}">
       <div>
         <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:4px;">
           <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0; color:#3b4038;">Calendar</h1>
-          <div style="font-size:13px; color:#8b917f; font-weight:700;">{{ wxPlace }}</div>
+          <div style="font-size:13px; color:#5d6455; font-weight:700;">{{ wxPlace }}</div>
         </div>
-        <p style="margin:0 0 16px; font-size:14.5px; color:#7c8274; line-height:1.55; max-width:62ch; text-wrap:pretty;">Trash days, cycles due, drying weather and your notes on one grid. Tap a day to open it.</p>
+        <p style="margin:0 0 16px; font-size:14.5px; color:#5d6455; line-height:1.55; max-width:62ch; text-wrap:pretty;">Trash days, cycles due, drying weather and your notes on one grid. Tap a day to open it.</p>
 
         <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
           <div onClick="{{ wxRefresh }}" style="cursor:pointer; font-size:12.5px; font-weight:800; color:#5c7a58; background:#e7eee4; border:1px solid #d5dfcf; border-radius:999px; padding:7px 14px;" style-hover="background:#dbe6d6;">↻ Refresh forecast</div>
-          <div onClick="{{ cToday }}" style="cursor:pointer; font-size:12.5px; font-weight:800; color:#7c8274; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:999px; padding:7px 14px;" style-hover="background:#f4f5ec;">Jump to today</div>
+          <div onClick="{{ cToday }}" style="cursor:pointer; font-size:12.5px; font-weight:800; color:#5d6455; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:999px; padding:7px 14px;" style-hover="background:#f4f5ec;">Jump to today</div>
         </div>
 
         <sc-if value="{{ hasWxErr }}" hint-placeholder-val="{{ false }}">
-          <div style="background:#f4f5ec; border:1px solid #e0e3d6; border-radius:14px; padding:11px 15px; margin-bottom:14px; font-size:13.5px; font-weight:700; color:#8b917f;">{{ wxErr }}</div>
+          <div style="background:#f4f5ec; border:1px solid #e0e3d6; border-radius:14px; padding:11px 15px; margin-bottom:14px; font-size:13.5px; font-weight:700; color:#5d6455;">{{ wxErr }}</div>
         </sc-if>
 
         <div style="display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:7px; margin-bottom:16px;">
           <sc-for list="{{ wxStrip }}" as="w" hint-placeholder-count="7">
             <div style="background:{{ w.bg }}; border:1px solid {{ w.border }}; border-radius:13px; padding:9px 6px; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center;">
-              <div style="font-size:10px; font-weight:800; letter-spacing:0.05em; color:#8b917f;">{{ w.dow }}</div>
+              <div style="font-size:11px; font-weight:800; letter-spacing:0.05em; color:#5d6455;">{{ w.dow }}</div>
               <div style="font-size:19px; line-height:1.1;">{{ w.icon }}</div>
               <div style="font-size:12px; font-weight:800; color:#3b4038;">{{ w.hi }}</div>
-              <div style="font-size:10.5px; font-weight:700; color:#a8ad9f;">{{ w.lo }}</div>
+              <div style="font-size:11px; font-weight:700; color:#5d6455;">{{ w.lo }}</div>
               <svg viewBox="0 0 24 24" width="15" height="15" style="display:{{ w.markShow }};"><path d="{{ w.markPath }}" fill="{{ w.markColor }}"></path></svg>
-              <div style="font-size:9.5px; font-weight:800; color:#a8ad9f;">{{ w.rh }}</div>
+              <div style="font-size:10.5px; font-weight:800; color:#5d6455;">{{ w.rh }}</div>
             </div>
           </sc-for>
         </div>
@@ -226,9 +276,9 @@ html.sk-measure .sk-page { height: auto !important; }
 
         <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:20px; padding:16px; margin-top:14px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
-            <div onClick="{{ cPrev }}" style="cursor:pointer; font-size:18px; font-weight:800; color:#8b917f; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;">‹</div>
+            <div onClick="{{ cPrev }}" style="cursor:pointer; font-size:18px; font-weight:800; color:#5d6455; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;">‹</div>
             <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:19px; color:#3b4038;">{{ cMonthLabel }}</div>
-            <div onClick="{{ cNext }}" style="cursor:pointer; font-size:18px; font-weight:800; color:#8b917f; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;">›</div>
+            <div onClick="{{ cNext }}" style="cursor:pointer; font-size:18px; font-weight:800; color:#5d6455; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;">›</div>
           </div>
           <div style="display:flex; justify-content:center; gap:6px; margin-bottom:12px;">
             <sc-for list="{{ symThemes }}" as="t" hint-placeholder-count="3">
@@ -242,7 +292,7 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
           <div style="display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; margin-bottom:5px;">
             <sc-for list="{{ cDow }}" as="d" hint-placeholder-count="7">
-              <div style="text-align:center; font-size:10.5px; font-weight:800; letter-spacing:0.06em; color:{{ d.color }};">{{ d.label }}</div>
+              <div style="text-align:center; font-size:11px; font-weight:800; letter-spacing:0.06em; color:{{ d.color }};">{{ d.label }}</div>
             </sc-for>
           </div>
           <sc-for list="{{ cWeeks }}" as="wk" hint-placeholder-count="5">
@@ -256,7 +306,7 @@ html.sk-measure .sk-page { height: auto !important; }
                   </div>
                   <div style="position:relative; display:flex; align-items:center; justify-content:space-between; gap:3px;">
                     <span style="font-size:13px; font-weight:800; color:{{ c.numColor }};">{{ c.num }}</span>
-                    <span style="font-size:11px;">{{ c.wxIcon }}</span>
+                    <span style="font-size:12px;">{{ c.wxIcon }}</span>
                   </div>
                   <div style="position:relative; display:flex; align-items:center; gap:3px; flex-wrap:wrap; margin-top:1px;">
                     <sc-for list="{{ c.syms }}" as="s" hint-placeholder-count="0">
@@ -265,7 +315,7 @@ html.sk-measure .sk-page { height: auto !important; }
                         <span style="display:{{ s.showEmoji }}; font-size:14px; line-height:1;">{{ s.emoji }}</span>
                       </span>
                     </sc-for>
-                    <span style="font-size:10px; font-weight:800; color:#a8ad9f;">{{ c.more }}</span>
+                    <span style="font-size:11px; font-weight:800; color:#5d6455;">{{ c.more }}</span>
                   </div>
                   <div style="position:relative; margin-top:auto; display:flex; align-items:center; gap:3px;">
                     <svg viewBox="0 0 24 24" width="15" height="15" style="display:{{ c.dryShow }};"><path d="{{ c.dryPath }}" fill="{{ c.dryColor }}"></path></svg>
@@ -279,14 +329,14 @@ html.sk-measure .sk-page { height: auto !important; }
             <sc-for list="{{ gLegend }}" as="g" hint-placeholder-count="3">
               <div style="display:flex; align-items:center; gap:4px;">
                 <svg viewBox="0 0 24 24" width="14" height="14"><path d="{{ g.path }}" fill="{{ g.color }}" opacity="0.4"></path></svg>
-                <span style="font-size:10.5px; font-weight:800; color:#8b917f;">{{ g.short }}</span>
+                <span style="font-size:11px; font-weight:800; color:#5d6455;">{{ g.short }}</span>
               </div>
             </sc-for>
             <div style="display:flex; align-items:center; gap:5px;">
               <svg viewBox="0 0 24 24" width="14" height="14"><path d="{{ dryLegendGood }}" fill="#2f7d4f"></path></svg>
               <svg viewBox="0 0 24 24" width="14" height="14"><path d="{{ dryLegendOk }}" fill="#9a6c1c"></path></svg>
               <svg viewBox="0 0 24 24" width="14" height="14"><path d="{{ dryLegendBad }}" fill="#b03a4a"></path></svg>
-              <span style="font-size:10.5px; font-weight:800; color:#8b917f;">only on days with a cycle</span>
+              <span style="font-size:11px; font-weight:800; color:#5d6455;">only on days with a cycle</span>
             </div>
             <span style="width:6px; height:6px; border-radius:50%; background:#d95c8a;"></span>
           </div>
@@ -301,18 +351,18 @@ html.sk-measure .sk-page { height: auto !important; }
             </div>
           </div>
           <div style="font-size:14px; font-weight:700; color:#3b4038; margin-bottom:4px;">{{ selWxLine }}</div>
-          <div style="font-size:13px; font-weight:700; color:#8b917f;">{{ selDryWhy }} · {{ selDrySplit }}</div>
+          <div style="font-size:13px; font-weight:700; color:#5d6455;">{{ selDryWhy }} · {{ selDrySplit }}</div>
 
           <sc-if value="{{ hasSelCats }}" hint-placeholder-val="{{ false }}">
             <div style="margin-top:16px;">
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.07em; color:#a8ad9f; margin-bottom:7px;">GARBAGE</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.07em; color:#5d6455; margin-bottom:7px;">GARBAGE</div>
               <div style="display:flex; flex-direction:column; gap:7px;">
                 <sc-for list="{{ selCats }}" as="g" hint-placeholder-count="1">
                   <div style="display:flex; align-items:flex-start; gap:9px; background:#f4f5ec; border-radius:12px; padding:9px 12px;">
                     <svg viewBox="0 0 24 24" width="17" height="17" style="flex:none; margin-top:1px;"><path d="{{ g.path }}" fill="{{ g.color }}"></path></svg>
                     <div style="flex:1; min-width:0;">
                       <div style="font-size:13.5px; font-weight:800; color:#3b4038;">{{ g.jp }} · {{ g.label }}</div>
-                      <div style="font-size:12px; font-weight:700; color:#8b917f; margin-top:2px;">{{ g.note }}</div>
+                      <div style="font-size:12px; font-weight:700; color:#5d6455; margin-top:2px;">{{ g.note }}</div>
                     </div>
                   </div>
                 </sc-for>
@@ -322,15 +372,15 @@ html.sk-measure .sk-page { height: auto !important; }
 
           <sc-if value="{{ hasSelCycles }}" hint-placeholder-val="{{ false }}">
             <div style="margin-top:16px;">
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.07em; color:#a8ad9f; margin-bottom:7px;">CYCLES DUE</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.07em; color:#5d6455; margin-bottom:7px;">CYCLES DUE</div>
               <div style="display:flex; flex-direction:column; gap:6px;">
                 <sc-for list="{{ selCycles }}" as="c" hint-placeholder-count="2">
                   <div style="display:flex; align-items:center; gap:9px; background:#f4f5ec; border-radius:12px; padding:9px 12px;">
                     <svg viewBox="0 0 24 24" width="18" height="18" style="flex:none; display:{{ c.showG }};"><path d="{{ c.path }}" fill="{{ c.color }}"></path></svg>
                     <span style="display:{{ c.showE }}; font-size:17px; line-height:1; flex:none;">{{ c.emoji }}</span>
                     <span style="flex:1; min-width:0; font-size:13.5px; font-weight:800; color:#3b4038;">{{ c.name }}</span>
-                    <span style="font-size:11.5px; font-weight:700; color:#a8ad9f;">{{ c.every }}</span>
-                    <span style="font-size:11px; font-weight:800; color:{{ c.warnColor }}; background:{{ c.warnBg }}; border-radius:999px; padding:3px 9px;">{{ c.warn }}</span>
+                    <span style="font-size:12px; font-weight:700; color:#5d6455;">{{ c.every }}</span>
+                    <span style="font-size:12px; font-weight:800; color:{{ c.warnColor }}; background:{{ c.warnBg }}; border-radius:999px; padding:3px 9px;">{{ c.warn }}</span>
                   </div>
                 </sc-for>
               </div>
@@ -338,17 +388,17 @@ html.sk-measure .sk-page { height: auto !important; }
           </sc-if>
 
           <div style="margin-top:18px;">
-            <div style="font-size:11px; font-weight:800; letter-spacing:0.07em; color:#a8ad9f; margin-bottom:7px;">NOTES</div>
+            <div style="font-size:12px; font-weight:800; letter-spacing:0.07em; color:#5d6455; margin-bottom:7px;">NOTES</div>
             <sc-for list="{{ selNotes }}" as="n" hint-placeholder-count="0">
               <div style="display:flex; align-items:flex-start; gap:9px; background:#fbe9f0; border:1px solid #f2cdda; border-radius:12px; padding:9px 12px; margin-bottom:6px;">
-                <span style="font-size:11px; font-weight:800; color:#c98aa4; flex:none; margin-top:2px;">{{ n.time }}</span>
+                <span style="font-size:12px; font-weight:800; color:#a83e66; flex:none; margin-top:2px;">{{ n.time }}</span>
                 <span style="flex:1; min-width:0; font-size:13.5px; font-weight:700; color:#3b4038; line-height:1.5; text-wrap:pretty;">{{ n.text }}</span>
-                <span onClick="{{ delNote }}" data-id="{{ n.id }}" style="cursor:pointer; font-size:12px; font-weight:800; color:#c98aa4; flex:none;" style-hover="color:#a83e66;">✕</span>
+                <span onClick="{{ delNote }}" data-id="{{ n.id }}" style="cursor:pointer; font-size:12px; font-weight:800; color:#a83e66; flex:none;" style-hover="color:#a83e66;">✕</span>
               </div>
             </sc-for>
             <sc-for list="{{ selAuto }}" as="a" hint-placeholder-count="0">
               <div style="display:flex; align-items:flex-start; gap:9px; padding:6px 12px; margin-bottom:2px;">
-                <span style="font-size:11px; font-weight:800; color:#c9cfbe; flex:none; margin-top:2px;">{{ a.time }}</span>
+                <span style="font-size:12px; font-weight:800; color:#c9cfbe; flex:none; margin-top:2px;">{{ a.time }}</span>
                 <span style="flex:1; min-width:0; font-size:13px; font-weight:700; color:{{ a.color }}; line-height:1.5;">{{ a.text }}</span>
               </div>
             </sc-for>
@@ -361,10 +411,54 @@ html.sk-measure .sk-page { height: auto !important; }
       </div>
     </sc-if>
 
+    <sc-if value="{{ isMore }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:26px; margin:0 0 6px; color:#3b4038;">More</h1>
+        <div style="font-size:14.5px; color:#4f5848; font-weight:600; margin-bottom:14px;">Everything that isn't on your bottom bar. A number means something there needs you, and it also shows on Today.</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <sc-for list="{{ moreItems }}" as="mi" hint-placeholder-count="6">
+            <button type="button" onClick="{{ goNav }}" data-id="{{ mi.id }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:60px; text-align:left; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:10px 14px; cursor:pointer; font-family:'Nunito',sans-serif;">
+              <span aria-hidden="true" style="font-size:22px; width:30px; text-align:center;">{{ mi.icon }}</span>
+              <span style="flex:1; min-width:0;"><span style="display:block; font-size:15.5px; font-weight:800; color:#3b4038;">{{ mi.label }}</span><span style="display:block; font-size:13px; font-weight:600; color:#5d6455;">{{ mi.sub }}</span></span>
+              <sc-if value="{{ mi.hasBadge }}" hint-placeholder-val="{{ false }}">
+                <span style="min-width:22px; height:22px; padding:0 7px; box-sizing:border-box; border-radius:999px; background:#b03f69; color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">{{ mi.badgeText }}</span>
+              </sc-if>
+              <span aria-hidden="true" style="font-size:20px; color:#5d6455;">›</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="margin-top:18px; background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:16px; padding:14px 16px;">
+          <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:#3f5540;">Your bottom tabs</div>
+          <div style="font-size:13.5px; color:#4f5848; font-weight:600; margin:2px 0 10px;">{{ tabsSummary }}</div>
+          <sc-if value="{{ notPickingTabs }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ openTabPicker }}" style="min-height:44px; padding:0 18px; border:1.5px solid #3f5540; border-radius:999px; background:#fff; color:#2e4030; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer;">Choose your bottom tabs</button>
+          </sc-if>
+          <sc-if value="{{ pickingTabs }}" hint-placeholder-val="{{ false }}">
+            <div>
+              <div style="font-size:13.5px; font-weight:800; color:#3b4038; margin-bottom:8px;">{{ pickCountLabel }}</div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-bottom:12px;">
+                <sc-for list="{{ tabChoices }}" as="tc" hint-placeholder-count="10">
+                  <button type="button" onClick="{{ toggleTabChoice }}" data-id="{{ tc.id }}" aria-pressed="{{ tc.pressed }}" style="display:flex; align-items:center; gap:8px; min-height:48px; text-align:left; padding:0 12px; border-radius:12px; border:1.5px solid {{ tc.border }}; background:{{ tc.bg }}; color:{{ tc.color }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer;">
+                    <span aria-hidden="true" style="width:20px; height:20px; border-radius:6px; border:1.5px solid {{ tc.border }}; background:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; color:#2e4030;">{{ tc.mark }}</span>
+                    <span aria-hidden="true">{{ tc.icon }}</span>
+                    <span>{{ tc.label }}</span>
+                  </button>
+                </sc-for>
+              </div>
+              <div style="display:flex; gap:10px;">
+                <button type="button" onClick="{{ cancelTabs }}" style="flex:1; min-height:46px; border:1.5px solid #cfd4c2; border-radius:999px; background:#fff; color:#3b4038; font-family:'Nunito',sans-serif; font-weight:800; font-size:14.5px; cursor:pointer;">Cancel</button>
+                <button type="button" onClick="{{ saveTabs }}" disabled="{{ cantSaveTabs }}" style="flex:1; min-height:46px; border:none; border-radius:999px; background:#3f5540; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:14.5px; cursor:pointer; opacity:{{ saveTabsOp }};">Save tabs</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 4px; color:#3b4038;">Settings</h1>
-        <p style="margin:0 0 18px; font-size:14.5px; color:#7c8274; line-height:1.55; max-width:62ch; text-wrap:pretty;">Your account connects Sukkiri to your calendar and cost apps. Your location is shared with them through one record, so you only set it once.</p>
+        <p style="margin:0 0 18px; font-size:14.5px; color:#5d6455; line-height:1.55; max-width:62ch; text-wrap:pretty;">Your account connects Sukkiri to your calendar and cost apps. Your location is shared with them through one record, so you only set it once.</p>
 
         <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:20px; padding:20px 22px; margin-bottom:16px;">
           <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:19px; color:#3b4038; margin-bottom:12px;">👤 Account &amp; sync</div>
@@ -372,15 +466,15 @@ html.sk-measure .sk-page { height: auto !important; }
             <div style="width:9px; height:9px; border-radius:50%; background:{{ cloudDot }}; flex-shrink:0;"></div>
             <div style="flex:1; min-width:170px;">
               <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ cloudTitle }}</div>
-              <div style="font-size:12.5px; color:#9aa08e; font-weight:600;">{{ cloudSub }}</div>
-              <div style="font-size:11px; color:#b3b8a8; font-weight:700;">Build {{ buildId }}</div>
+              <div style="font-size:12.5px; color:#5d6455; font-weight:600;">{{ cloudSub }}</div>
+              <div style="font-size:12px; color:#5d6455; font-weight:700;">Build {{ buildId }}</div>
             </div>
             <sc-if value="{{ cloudSignedIn }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <div onClick="{{ cloudPush }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #5c7a58; color:#5c7a58; white-space:nowrap;" style-hover="background:#e7eee4;">Back up now</div>
-                <div onClick="{{ cloudPull }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#7c8274; white-space:nowrap;" style-hover="background:#f4f5ec;">Restore</div>
-                <div onClick="{{ pushNow }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#7c8274; white-space:nowrap;" style-hover="background:#f4f5ec;">Push cycles to calendar</div>
-                <div onClick="{{ cloudOut }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; color:#c98aa4; white-space:nowrap;" style-hover="color:#a83e66;">Sign out</div>
+                <div onClick="{{ cloudPull }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455; white-space:nowrap;" style-hover="background:#f4f5ec;">Restore</div>
+                <div onClick="{{ pushNow }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455; white-space:nowrap;" style-hover="background:#f4f5ec;">Push cycles to calendar</div>
+                <div onClick="{{ cloudOut }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; color:#a83e66; white-space:nowrap;" style-hover="color:#a83e66;">Sign out</div>
               </div>
             </sc-if>
             <sc-if value="{{ cloudSignedOut }}" hint-placeholder-val="{{ false }}">
@@ -395,23 +489,23 @@ html.sk-measure .sk-page { height: auto !important; }
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px;">
             <div>
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:5px;">LABEL</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:5px;">LABEL</div>
               <input value="{{ locLabel }}" onChange="{{ onLocLabel }}" placeholder="Saitama-shi, Minami-ku" style="width:100%; box-sizing:border-box; font-family:'Nunito',sans-serif; font-size:13.5px; font-weight:700; color:#3b4038; background:#fff; border:1.5px solid #e0e3d6; border-radius:12px; padding:10px 13px; outline:none;" style-focus="border-color:#8aa882;">
             </div>
             <div>
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:5px;">WARD (DRIVES GARBAGE RULES)</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:5px;">WARD (DRIVES GARBAGE RULES)</div>
               <input value="{{ locWard }}" onChange="{{ onLocWard }}" placeholder="Minami-ku" style="width:100%; box-sizing:border-box; font-family:'Nunito',sans-serif; font-size:13.5px; font-weight:700; color:#3b4038; background:#fff; border:1.5px solid #e0e3d6; border-radius:12px; padding:10px 13px; outline:none;" style-focus="border-color:#8aa882;">
             </div>
             <div>
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:5px;">LATITUDE</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:5px;">LATITUDE</div>
               <input value="{{ locLat }}" onChange="{{ onLocLat }}" placeholder="35.8617" style="width:100%; box-sizing:border-box; font-family:'Nunito',sans-serif; font-size:13.5px; font-weight:700; color:#3b4038; background:#fff; border:1.5px solid #e0e3d6; border-radius:12px; padding:10px 13px; outline:none;" style-focus="border-color:#8aa882;">
             </div>
             <div>
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:5px;">LONGITUDE</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:5px;">LONGITUDE</div>
               <input value="{{ locLon }}" onChange="{{ onLocLon }}" placeholder="139.6455" style="width:100%; box-sizing:border-box; font-family:'Nunito',sans-serif; font-size:13.5px; font-weight:700; color:#3b4038; background:#fff; border:1.5px solid #e0e3d6; border-radius:12px; padding:10px 13px; outline:none;" style-focus="border-color:#8aa882;">
             </div>
             <div>
-              <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; color:#a8ad9f; margin-bottom:5px;">TIMEZONE</div>
+              <div style="font-size:12px; font-weight:800; letter-spacing:0.06em; color:#5d6455; margin-bottom:5px;">TIMEZONE</div>
               <input value="{{ locTz }}" onChange="{{ onLocTz }}" placeholder="Asia/Tokyo" style="width:100%; box-sizing:border-box; font-family:'Nunito',sans-serif; font-size:13.5px; font-weight:700; color:#3b4038; background:#fff; border:1.5px solid #e0e3d6; border-radius:12px; padding:10px 13px; outline:none;" style-focus="border-color:#8aa882;">
             </div>
           </div>
@@ -419,166 +513,137 @@ html.sk-measure .sk-page { height: auto !important; }
           <sc-if value="{{ locEditable }}" hint-placeholder-val="{{ true }}">
             <div onClick="{{ saveLoc }}" style="display:inline-block; cursor:pointer; margin-top:16px; font-size:13.5px; font-weight:800; color:#fff; background:#5c7a58; border-radius:12px; padding:11px 22px;" style-hover="background:#4c6849;">Save location & refresh weather</div>
           </sc-if>
-          <div style="font-size:12.5px; font-weight:700; color:#a8ad9f; margin-top:12px;">{{ wxUpdated }} · shared under <code>app_location</code>, owner: {{ locOwner }}</div>
+          <div style="font-size:12.5px; font-weight:700; color:#5d6455; margin-top:12px;">{{ wxUpdated }} · shared under <code>app_location</code>, owner: {{ locOwner }}</div>
         </div>
       </div>
     </sc-if>
 
     <sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
       <div>
-        <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-          <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0; color:#3b4038;">Today's tasks</h1>
-          <div style="font-size:13.5px; color:#8b917f; font-weight:700;">{{ todayLabel }}</div>
+        <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:26px; margin:0; color:#3b4038;">Today</h1>
+          <div style="font-size:13.5px; color:#5d6455; font-weight:700;">{{ todayLabel }}</div>
         </div>
-        <div style="position:relative; overflow:hidden; background:#e7eee4; border:1px solid #d5dfcf; border-radius:22px; padding:24px 26px; margin:14px 0 18px; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
-          <div style="position:absolute; top:-34px; right:-24px; width:140px; height:140px; border-radius:50%; background:#fbe9f0; opacity:0.8; animation:floaty 7s ease-in-out infinite;"></div>
-          <div style="position:absolute; bottom:-26px; right:120px; width:80px; height:80px; border-radius:50%; background:#f7edd8; opacity:0.85; animation:floaty2 9s ease-in-out infinite;"></div>
-          <div style="position:absolute; top:18px; right:190px; width:26px; height:26px; border-radius:50%; background:#cfe0c8; animation:floaty 5s ease-in-out infinite;"></div>
-          <div style="position:absolute; bottom:14px; left:38%; width:14px; height:14px; border-radius:50%; background:#f2cdda; animation:floaty2 6s ease-in-out infinite;"></div>
-          <div style="position:relative; width:104px; height:104px; border-radius:50%; background:conic-gradient({{ ringGrad }}); display:flex; align-items:center; justify-content:center; transition:background 0.6s;">
-            <div style="width:82px; height:82px; border-radius:50%; background:#fcfcf9; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:26px; color:#3f5540; line-height:1;">{{ health }}</div>
-              <div style="font-size:9.5px; font-weight:800; color:#9aa08e; letter-spacing:0.08em;">HEALTH</div>
-            </div>
+        <div style="display:flex; align-items:center; gap:14px; background:#e7eee4; border:1px solid #d5dfcf; border-radius:18px; padding:12px 16px; margin-bottom:14px;">
+          <div role="img" aria-label="Room health {{ health }} out of 100" style="position:relative; width:56px; height:56px; flex-shrink:0; border-radius:50%; background:conic-gradient({{ ringGrad }}); display:flex; align-items:center; justify-content:center;">
+            <div style="width:44px; height:44px; border-radius:50%; background:#fcfcf9; display:flex; align-items:center; justify-content:center; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; color:#3f5540;">{{ health }}</div>
           </div>
-          <div style="position:relative; flex:1; min-width:220px;">
-            <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:19px; color:#3f5540; margin-bottom:4px;">{{ heroTitle }}</div>
-            <div style="font-size:14px; color:#68705f; font-weight:600; max-width:420px;">{{ coachMsg }}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:#2e4030;">{{ heroTitle }}</div>
+            <div style="font-size:13.5px; color:#4f5848; font-weight:600; line-height:1.4;">{{ coachMsg }}</div>
           </div>
-          <svg viewBox="0 0 230 150" width="230" style="position:relative; flex-shrink:0; max-width:100%; height:auto; animation:floaty 6s ease-in-out infinite;">
-            <ellipse cx="115" cy="136" rx="100" ry="10" fill="#dbe3d4"></ellipse>
-            <rect x="22" y="14" width="64" height="50" rx="7" fill="#fbfbf6" stroke="#cfd4c2" stroke-width="2"></rect>
-            <circle cx="54" cy="39" r="13" fill="#f7edd8"></circle>
-            <line x1="54" y1="16" x2="54" y2="62" stroke="#cfd4c2" stroke-width="2"></line>
-            <line x1="24" y1="39" x2="84" y2="39" stroke="#cfd4c2" stroke-width="2"></line>
-            <path d="M88 12 q10 26 0 54 l10 0 q-6 -28 0 -54 z" fill="#f2cdda"></path>
-            <rect x="118" y="80" width="10" height="42" rx="4" fill="#5c7a58"></rect>
-            <rect x="118" y="88" width="92" height="30" rx="9" fill="#fbfbf6" stroke="#cfd4c2" stroke-width="2"></rect>
-            <rect x="132" y="76" width="26" height="14" rx="6" fill="#f2cdda"></rect>
-            <path d="M160 89 h44 q6 0 6 6 v8 q0 6 -6 6 h-44 z" fill="#cfe0c8"></path>
-            <rect x="124" y="118" width="6" height="13" rx="2" fill="#b9beac"></rect>
-            <rect x="200" y="118" width="6" height="13" rx="2" fill="#b9beac"></rect>
-            <path d="M32 108 h22 l-4 22 h-14 z" fill="#c98aa4"></path>
-            <ellipse cx="34" cy="98" rx="8" ry="13" fill="#5c7a58" transform="rotate(-24 34 98)"></ellipse>
-            <ellipse cx="52" cy="98" rx="8" ry="13" fill="#7a9a76" transform="rotate(24 52 98)"></ellipse>
-            <ellipse cx="43" cy="92" rx="7" ry="14" fill="#6b8a67"></ellipse>
-            <g opacity="{{ sparkleOp }}" style="transition:opacity 0.6s;">
-              <path d="M104 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 z" fill="#d95c8a" style="animation:twinkle 2.2s ease-in-out infinite; transform-box:fill-box; transform-origin:center;"></path>
-              <path d="M186 48 l2.4 6.4 6.4 2.4 -6.4 2.4 -2.4 6.4 -2.4 -6.4 -6.4 -2.4 6.4 -2.4 z" fill="#e8a5c0" style="animation:twinkle 2.8s ease-in-out 0.5s infinite; transform-box:fill-box; transform-origin:center;"></path>
-              <path d="M142 40 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" fill="#5c7a58" style="animation:twinkle 3.2s ease-in-out 1s infinite; transform-box:fill-box; transform-origin:center;"></path>
-            </g>
-            <g opacity="{{ dustOp }}" style="transition:opacity 0.6s;">
-              <circle cx="106" cy="127" r="5" fill="#b9beac" style="animation:drift 4s ease-in-out infinite;"></circle>
-              <circle cx="94" cy="121" r="3.5" fill="#c7ccbb" style="animation:drift 5s ease-in-out 0.8s infinite;"></circle>
-              <circle cx="118" cy="120" r="2.5" fill="#c7ccbb" style="animation:drift 4.5s ease-in-out 1.4s infinite;"></circle>
-            </g>
-          </svg>
         </div>
-
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
-          <sc-for list="{{ statCards }}" as="st" hint-placeholder-count="3">
-            <div onClick="{{ goNav }}" data-id="{{ st.nav }}" style="display:flex; align-items:center; gap:12px; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:14px 16px; cursor:pointer; transition:transform 0.18s, box-shadow 0.18s;" style-hover="transform:translateY(-2px); box-shadow:0 8px 18px rgba(59,64,56,0.09);">
-              <div style="width:40px; height:40px; border-radius:13px; background:{{ st.iconBg }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg viewBox="0 0 24 24" width="21" height="21"><path d="{{ st.icon }}" fill="{{ st.color }}" fill-rule="evenodd"></path></svg>
-              </div>
-              <div>
-                <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:21px; color:{{ st.color }}; line-height:1.1;">{{ st.value }}</div>
-                <div style="font-size:12px; font-weight:700; color:#9aa08e; margin-top:3px;">{{ st.label }}</div>
-              </div>
-            </div>
-          </sc-for>
-        </div>
-
-        <sc-if value="{{ hasRisk }}" hint-placeholder-val="{{ false }}">
-          <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
-            <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; color:#3b4038; white-space:nowrap;">⚑ {{ riskTitle }}</div>
-              <div style="font-size:12.5px; font-weight:700; color:#9aa08e; flex:1; min-width:200px;">{{ riskSub }}</div>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <sc-for list="{{ riskItems }}" as="rk" hint-placeholder-count="2">
-                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:{{ rk.bg }}; border:1px solid {{ rk.border }}; border-radius:14px; padding:11px 14px;">
-                  <div style="width:8px; height:8px; border-radius:50%; background:{{ rk.dot }}; flex-shrink:0;"></div>
-                  <div style="font-size:10px; font-weight:900; letter-spacing:0.08em; color:{{ rk.color }}; white-space:nowrap;">{{ rk.tag }}</div>
-                  <div style="flex:1; min-width:190px;">
-                    <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ rk.name }}</div>
-                    <div style="font-size:12.5px; font-weight:600; color:#68705f; line-height:1.4;">{{ rk.why }}</div>
-                  </div>
-                  <div onClick="{{ riskAct }}" data-id="{{ rk.id }}" data-kind="{{ rk.actKind }}" data-to="{{ rk.to }}" style="cursor:pointer; background:{{ rk.color }}; color:#fff; font-weight:800; font-size:12.5px; padding:9px 16px; border-radius:999px; white-space:nowrap;" style-hover="filter:brightness(1.1);">{{ rk.act }}</div>
-                  <div onClick="{{ riskSnooze }}" data-id="{{ rk.id }}" data-sev="{{ rk.sev }}" title="Hide this flag for a week" style="cursor:pointer; font-size:12.5px; font-weight:800; color:#a8ad9f;" style-hover="color:#7c8274;">Snooze</div>
-                </div>
-              </sc-for>
-            </div>
-          </div>
-        </sc-if>
 
         <sc-if value="{{ hasGarbReminder }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:{{ garbReminderBg }}; border:1px solid {{ garbReminderBorder }}; border-radius:16px; padding:14px 18px; margin-bottom:16px;">
             <div style="font-size:20px;">🗑</div>
             <div style="flex:1; min-width:180px;">
               <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:{{ garbReminderColor }};">{{ garbReminderJp }}</div>
-              <div style="font-size:13.5px; color:#7c8274; font-weight:600;">{{ garbReminder }}</div>
+              <div style="font-size:13.5px; color:#5d6455; font-weight:600;">{{ garbReminder }}</div>
             </div>
             <div onClick="{{ goNav }}" data-id="garbage" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 14px; border-radius:999px; border:1.5px solid {{ garbReminderColor }}; color:{{ garbReminderColor }}; white-space:nowrap;">All collection days</div>
           </div>
         </sc-if>
 
-        <sc-if value="{{ checkinDue }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex; align-items:center; gap:14px; background:#e7eee4; border:1px solid #cfdcc9; border-radius:16px; padding:16px 18px; margin-bottom:16px;">
-            <div style="width:46px; height:46px; border-radius:15px; background:#fcfcf9; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 4 h6 l1.6 2.5 H20 a2 2 0 0 1 2 2 V18 a2 2 0 0 1 -2 2 H4 a2 2 0 0 1 -2 -2 V8.5 a2 2 0 0 1 2 -2 h3.4 Z M12 9 a4.2 4.2 0 1 0 0 8.4 a4.2 4.2 0 0 0 0 -8.4 Z" fill="#3f5540" fill-rule="evenodd"></path></svg>
-            </div>
-            <div style="flex:1;">
-              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:#3f5540;">Weekly photo check-in</div>
-              <div style="font-size:13px; color:#7c8274; font-weight:600;">{{ checkinDueLabel }}</div>
-            </div>
-            <div onClick="{{ goCheckin }}" style="background:#d95c8a; color:#fff; font-weight:800; font-size:13.5px; padding:10px 18px; border-radius:999px; cursor:pointer; white-space:nowrap;" style-hover="background:#c74a78;">Start check-in</div>
-          </div>
-        </sc-if>
-
-        <sc-if value="{{ hasNextHoliday }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex; align-items:center; gap:14px; background:#fdf5f8; border:1px solid #f2cdda; border-radius:16px; padding:16px 18px; margin-bottom:16px;">
-            <div style="flex:1;">
-              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:#a83e66;">Deep clean: {{ nextHolName }}</div>
-              <div style="font-size:13px; color:#7c8274; font-weight:600;">{{ nextHolLabel }}</div>
-            </div>
-            <div onClick="{{ goDeep }}" style="background:#fff; border:1.5px solid #d95c8a; color:#d95c8a; font-weight:800; font-size:13.5px; padding:9px 18px; border-radius:999px; cursor:pointer; white-space:nowrap;" style-hover="background:#fbe9f0;">View plan</div>
-          </div>
-        </sc-if>
-
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          <sc-for list="{{ todayTasks }}" as="t" hint-placeholder-count="3">
-            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:14px 18px; transition:transform 0.18s, box-shadow 0.18s;" style-hover="transform:translateY(-2px); box-shadow:0 8px 20px rgba(59,64,56,0.09);">
-              <div style="width:42px; height:42px; border-radius:14px; background:{{ t.iconBg }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg viewBox="0 0 24 24" width="22" height="22"><path d="{{ t.icon }}" fill="{{ t.iconColor }}" fill-rule="evenodd"></path></svg>
+        <sc-if value="{{ hasAlerts }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fdf1e4; border:1px solid #f0d3a8; border-radius:16px; padding:10px 14px 6px; margin-bottom:16px;">
+            <div style="font-weight:900; font-size:14px; color:#8a5a12; margin-bottom:2px;">Needs a look</div>
+            <sc-if value="{{ checkinAlert }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; gap:10px; padding:6px 0;">
+                <span aria-hidden="true" style="font-size:20px;">📸</span>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ checkinAlertTitle }}</div>
+                  <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ checkinAlertSub }}</div>
+                </div>
+                <button type="button" onClick="{{ goCheckin }}" style="min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid #8a5a12; background:#fff; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Open</button>
               </div>
-              <div style="flex:1; min-width:160px;">
-                <div style="font-weight:800; font-size:15.5px; color:#3b4038;">{{ t.name }}</div>
-                <div style="font-size:12.5px; color:#9aa08e; font-weight:600;">{{ t.sub }}</div>
-                <sc-if value="{{ t.hasDry }}" hint-placeholder-val="{{ false }}">
-                  <div style="display:inline-flex; align-items:center; gap:7px; margin-top:6px; background:{{ t.dryBg }}; border-radius:999px; padding:4px 11px;">
-                    <span style="font-size:11.5px; font-weight:800; color:{{ t.dryColor }};">{{ t.dryFlag }}</span>
-                    <span style="font-size:11.5px; font-weight:700; color:{{ t.dryColor }}; opacity:0.85;">{{ t.dryFix }}</span>
+            </sc-if>
+            <sc-for list="{{ alertItems }}" as="al" hint-placeholder-count="1">
+              <div style="display:flex; align-items:center; gap:10px; padding:6px 0;">
+                <span aria-hidden="true" style="font-size:20px;">{{ al.icon }}</span>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ al.title }}</div>
+                  <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ al.sub }}</div>
+                </div>
+                <button type="button" onClick="{{ goNav }}" data-id="{{ al.nav }}" style="min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid #8a5a12; background:#fff; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Open</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <sc-for list="{{ taskRows }}" as="t" hint-placeholder-count="4">
+            <div>
+              <sc-if value="{{ t.isHead }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; align-items:baseline; gap:8px; margin:8px 2px 0;">
+                  <h2 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; margin:0; color:#3b4038;">{{ t.title }}</h2>
+                  <span style="font-size:13px; font-weight:800; color:#5d6455;">{{ t.count }}</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ t.isEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:16px; padding:14px 16px; font-size:14px; font-weight:700; color:#4f5848;">{{ t.text }}</div>
+              </sc-if>
+              <sc-if value="{{ t.isTidy }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; align-items:center; gap:12px; background:#fdf1e4; border:1px solid #f0d3a8; border-radius:16px; padding:10px 10px 10px 14px;">
+                  <span aria-hidden="true" style="font-size:22px; width:38px; text-align:center;">🧺</span>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-weight:800; font-size:15px; color:#3b4038;">{{ t.name }}</div>
+                    <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ t.sub }}</div>
                   </div>
-                </sc-if>
-              </div>
-              <div style="font-size:12.5px; font-weight:800; padding:5px 12px; border-radius:999px; background:{{ t.chipBg }}; color:{{ t.chipColor }}; white-space:nowrap;">{{ t.dueLabel }}</div>
-              <div onClick="{{ toggleWk }}" data-id="{{ t.id }}" title="Weekend-only or any day" style="cursor:pointer; font-size:11.5px; font-weight:800; padding:5px 11px; border-radius:999px; border:1.5px solid {{ t.wkBorder }}; background:{{ t.wkBg }}; color:{{ t.wkColor }}; white-space:nowrap;">{{ t.wkMark }}</div>
-              <div onClick="{{ openPick }}" data-id="{{ t.id }}" title="Start a timer for this — pick how long" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 13px; border-radius:999px; border:1.5px solid #cfd4c2; color:#7c8274; white-space:nowrap;" style-hover="border-color:#5c7a58; color:#5c7a58;">⏱ Timer</div>
-              <div onClick="{{ markDone }}" data-id="{{ t.id }}" style="background:#3f5540; color:#fff; font-weight:800; font-size:13px; padding:9px 16px; border-radius:999px; cursor:pointer; white-space:nowrap;" style-hover="background:#2e4030;">Mark done +10</div>
-              <div onClick="{{ deleteCycle }}" data-id="{{ t.id }}" style="color:#c3c8b8; cursor:pointer; font-weight:800; padding:4px;" style-hover="color:#d95c8a;">✕</div>
-              <sc-if value="{{ t.picking }}" hint-placeholder-val="{{ false }}">
-                <div style="flex-basis:100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px dashed #e0e3d6; padding-top:11px; margin-top:2px;">
-                  <div style="font-size:12px; font-weight:800; color:#9aa08e; letter-spacing:0.04em;">HOW LONG?</div>
-                  <sc-for list="{{ t.pickOpts }}" as="po" hint-placeholder-count="8">
-                    <div onClick="{{ startCycleTimer }}" data-id="{{ t.id }}" data-mins="{{ po.mins }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 13px; border-radius:999px; border:1.5px solid {{ po.border }}; background:{{ po.bg }}; color:{{ po.color }}; white-space:nowrap;" style-hover="border-color:#5c7a58; color:#3f5540;">{{ po.label }}</div>
-                  </sc-for>
-                  <div style="font-size:11.5px; font-weight:700; color:#a8ad9f;">· suggested for this job</div>
+                  <button type="button" onClick="{{ tidyDone }}" data-id="{{ t.id }}" style="min-height:44px; padding:0 16px; border:none; border-radius:999px; background:#3f5540; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Done</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ t.isTask }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex; align-items:center; gap:12px; background:#fcfcf9; border:1px solid {{ t.border }}; border-radius:16px; padding:10px 10px 10px 14px; opacity:{{ t.op }};">
+                  <div style="width:38px; height:38px; border-radius:12px; background:{{ t.iconBg }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="{{ t.icon }}" fill="{{ t.iconColor }}" fill-rule="evenodd"></path></svg>
+                  </div>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-weight:800; font-size:15px; color:#3b4038;">{{ t.name }}</div>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px;">
+                      <span style="font-size:12.5px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ t.chipBg }}; color:{{ t.chipColor }}; white-space:nowrap;">{{ t.dueLabel }}</span>
+                      <span style="font-size:12.5px; color:#5d6455; font-weight:700;">{{ t.meta }}</span>
+                    </div>
+                    <sc-if value="{{ t.hasDry }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:6px; background:{{ t.dryBg }}; border-radius:12px; padding:4px 11px;">
+                        <span style="font-size:12.5px; font-weight:800; color:{{ t.dryColor }};">{{ t.dryFlag }}</span>
+                        <span style="font-size:12.5px; font-weight:700; color:{{ t.dryColor }};">{{ t.dryFix }}</span>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ t.canDone }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ markDone }}" data-id="{{ t.id }}" aria-label="{{ t.doneLabel }}" style="min-height:44px; padding:0 14px; border:none; border-radius:999px; background:#3f5540; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Done +10</button>
+                  </sc-if>
+                  <button type="button" onClick="{{ openSheet }}" data-id="{{ t.id }}" data-menu-for="{{ t.id }}" aria-label="{{ t.menuLabel }}" aria-haspopup="dialog" style="flex-shrink:0; width:44px; height:44px; border-radius:999px; border:1.5px solid #cfd4c2; background:#fff; color:#3b4038; font-size:20px; font-weight:900; line-height:1; cursor:pointer;">⋯</button>
                 </div>
               </sc-if>
             </div>
           </sc-for>
         </div>
+
+        <div style="margin-top:16px;"></div>
+        <sc-if value="{{ hasRisk }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
+            <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; color:#3b4038; white-space:nowrap;">⚑ {{ riskTitle }}</div>
+              <div style="font-size:12.5px; font-weight:700; color:#5d6455; flex:1; min-width:200px;">{{ riskSub }}</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <sc-for list="{{ riskItems }}" as="rk" hint-placeholder-count="2">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:{{ rk.bg }}; border:1px solid {{ rk.border }}; border-radius:14px; padding:11px 14px;">
+                  <div style="width:8px; height:8px; border-radius:50%; background:{{ rk.dot }}; flex-shrink:0;"></div>
+                  <div style="font-size:11px; font-weight:900; letter-spacing:0.08em; color:{{ rk.color }}; white-space:nowrap;">{{ rk.tag }}</div>
+                  <div style="flex:1; min-width:190px;">
+                    <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ rk.name }}</div>
+                    <div style="font-size:12.5px; font-weight:600; color:#68705f; line-height:1.4;">{{ rk.why }}</div>
+                  </div>
+                  <div onClick="{{ riskAct }}" data-id="{{ rk.id }}" data-kind="{{ rk.actKind }}" data-to="{{ rk.to }}" style="cursor:pointer; background:{{ rk.color }}; color:#fff; font-weight:800; font-size:12.5px; padding:9px 16px; border-radius:999px; white-space:nowrap;" style-hover="filter:brightness(1.1);">{{ rk.act }}</div>
+                  <div onClick="{{ riskSnooze }}" data-id="{{ rk.id }}" data-sev="{{ rk.sev }}" title="Hide this flag for a week" style="cursor:pointer; font-size:12.5px; font-weight:800; color:#5d6455;" style-hover="color:#5d6455;">Snooze</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
 
         <div style="margin-top:22px; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:18px; padding:16px 18px;">
           <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
@@ -595,7 +660,7 @@ html.sk-measure .sk-page { height: auto !important; }
             <input value="{{ form.timerMins }}" data-field="timerMins" onChange="{{ onField }}" type="number" min="1" max="600" placeholder="min" style="width:90px; border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
             <div onClick="{{ startCustom }}" style="background:#5c7a58; color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:999px; cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:#4a6647;">Start timer</div>
           </div>
-          <div style="font-size:12px; color:#a8ad9f; font-weight:600; margin-top:9px;">Only the finish time is stored, so a timer survives a closed tab — and shows up on every device you're signed in on.</div>
+          <div style="font-size:12px; color:#5d6455; font-weight:600; margin-top:9px;">Only the finish time is stored, so a timer survives a closed tab — and shows up on every device you're signed in on.</div>
         </div>
 
         <div style="margin-top:22px; background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:16px; padding:16px 18px;">
@@ -605,57 +670,113 @@ html.sk-measure .sk-page { height: auto !important; }
             <input value="{{ form.cycleDays }}" data-field="cycleDays" onChange="{{ onField }}" type="number" min="1" placeholder="days" style="width:90px; border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
             <div onClick="{{ addCycle }}" style="background:#5c7a58; color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:999px; cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:#4a6647;">Add cycle</div>
           </div>
-          <div style="font-size:12px; color:#a8ad9f; font-weight:600; margin-top:8px;">Cycles regenerate automatically each time you mark them done.</div>
+          <div style="font-size:12px; color:#5d6455; font-weight:600; margin-top:8px;">Cycles regenerate automatically each time you mark them done.</div>
         </div>
       </div>
     </sc-if>
 
     <sc-if value="{{ isCheckin }}" hint-placeholder-val="{{ false }}">
       <div>
-        <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 6px; color:#3b4038;">Photo check-in</h1>
-        <div style="font-size:14.5px; color:#7c8274; font-weight:600; margin-bottom:22px;">{{ checkinIntro }}</div>
+        <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:26px; margin:0 0 6px; color:#3b4038;">Photo check-in</h1>
+        <div style="font-size:14.5px; color:#4f5848; font-weight:600; margin-bottom:14px;">{{ checkinIntro }}</div>
+        <div style="background:#e7eee4; border:1px solid #cfdcc9; border-radius:16px; padding:12px 14px; margin-bottom:16px;">
+          <div style="font-weight:900; font-size:15px; color:#2e4030;">{{ stdStepTitle }}</div>
+          <div style="font-size:13.5px; color:#4f5848; font-weight:600; margin:2px 0 10px; line-height:1.45;">{{ stdStepSub }}</div>
+          <div role="progressbar" aria-label="Spots with a standard photo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ stdPct }}" style="height:8px; border-radius:999px; background:#fcfcf9; overflow:hidden;">
+            <div style="height:100%; width:{{ stdPct }}%; background:#3f5540; border-radius:999px;"></div>
+          </div>
+        </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px;">
           <sc-for list="{{ areasView }}" as="ar" hint-placeholder-count="5">
             <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:14px;">
-              <div style="font-weight:800; font-size:15px; color:#3b4038; margin-bottom:10px;">{{ ar.name }}</div>
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <div style="flex:1; font-weight:800; font-size:15px; color:#3b4038;">{{ ar.name }}</div>
+                <span style="font-size:12.5px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ ar.stBg }}; color:{{ ar.stColor }}; white-space:nowrap;">{{ ar.stLabel }}</span>
+              </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div>
-                  <div style="font-size:11px; font-weight:800; color:#5c7a58; letter-spacing:0.06em; margin-bottom:6px;">IDEAL STATE</div>
+                  <div style="font-size:12px; font-weight:800; color:#3f5540; letter-spacing:0.04em; margin-bottom:6px;">STANDARD</div>
                   <sc-if value="{{ ar.hasIdeal }}" hint-placeholder-val="{{ false }}">
                     <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="ideal" title="Locked — click to request replacement" style="cursor:pointer; position:relative; border-radius:10px; height:110px; border:2px solid #5c7a58; background-image:{{ ar.idealBg }}; background-size:cover; background-position:center;">
-                      <div style="position:absolute; bottom:6px; left:6px; background:rgba(63,85,64,0.88); color:#fff; font-size:10px; font-weight:800; padding:3px 9px; border-radius:999px; letter-spacing:0.06em;">LOCKED</div>
+                      <img src="{{ ar.idealSrc }}" alt="" style="display:block; width:100%; height:100%; object-fit:cover; border-radius:8px;">
+                      <div style="position:absolute; bottom:6px; left:6px; background:rgba(46,64,48,0.9); color:#fff; font-size:12px; font-weight:800; padding:3px 9px; border-radius:999px; letter-spacing:0.04em;">LOCKED</div>
                     </div>
                   </sc-if>
                   <sc-if value="{{ ar.noIdeal }}" hint-placeholder-val="{{ true }}">
-                    <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="ideal" style="cursor:pointer; height:110px; border:1.5px dashed #cfd4c2; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:700; color:#9aa08e; text-align:center; padding:6px; background:#f6f7f0;" style-hover="border-color:#5c7a58; color:#5c7a58;">＋ Add ideal photo</div>
+                    <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="ideal" style="cursor:pointer; height:110px; box-sizing:border-box; border:1.5px dashed #5c7a58; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#3f5540; text-align:center; padding:8px; background:#f1f5ee;" style-hover="background:#e7eee4;">＋ Take standard photo<br>(spot empty and tidy)</div>
                   </sc-if>
                 </div>
                 <div>
-                  <div style="font-size:11px; font-weight:800; color:#d95c8a; letter-spacing:0.06em; margin-bottom:6px;">THIS WEEK</div>
+                  <div style="font-size:12px; font-weight:800; color:#a83e66; letter-spacing:0.04em; margin-bottom:6px;">THIS WEEK</div>
                   <sc-if value="{{ ar.hasCurrent }}" hint-placeholder-val="{{ false }}">
-                    <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="current" title="Click to replace" style="cursor:pointer; border-radius:10px; height:110px; border:1px solid #dde0d1; background-image:{{ ar.currentBg }}; background-size:cover; background-position:center;"></div>
+                    <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="current" title="Click to replace" style="cursor:pointer; border-radius:10px; height:110px; border:1px solid #dde0d1; background-image:{{ ar.currentBg }}; background-size:cover; background-position:center;"><img src="{{ ar.currentSrc }}" alt="" style="display:block; width:100%; height:100%; object-fit:cover; border-radius:8px;"></div>
                   </sc-if>
-                  <sc-if value="{{ ar.noCurrent }}" hint-placeholder-val="{{ true }}">
-                    <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="current" style="cursor:pointer; height:110px; border:1.5px dashed #f2cdda; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:700; color:#c98aa4; text-align:center; padding:6px; background:#fdf5f8;" style-hover="border-color:#d95c8a; color:#d95c8a;">＋ Add this week's photo</div>
+                  <sc-if value="{{ ar.canCurrent }}" hint-placeholder-val="{{ false }}">
+                    <div onClick="{{ pickPhoto }}" data-area="{{ ar.id }}" data-kind="current" style="cursor:pointer; height:110px; box-sizing:border-box; border:1.5px dashed #c98aa4; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#a83e66; text-align:center; padding:8px; background:#fdf5f8;" style-hover="background:#fbe9f0;">＋ Take this week's photo</div>
+                  </sc-if>
+                  <sc-if value="{{ ar.needStd }}" hint-placeholder-val="{{ true }}">
+                    <div style="height:110px; box-sizing:border-box; border:1.5px dashed #d6dac9; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#5d6455; text-align:center; padding:8px; background:#f6f7f0;">Take the standard photo first</div>
                   </sc-if>
                 </div>
               </div>
+              <sc-if value="{{ ar.canCompare }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:12px;">
+                  <div role="group" aria-label="Compare view" style="display:flex; gap:6px; margin-bottom:8px;">
+                    <button type="button" onClick="{{ setCmpMode }}" data-area="{{ ar.id }}" data-mode="slider" aria-pressed="{{ ar.sliderPressed }}" style="flex:1; min-height:40px; border-radius:999px; border:1.5px solid {{ ar.sliderBorder }}; background:{{ ar.sliderBg }}; color:#2e4030; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; cursor:pointer;">Slider</button>
+                    <button type="button" onClick="{{ setCmpMode }}" data-area="{{ ar.id }}" data-mode="side" aria-pressed="{{ ar.sidePressed }}" style="flex:1; min-height:40px; border-radius:999px; border:1.5px solid {{ ar.sideBorder }}; background:{{ ar.sideBg }}; color:#2e4030; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; cursor:pointer;">Side by side</button>
+                  </div>
+                  <sc-if value="{{ ar.isSlider }}" hint-placeholder-val="{{ true }}">
+                    <div>
+                      <div style="position:relative; aspect-ratio:4 / 3; border-radius:12px; overflow:hidden; background:#eef0e4;">
+                        <img src="{{ ar.idealSrc }}" alt="{{ ar.idealAlt }}" style="position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover;">
+                        <img src="{{ ar.currentSrc }}" alt="{{ ar.currentAlt }}" style="position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; clip-path:inset(0 0 0 {{ ar.cut }}%);">
+                        <div aria-hidden="true" style="position:absolute; top:0; bottom:0; left:{{ ar.cut }}%; width:3px; margin-left:-1px; background:#fff; box-shadow:0 0 6px rgba(0,0,0,0.35);"></div>
+                        <div aria-hidden="true" style="position:absolute; left:8px; top:8px; background:rgba(46,64,48,0.9); color:#fff; font-size:12px; font-weight:800; padding:3px 9px; border-radius:999px;">Standard</div>
+                        <div aria-hidden="true" style="position:absolute; right:8px; top:8px; background:rgba(131,44,78,0.9); color:#fff; font-size:12px; font-weight:800; padding:3px 9px; border-radius:999px;">This week</div>
+                      </div>
+                      <input type="range" min="0" max="100" value="{{ ar.cut }}" data-area="{{ ar.id }}" onChange="{{ onCmp }}" aria-label="{{ ar.sliderAria }}" style="width:100%; min-height:44px; accent-color:#3f5540;">
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ ar.isSide }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                      <div><img src="{{ ar.idealSrc }}" alt="{{ ar.idealAlt }}" style="display:block; width:100%; aspect-ratio:3 / 4; object-fit:cover; border-radius:10px;"><div style="font-size:12.5px; font-weight:800; color:#3f5540; margin-top:4px;">Standard</div></div>
+                      <div><img src="{{ ar.currentSrc }}" alt="{{ ar.currentAlt }}" style="display:block; width:100%; aspect-ratio:3 / 4; object-fit:cover; border-radius:10px;"><div style="font-size:12.5px; font-weight:800; color:#a83e66; margin-top:4px;">This week</div></div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ ar.unmarked }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex; gap:8px;">
+                      <button type="button" onClick="{{ markSpot }}" data-area="{{ ar.id }}" data-v="ok" style="flex:1; min-height:48px; border:none; border-radius:999px; background:#3f5540; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:14.5px; cursor:pointer;">✓ Matches</button>
+                      <button type="button" onClick="{{ markSpot }}" data-area="{{ ar.id }}" data-v="tidy" style="flex:1; min-height:48px; border:1.5px solid #8a5a12; border-radius:999px; background:#fdf1e4; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:14.5px; cursor:pointer;">Needs tidying</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ ar.marked }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex; align-items:center; gap:10px; background:{{ ar.stBg }}; border-radius:12px; padding:6px 6px 6px 12px;">
+                      <div style="flex:1; font-size:14px; font-weight:800; color:{{ ar.stColor }};">{{ ar.verdictText }}</div>
+                      <button type="button" onClick="{{ clearSpot }}" data-area="{{ ar.id }}" style="min-height:44px; padding:0 14px; border:1.5px solid #cfd4c2; border-radius:999px; background:#fff; color:#3b4038; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; cursor:pointer;">Change</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
             </div>
           </sc-for>
         </div>
-        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:20px; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:16px 18px;">
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-top:18px; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:14px 16px;">
           <div style="flex:1; min-width:180px;">
-            <div style="font-weight:800; font-size:15px; color:#3b4038;">{{ readyLabel }}</div>
-            <div style="font-size:12.5px; color:#9aa08e; font-weight:600;">{{ inspectHint }}</div>
+            <div style="font-weight:800; font-size:15px; color:#3b4038;">{{ checkinStatus }}</div>
+            <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ checkinHint }}</div>
           </div>
-          <sc-if value="{{ inspecting }}" hint-placeholder-val="{{ false }}">
-            <div style="display:flex; align-items:center; gap:10px; color:#d95c8a; font-weight:800; font-size:14px;">
-              <div style="width:18px; height:18px; border:3px solid #f2cdda; border-top-color:#d95c8a; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-              Inspecting your room…
+          <sc-if value="{{ showClaude }}" hint-placeholder-val="{{ false }}">
+            <div>
+              <sc-if value="{{ inspecting }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; align-items:center; gap:10px; color:#a83e66; font-weight:800; font-size:14px;">
+                  <div style="width:18px; height:18px; border:3px solid #f2cdda; border-top-color:#b03f69; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+                  Inspecting your room…
+                </div>
+              </sc-if>
+              <sc-if value="{{ notInspecting }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ runInspection }}" disabled="{{ inspectDisabled }}" style="background:#b03f69; color:#fff; font-weight:800; font-size:14px; min-height:44px; padding:0 20px; border-radius:999px; cursor:pointer; border:none; font-family:'Nunito',sans-serif; white-space:nowrap; opacity:{{ inspectOpacity }};" style-hover="background:#963557;">Let Claude compare +20</button>
+              </sc-if>
             </div>
-          </sc-if>
-          <sc-if value="{{ notInspecting }}" hint-placeholder-val="{{ true }}">
-            <button onClick="{{ runInspection }}" disabled="{{ inspectDisabled }}" style="background:#d95c8a; color:#fff; font-weight:800; font-size:14px; padding:12px 22px; border-radius:999px; cursor:pointer; border:none; font-family:'Nunito',sans-serif; white-space:nowrap; opacity:{{ inspectOpacity }};" style-hover="background:#c74a78;">Run inspection +20</button>
           </sc-if>
         </div>
         <sc-if value="{{ hasInspectError }}" hint-placeholder-val="{{ false }}">
@@ -667,9 +788,9 @@ html.sk-measure .sk-page { height: auto !important; }
     <sc-if value="{{ isReports }}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 6px; color:#3b4038;">Inspection reports</h1>
-        <div style="font-size:14.5px; color:#7c8274; font-weight:600; margin-bottom:22px;">Your room's history, newest first.</div>
+        <div style="font-size:14.5px; color:#5d6455; font-weight:600; margin-bottom:22px;">Your room's history, newest first.</div>
         <sc-if value="{{ noReports }}" hint-placeholder-val="{{ false }}">
-          <div style="border:1.5px dashed #cfd4c2; border-radius:16px; padding:40px 20px; text-align:center; color:#9aa08e; font-weight:700; font-size:14.5px;">No reports yet — run your first photo check-in and the report will land here.</div>
+          <div style="border:1.5px dashed #cfd4c2; border-radius:16px; padding:40px 20px; text-align:center; color:#5d6455; font-weight:700; font-size:14.5px;">No reports yet — run your first photo check-in and the report will land here.</div>
         </sc-if>
         <div style="display:flex; flex-direction:column; gap:16px;">
           <sc-for list="{{ reportsView }}" as="rp" hint-placeholder-count="1">
@@ -678,7 +799,7 @@ html.sk-measure .sk-page { height: auto !important; }
                 <div style="width:58px; height:58px; border-radius:50%; background:{{ rp.scoreBg }}; color:{{ rp.scoreColor }}; display:flex; align-items:center; justify-content:center; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:20px;">{{ rp.overall }}</div>
                 <div style="flex:1; min-width:200px;">
                   <div style="font-weight:800; font-size:15.5px; color:#3b4038;">{{ rp.dateLabel }}</div>
-                  <div style="font-size:13.5px; color:#7c8274; font-weight:600;">{{ rp.summary }}</div>
+                  <div style="font-size:13.5px; color:#5d6455; font-weight:600;">{{ rp.summary }}</div>
                 </div>
               </div>
               <div style="display:flex; flex-direction:column; gap:12px;">
@@ -715,7 +836,7 @@ html.sk-measure .sk-page { height: auto !important; }
     <sc-if value="{{ isDeep }}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 6px; color:#3b4038;">Deep-clean zone</h1>
-        <div style="font-size:14.5px; color:#7c8274; font-weight:600; margin-bottom:22px;">Deep cleans are tied to your long holidays — track them here and Sukkiri builds a plan for each from your task pool, then reminds you on Today as the holiday nears.</div>
+        <div style="font-size:14.5px; color:#5d6455; font-weight:600; margin-bottom:22px;">Deep cleans are tied to your long holidays — track them here and Sukkiri builds a plan for each from your task pool, then reminds you on Today as the holiday nears.</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:16px; padding:16px 18px; margin-bottom:18px;">
           <input value="{{ form.holName }}" data-field="holName" onChange="{{ onField }}" placeholder="Holiday name (e.g. Golden Week)" style="flex:2; min-width:180px; border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
           <input value="{{ form.holDate }}" data-field="holDate" onChange="{{ onField }}" type="date" style="border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
@@ -726,9 +847,9 @@ html.sk-measure .sk-page { height: auto !important; }
             <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:18px;">
               <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
                 <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:17px; color:#3f5540; flex:1;">{{ h.name }}</div>
-                <div style="font-size:12.5px; font-weight:800; color:#8b917f;">{{ h.dateLabel }}</div>
+                <div style="font-size:12.5px; font-weight:800; color:#5d6455;">{{ h.dateLabel }}</div>
                 <div style="font-size:12.5px; font-weight:800; padding:4px 12px; border-radius:999px; background:#e7eee4; color:#5c7a58;">{{ h.progress }}</div>
-                <div onClick="{{ deleteHoliday }}" data-id="{{ h.id }}" style="color:#c3c8b8; cursor:pointer; font-weight:800;" style-hover="color:#d95c8a;">✕</div>
+                <div onClick="{{ deleteHoliday }}" data-id="{{ h.id }}" style="color:#5d6455; cursor:pointer; font-weight:800;" style-hover="color:#b03f69;">✕</div>
               </div>
               <div style="display:flex; flex-direction:column; gap:6px;">
                 <sc-for list="{{ h.tasks }}" as="tk" hint-placeholder-count="3">
@@ -747,7 +868,7 @@ html.sk-measure .sk-page { height: auto !important; }
             <sc-for list="{{ poolView }}" as="p" hint-placeholder-count="3">
               <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:#55604f; background:#eef0e4; border-radius:999px; padding:6px 8px 6px 14px;">
                 <span>{{ p.name }}</span>
-                <span onClick="{{ removePoolTask }}" data-idx="{{ p.idx }}" style="cursor:pointer; color:#a8ad9f; font-weight:800;" style-hover="color:#d95c8a;">✕</span>
+                <span onClick="{{ removePoolTask }}" data-idx="{{ p.idx }}" style="cursor:pointer; color:#5d6455; font-weight:800;" style-hover="color:#b03f69;">✕</span>
               </div>
             </sc-for>
           </div>
@@ -762,33 +883,33 @@ html.sk-measure .sk-page { height: auto !important; }
     <sc-if value="{{ isShop }}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 6px; color:#3b4038;">Shopping list</h1>
-        <div style="font-size:14.5px; color:#7c8274; font-weight:600; margin-bottom:22px;">Organizing gear to buy — inspection reports suggest items here too. Tick the items you want, then send them to the cost app as one request.</div>
+        <div style="font-size:14.5px; color:#5d6455; font-weight:600; margin-bottom:22px;">Organizing gear to buy — inspection reports suggest items here too. Tick the items you want, then send them to the cost app as one request.</div>
         <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:16px; padding:14px 18px; margin-bottom:14px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <div style="font-size:12.5px; font-weight:800; color:#8b917f;">Monthly budget ¥</div>
+            <div style="font-size:12.5px; font-weight:800; color:#5d6455;">Monthly budget ¥</div>
             <input value="{{ budgetVal }}" onChange="{{ onBudget }}" type="number" min="0" style="width:100px; border:1px solid #dde0d1; border-radius:10px; padding:8px 12px; font-family:'Nunito',sans-serif; font-size:14px; font-weight:800; background:#fff; color:#3b4038; outline:none;">
           </div>
           <div style="font-size:13.5px; font-weight:800; color:#5c7a58;">{{ spentLabel }}</div>
           <div style="font-size:13.5px; font-weight:800; color:{{ remainColor }};">{{ remainLabel }}</div>
           <div style="flex:1;"></div>
           <sc-if value="{{ hasSelectable }}" hint-placeholder-val="{{ false }}">
-            <div onClick="{{ selectAllOpen }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#7c8274; white-space:nowrap;" style-hover="background:#f4f5ec;">Select all</div>
+            <div onClick="{{ selectAllOpen }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455; white-space:nowrap;" style-hover="background:#f4f5ec;">Select all</div>
           </sc-if>
           <div onClick="{{ sendToCostApp }}" style="background:{{ sendBg }}; border:1.5px solid {{ sendBorder }}; color:#fff; font-weight:800; font-size:12.5px; padding:8px 16px; border-radius:999px; cursor:pointer; white-space:nowrap;" style-hover="filter:brightness(0.94);">{{ sendLabel }}</div>
         </div>
         <sc-if value="{{ hasCostReqs }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
-            <div style="font-size:12.5px; font-weight:800; color:#8b917f;">Requests to the cost app</div>
+            <div style="font-size:12.5px; font-weight:800; color:#5d6455;">Requests to the cost app</div>
             <sc-for list="{{ costReqView }}" as="rq" hint-placeholder-count="1">
               <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:14px; padding:10px 16px;">
                 <div style="flex:1; min-width:160px;">
                   <div style="font-weight:800; font-size:13.5px; color:#3b4038;">{{ rq.summary }}</div>
-                  <div style="font-size:12px; font-weight:600; color:#7c8274;">{{ rq.when }} · {{ rq.id }}</div>
+                  <div style="font-size:12px; font-weight:600; color:#5d6455;">{{ rq.when }} · {{ rq.id }}</div>
                   <sc-if value="{{ rq.hasErr }}" hint-placeholder-val="{{ false }}">
                     <div style="font-size:12px; font-weight:700; color:#a83e66;">{{ rq.msg }}</div>
                   </sc-if>
                 </div>
-                <div style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ rq.bg }}; color:{{ rq.color }}; white-space:nowrap;">{{ rq.label }}</div>
+                <div style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ rq.bg }}; color:{{ rq.color }}; white-space:nowrap;">{{ rq.label }}</div>
               </div>
             </sc-for>
           </div>
@@ -810,19 +931,19 @@ html.sk-measure .sk-page { height: auto !important; }
                 </sc-if>
               </div>
               <sc-if value="{{ it.suggested }}" hint-placeholder-val="{{ false }}">
-                <div style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:#fbe9f0; color:#a83e66; white-space:nowrap;">suggested by inspection</div>
+                <div style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#fbe9f0; color:#a83e66; white-space:nowrap;">suggested by inspection</div>
               </sc-if>
               <sc-if value="{{ it.isAuto }}" hint-placeholder-val="{{ false }}">
-                <div style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e7eee4; color:#3f5540; white-space:nowrap;">🔁 auto</div>
+                <div style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e7eee4; color:#3f5540; white-space:nowrap;">🔁 auto</div>
               </sc-if>
               <sc-if value="{{ it.hasSt }}" hint-placeholder-val="{{ false }}">
-                <div style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ it.stBg }}; color:{{ it.stColor }}; white-space:nowrap;">{{ it.stLabel }}</div>
+                <div style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ it.stBg }}; color:{{ it.stColor }}; white-space:nowrap;">{{ it.stLabel }}</div>
               </sc-if>
               <sc-if value="{{ it.canSel }}" hint-placeholder-val="{{ false }}">
                 <div onClick="{{ toggleSel }}" data-id="{{ it.id }}" title="Include in the next request" style="width:22px; height:22px; border-radius:6px; border:2px solid {{ it.selBorder }}; background:{{ it.selBg }}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; cursor:pointer;">{{ it.selMark }}</div>
               </sc-if>
               <div style="font-weight:800; font-size:14.5px; color:#5c7a58;">{{ it.priceLabel }}</div>
-              <div onClick="{{ deleteShopItem }}" data-id="{{ it.id }}" style="color:#c3c8b8; cursor:pointer; font-weight:800;" style-hover="color:#d95c8a;">✕</div>
+              <div onClick="{{ deleteShopItem }}" data-id="{{ it.id }}" style="color:#5d6455; cursor:pointer; font-weight:800;" style-hover="color:#b03f69;">✕</div>
             </div>
           </sc-for>
         </div>
@@ -833,7 +954,7 @@ html.sk-measure .sk-page { height: auto !important; }
     <sc-if value="{{ isSupplies }}" hint-placeholder-val="{{ false }}">
       <div>
         <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 6px; color:#3b4038;">Supplies</h1>
-        <div style="font-size:14.5px; color:#7c8274; font-weight:600; margin-bottom:22px;">Refills count from the last restock; when due they jump onto your shopping list automatically. One-time buys move to "Owned".</div>
+        <div style="font-size:14.5px; color:#5d6455; font-weight:600; margin-bottom:22px;">Refills count from the last restock; when due they jump onto your shopping list automatically. One-time buys move to "Owned".</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:16px; padding:16px 18px; margin-bottom:18px;">
           <input value="{{ form.supName }}" data-field="supName" onChange="{{ onField }}" placeholder="Supply (e.g. Sponges)" style="flex:2; min-width:150px; border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
           <select value="{{ form.supKind }}" data-field="supKind" onChange="{{ onField }}" style="border:1px solid #dde0d1; border-radius:10px; padding:10px 12px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
@@ -844,19 +965,19 @@ html.sk-measure .sk-page { height: auto !important; }
           <input value="{{ form.supPrice }}" data-field="supPrice" onChange="{{ onField }}" type="number" min="0" placeholder="¥ price" style="width:100px; border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
           <div onClick="{{ addSupply }}" style="background:#5c7a58; color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:999px; cursor:pointer; align-self:center;" style-hover="background:#4a6647;">Add</div>
         </div>
-        <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px;"><div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:15px; color:#3f5540;">Refills</div><div style="font-size:12px; font-weight:600; color:#9aa08e;">🔁 Auto-request sends a purchase request to the cost app by itself each time a refill comes due.</div></div>
+        <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px;"><div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:15px; color:#3f5540;">Refills</div><div style="font-size:12px; font-weight:600; color:#5d6455;">🔁 Auto-request sends a purchase request to the cost app by itself each time a refill comes due.</div></div>
         <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:22px;">
           <sc-for list="{{ refillView }}" as="p" hint-placeholder-count="3">
             <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:14px; padding:12px 16px;">
               <div style="flex:1; min-width:150px;">
                 <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ p.name }}</div>
-                <div style="font-size:12.5px; color:#9aa08e; font-weight:600;">{{ p.sub }}</div>
+                <div style="font-size:12.5px; color:#5d6455; font-weight:600;">{{ p.sub }}</div>
               </div>
               <div style="font-size:12.5px; font-weight:800; padding:5px 12px; border-radius:999px; background:{{ p.chipBg }}; color:{{ p.chipColor }};">{{ p.dueLabel }}</div>
               <div style="font-weight:800; font-size:14px; color:#5c7a58;">{{ p.priceLabel }}</div>
               <div onClick="{{ toggleAuto }}" data-id="{{ p.id }}" title="Send a purchase request to the cost app automatically when this comes due" style="background:{{ p.autoBg }}; color:{{ p.autoColor }}; border:1.5px solid {{ p.autoBorder }}; font-weight:800; font-size:12.5px; padding:7px 13px; border-radius:999px; cursor:pointer; white-space:nowrap;" style-hover="filter:brightness(0.95);">🔁 {{ p.autoLabel }}</div>
               <div onClick="{{ restock }}" data-id="{{ p.id }}" style="background:#3f5540; color:#fff; font-weight:800; font-size:12.5px; padding:8px 14px; border-radius:999px; cursor:pointer;" style-hover="background:#2e4030;">Restocked</div>
-              <div onClick="{{ deleteSupply }}" data-id="{{ p.id }}" style="color:#c3c8b8; cursor:pointer; font-weight:800;" style-hover="color:#d95c8a;">✕</div>
+              <div onClick="{{ deleteSupply }}" data-id="{{ p.id }}" style="color:#5d6455; cursor:pointer; font-weight:800;" style-hover="color:#b03f69;">✕</div>
             </div>
           </sc-for>
         </div>
@@ -866,24 +987,24 @@ html.sk-measure .sk-page { height: auto !important; }
             <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#fcfcf9; border:1px solid #e0e3d6; border-radius:14px; padding:12px 16px;">
               <div style="flex:1; min-width:150px;">
                 <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ p.name }}</div>
-                <div style="font-size:12.5px; color:#9aa08e; font-weight:600;">{{ p.sub }}</div>
+                <div style="font-size:12.5px; color:#5d6455; font-weight:600;">{{ p.sub }}</div>
               </div>
               <div style="font-weight:800; font-size:14px; color:#5c7a58;">{{ p.priceLabel }}</div>
               <div onClick="{{ markOwned }}" data-id="{{ p.id }}" style="background:#3f5540; color:#fff; font-weight:800; font-size:12.5px; padding:8px 14px; border-radius:999px; cursor:pointer;" style-hover="background:#2e4030;">Bought it</div>
-              <div onClick="{{ deleteSupply }}" data-id="{{ p.id }}" style="color:#c3c8b8; cursor:pointer; font-weight:800;" style-hover="color:#d95c8a;">✕</div>
+              <div onClick="{{ deleteSupply }}" data-id="{{ p.id }}" style="color:#5d6455; cursor:pointer; font-weight:800;" style-hover="color:#b03f69;">✕</div>
             </div>
           </sc-for>
         </div>
         <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:15px; color:#3f5540; margin-bottom:8px;">Owned</div>
         <sc-if value="{{ noOwned }}" hint-placeholder-val="{{ true }}">
-          <div style="font-size:13px; color:#9aa08e; font-weight:600;">Nothing owned yet — items land here once bought.</div>
+          <div style="font-size:13px; color:#5d6455; font-weight:600;">Nothing owned yet — items land here once bought.</div>
         </sc-if>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <sc-for list="{{ ownedView }}" as="p" hint-placeholder-count="0">
             <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:#55604f; background:#eef0e4; border-radius:999px; padding:6px 8px 6px 14px;">
               <span>✓ {{ p.name }}</span>
               <span style="color:{{ p.replColor }}; font-weight:700;">{{ p.replLabel }}</span>
-              <span onClick="{{ unown }}" data-id="{{ p.id }}" title="Needs replacing" style="cursor:pointer; color:#a8ad9f; font-weight:800;" style-hover="color:#d95c8a;">↺</span>
+              <span onClick="{{ unown }}" data-id="{{ p.id }}" title="Needs replacing" style="cursor:pointer; color:#5d6455; font-weight:800;" style-hover="color:#b03f69;">↺</span>
             </div>
           </sc-for>
         </div>
@@ -892,9 +1013,9 @@ html.sk-measure .sk-page { height: auto !important; }
 
     <sc-if value="{{ isGarbage }}" hint-placeholder-val="{{ false }}">
       <div>
-        <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 4px; color:#3b4038;">Garbage days <span style="font-size:15px; color:#a0a696; font-weight:700;">ごみ収集</span></h1>
+        <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:28px; margin:0 0 4px; color:#3b4038;">Garbage days <span style="font-size:15px; color:#5d6455; font-weight:700;">ごみ収集</span></h1>
         <div style="font-size:13px; font-weight:800; color:#5c7a58; margin-bottom:6px;">{{ garbageWard }}</div>
-        <div style="font-size:14.5px; color:#7c8274; font-weight:600; margin-bottom:18px;">{{ garbageIntro }}</div>
+        <div style="font-size:14.5px; color:#5d6455; font-weight:600; margin-bottom:18px;">{{ garbageIntro }}</div>
 
         <sc-if value="{{ hasUpcoming }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:16px;">
@@ -902,7 +1023,7 @@ html.sk-measure .sk-page { height: auto !important; }
               <div style="background:{{ up.bg }}; border:1px solid {{ up.border }}; border-radius:14px; padding:12px 14px;">
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
                   <svg viewBox="0 0 24 24" width="18" height="18"><path d="{{ up.path }}" fill="{{ up.color }}" fill-rule="evenodd"></path></svg>
-                  <div style="font-size:10.5px; font-weight:900; letter-spacing:0.06em; color:{{ up.whenColor }};">{{ up.when }}</div>
+                  <div style="font-size:11px; font-weight:900; letter-spacing:0.06em; color:{{ up.whenColor }};">{{ up.when }}</div>
                 </div>
                 <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:15px; color:#3b4038; word-break:keep-all;">{{ up.jp }}</div>
                 <div style="font-size:12.5px; font-weight:700; color:#68705f;">{{ up.en }}</div>
@@ -914,14 +1035,14 @@ html.sk-measure .sk-page { height: auto !important; }
 
         <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:18px; padding:16px 18px 18px; margin-bottom:18px;">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-            <div onClick="{{ gPrev }}" style="cursor:pointer; width:30px; height:30px; border-radius:50%; border:1.5px solid #dde0d1; display:flex; align-items:center; justify-content:center; color:#7c8274; font-weight:800; flex-shrink:0;" style-hover="border-color:#5c7a58; color:#5c7a58;">‹</div>
+            <div onClick="{{ gPrev }}" style="cursor:pointer; width:30px; height:30px; border-radius:50%; border:1.5px solid #dde0d1; display:flex; align-items:center; justify-content:center; color:#5d6455; font-weight:800; flex-shrink:0;" style-hover="border-color:#5c7a58; color:#5c7a58;">‹</div>
             <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:20px; color:#3f5540; min-width:150px;">{{ gMonthLabel }}</div>
-            <div onClick="{{ gNext }}" style="cursor:pointer; width:30px; height:30px; border-radius:50%; border:1.5px solid #dde0d1; display:flex; align-items:center; justify-content:center; color:#7c8274; font-weight:800; flex-shrink:0;" style-hover="border-color:#5c7a58; color:#5c7a58;">›</div>
+            <div onClick="{{ gNext }}" style="cursor:pointer; width:30px; height:30px; border-radius:50%; border:1.5px solid #dde0d1; display:flex; align-items:center; justify-content:center; color:#5d6455; font-weight:800; flex-shrink:0;" style-hover="border-color:#5c7a58; color:#5c7a58;">›</div>
             <div onClick="{{ gToday }}" style="cursor:pointer; font-size:12px; font-weight:800; padding:6px 13px; border-radius:999px; border:1.5px solid #cfdcc9; color:#5c7a58; white-space:nowrap; flex-shrink:0;" style-hover="background:#e7eee4;">● Today</div>
             <div style="flex:1; min-width:20px;"></div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <sc-for list="{{ gLegend }}" as="lg" hint-placeholder-count="4">
-                <div style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#7c8274;">
+                <div style="display:flex; align-items:center; gap:5px; font-size:12px; font-weight:800; color:#5d6455;">
                   <svg viewBox="0 0 24 24" width="14" height="14"><path d="{{ lg.path }}" fill="{{ lg.color }}" fill-rule="evenodd"></path></svg>
                   <span>{{ lg.short }}</span>
                 </div>
@@ -930,7 +1051,7 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
           <div style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin-bottom:4px;">
             <sc-for list="{{ gDow }}" as="hd" hint-placeholder-count="7">
-              <div style="text-align:center; font-size:10.5px; font-weight:900; letter-spacing:0.06em; color:{{ hd.color }};">{{ hd.label }}</div>
+              <div style="text-align:center; font-size:11px; font-weight:900; letter-spacing:0.06em; color:{{ hd.color }};">{{ hd.label }}</div>
             </sc-for>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px;">
@@ -944,13 +1065,13 @@ html.sk-measure .sk-page { height: auto !important; }
                         <svg viewBox="0 0 24 24" width="17" height="17"><path d="{{ mk.path }}" fill="{{ mk.color }}" fill-rule="evenodd"></path></svg>
                       </sc-for>
                     </div>
-                    <div style="position:absolute; left:6px; bottom:4px; right:4px; font-size:9.5px; font-weight:900; color:{{ cl.tagColor }}; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ cl.tag }}</div>
+                    <div style="position:absolute; left:6px; bottom:4px; right:4px; font-size:10.5px; font-weight:900; color:{{ cl.tagColor }}; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ cl.tag }}</div>
                   </div>
                 </sc-for>
               </div>
             </sc-for>
           </div>
-          <div style="font-size:12px; color:#a8ad9f; font-weight:600; margin-top:10px;">Same glyphs and colours the calendar app draws on its own grid — edit the days below and both views follow.</div>
+          <div style="font-size:12px; color:#5d6455; font-weight:600; margin-top:10px;">Same glyphs and colours the calendar app draws on its own grid — edit the days below and both views follow.</div>
         </div>
         <div style="display:flex; flex-direction:column; gap:12px;">
           <sc-for list="{{ garbageCats }}" as="g" hint-placeholder-count="5">
@@ -959,13 +1080,13 @@ html.sk-measure .sk-page { height: auto !important; }
                 <div style="width:10px; height:26px; border-radius:4px; background:{{ g.color }}; flex-shrink:0;"></div>
                 <div style="flex:1; min-width:150px;">
                   <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:#3b4038;">{{ g.jp }}</div>
-                  <div style="font-size:12.5px; color:#9aa08e; font-weight:700;">{{ g.label }}</div>
+                  <div style="font-size:12.5px; color:#5d6455; font-weight:700;">{{ g.label }}</div>
                 </div>
                 <div style="font-size:12.5px; font-weight:800; color:{{ g.summaryColor }}; white-space:nowrap;">{{ g.summary }}</div>
-                <div onClick="{{ deleteGCat }}" data-id="{{ g.id }}" style="color:#c3c8b8; cursor:pointer; font-weight:800;" style-hover="color:#d95c8a;">✕</div>
+                <div onClick="{{ deleteGCat }}" data-id="{{ g.id }}" style="color:#5d6455; cursor:pointer; font-weight:800;" style-hover="color:#b03f69;">✕</div>
               </div>
               <sc-if value="{{ g.hasNote }}" hint-placeholder-val="{{ false }}">
-                <div style="font-size:12.5px; color:#7c8274; font-weight:600; margin:0 0 10px 22px; line-height:1.45;">{{ g.note }}</div>
+                <div style="font-size:12.5px; color:#5d6455; font-weight:600; margin:0 0 10px 22px; line-height:1.45;">{{ g.note }}</div>
               </sc-if>
               <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
                 <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -974,7 +1095,7 @@ html.sk-measure .sk-page { height: auto !important; }
                   </sc-for>
                 </div>
                 <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
-                  <div style="font-size:11px; font-weight:800; color:#a8ad9f; letter-spacing:0.05em;">WEEKS</div>
+                  <div style="font-size:12px; font-weight:800; color:#5d6455; letter-spacing:0.05em;">WEEKS</div>
                   <sc-for list="{{ g.weekChips }}" as="wc" hint-placeholder-count="5">
                     <div onClick="{{ toggleGWeek }}" data-id="{{ g.id }}" data-w="{{ wc.w }}" style="cursor:pointer; font-size:12px; font-weight:800; width:28px; text-align:center; padding:6px 0; border-radius:999px; border:1.5px solid {{ wc.border }}; background:{{ wc.bg }}; color:{{ wc.color }};">{{ wc.label }}</div>
                   </sc-for>
@@ -998,7 +1119,7 @@ html.sk-measure .sk-page { height: auto !important; }
             <input value="{{ form.gLabel }}" data-field="gLabel" onChange="{{ onField }}" placeholder="English (e.g. Hazardous)" style="flex:1; min-width:150px; border:1px solid #dde0d1; border-radius:10px; padding:10px 14px; font-family:'Nunito',sans-serif; font-size:14px; background:#fff; color:#3b4038; outline:none;">
             <div onClick="{{ addGCat }}" style="background:#5c7a58; color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:999px; cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:#4a6647;">Add</div>
           </div>
-          <div style="font-size:12px; color:#a8ad9f; font-weight:600; margin-top:8px;">Days you set here appear on the print sheets, in the Today reminder, and get pushed to the calendar app.</div>
+          <div style="font-size:12px; color:#5d6455; font-weight:600; margin-top:8px;">Days you set here appear on the print sheets, in the Today reminder, and get pushed to the calendar app.</div>
         </div>
       </div>
     </sc-if>
@@ -1271,6 +1392,7 @@ class Component extends DCLogic {
       lastCheck: null, penalized: null, installed: now,
       notice: '', inspecting: false, inspectError: '',
       timers: [], timerRev: 0, gMon: 0, riskAck: {},
+      tabs: ['today', 'cal', 'shop', 'garbage'], tidy: [],
       cloud: { status: 'off', email: '', msg: 'Local only — sign in to back up.' }
     };
   }
@@ -1281,7 +1403,7 @@ class Component extends DCLogic {
       const raw = localStorage.getItem('sukkiri_v1');
       if (raw) {
         const saved = JSON.parse(raw);
-        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false });
+        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {} });
         s.form = Object.assign({}, seed.form, saved.form || {});
         // Seed cycles the user deleted stay deleted: removedIds is the tombstone list.
         const gone = new Set(s.removedIds || []);
@@ -1295,6 +1417,7 @@ class Component extends DCLogic {
         if (!saved.penaltyRefund1) Object.assign(s, this.refundPenalties(s));
         if (!saved.wkMigrated) { s.cycles = (s.cycles || []).map(c => ({ ...c, wk: c.wk === undefined ? true : c.wk })); s.wkMigrated = true; }
         if (s.screen === 'log') s.screen = 'settings';
+        if (!Array.isArray(s.tidy)) s.tidy = [];
         if (!saved.garbageSaitama) { s.garbage = seed.garbage; s.garbageRules = seed.garbageRules; s.garbageSaitama = true; }
         s.seedVersion = 3;
         if (!s.log) s.log = [];
@@ -1319,6 +1442,7 @@ save(patch, entry) {
     }, () => {
       const s = { ...this.state, inspecting: false, inspectError: '', savedAt: Date.now() };
       delete s.cloud; delete s.authReady; delete s.saveErr;
+      delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp; // open menus and pickers belong to this visit
       // A full localStorage (photos are stored inline) used to fail silently here and every
       // later change was lost on reload. Surface it instead, and clear it once a save lands.
       let ok = true;
@@ -1332,7 +1456,7 @@ save(patch, entry) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261019-r020';
+  BUILD = 'sk-20261213-ui1';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1367,6 +1491,7 @@ save(patch, entry) {
   payload() {
     const s = { ...this.state, savedAt: Date.now() };
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
+    delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
     delete s.wx; delete s.wxErr; delete s.wxAt; // forecast is a local cache, not user data
     return s;
@@ -2035,7 +2160,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       startCycleTimer: e => {
         const ds = e.currentTarget.dataset, c = (S.cycles || []).find(x => x.id === ds.id);
         if (!c) return;
-        this.setState({ timerPick: '' });
+        this.setState({ timerPick: '' }); this.closeTransient();
         this.startTimer(c.name, parseInt(ds.mins, 10) || this.minsFor(c.name), c.id);
       },
       extendTimer: e => {
@@ -2207,6 +2332,229 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     } catch (e) {
       this.setState({ inspecting: false, inspectError: 'Inspection failed — please try again in a moment. (' + (e && e.message || 'error') + ')' });
     }
+  }
+
+  /* ---------- phone layout (build sk-20261213-ui1) ----------
+     Bottom tab bar: 4 screens the user picks + More. A screen that needs attention
+     shows a count on its tab (or on More) and a line in Today's "Needs a look". */
+  pinnedTabs(S) {
+    const ok = ['today', 'cal', 'checkin', 'reports', 'deep', 'shop', 'supplies', 'garbage', 'print', 'settings'];
+    const t = (S.tabs || []).filter((id, i, a) => ok.includes(id) && a.indexOf(id) === i);
+    return t.length === 4 ? t : ['today', 'cal', 'shop', 'garbage'];
+  }
+
+  /* A verdict belongs to one weekly photo: retaking the photo clears it. */
+  photoSig(u) { return u ? u.length + ':' + u.slice(-16) : ''; }
+
+  /* Check-in by eye: the user compares each spot's weekly photo with its standard
+     photo and marks it. Works everywhere; Claude's comparison stays optional. */
+  compareFields(S, areasView) {
+    const cmp = S.cmp || {};
+    areasView.forEach((v, i) => {
+      const a = S.areas[i], c = cmp[a.id] || {}, cut = c.cut == null ? 50 : c.cut, side = c.mode === 'side';
+      const verdict = a.current && a.verdictSig === this.photoSig(a.current) ? a.verdict : '';
+      v.noCurrent = !a.current;
+      v.canCurrent = !!a.ideal && !a.current;
+      v.needStd = !a.ideal && !a.current;
+      v.idealSrc = a.ideal || ''; v.currentSrc = a.current || '';
+      v.idealAlt = `Standard photo of ${a.name}`; v.currentAlt = `This week's photo of ${a.name}`;
+      v.canCompare = !!(a.ideal && a.current);
+      v.isSlider = !side; v.isSide = side;
+      v.sliderPressed = side ? 'false' : 'true'; v.sidePressed = side ? 'true' : 'false';
+      v.sliderBg = side ? '#fff' : '#e7eee4'; v.sliderBorder = side ? '#cfd4c2' : '#3f5540';
+      v.sideBg = side ? '#e7eee4' : '#fff'; v.sideBorder = side ? '#3f5540' : '#cfd4c2';
+      v.cut = String(cut);
+      v.sliderAria = `Slide between the standard photo and this week's photo of ${a.name}`;
+      v.marked = !!verdict; v.unmarked = !verdict;
+      v.verdictText = verdict === 'ok' ? '✓ Matches the standard photo' : verdict === 'tidy' ? 'Needs tidying, added to Today' : '';
+      const st = !a.ideal ? ['Needs a standard photo', '#eef0e4', '#4f5848']
+        : verdict === 'ok' ? ['Matches', '#e7eee4', '#2e4030']
+        : verdict === 'tidy' ? ['Needs tidying', '#fdf1e4', '#8a5a12']
+        : a.current ? ['Ready to compare', '#fbe9f0', '#a83e66']
+        : ['Standard photo set', '#e7eee4', '#3f5540'];
+      v.stLabel = st[0]; v.stBg = st[1]; v.stColor = st[2];
+    });
+  }
+
+  markSpot(id, v) {
+    const S = this.state, a = (S.areas || []).find(x => x.id === id);
+    if (!a || !a.ideal || !a.current || (v !== 'ok' && v !== 'tidy')) return;
+    const areas = S.areas.map(x => x.id === id ? { ...x, verdict: v, verdictSig: this.photoSig(x.current) } : x);
+    let tidy = (S.tidy || []).filter(t => t.area !== id);
+    if (v === 'tidy') tidy = [...tidy, { id: this.uid('t'), area: id, name: a.name, ts: Date.now() }];
+    const spots = areas.filter(x => x.ideal);
+    const all = spots.every(x => x.current && x.verdictSig === this.photoSig(x.current));
+    if (!all) {
+      this.save({ areas, tidy, notice: v === 'ok' ? `${a.name} matches its standard photo.` : `${a.name} added to Today as a tidy-up.` });
+      return;
+    }
+    // Every spot that has a standard photo is checked: this week's check-in is done.
+    const bad = spots.filter(x => x.verdict === 'tidy').length, good = spots.length - bad;
+    this.save({
+      areas: areas.map(x => ({ ...x, current: null, verdict: null, verdictSig: null })), tidy,
+      points: S.points + 20, streak: S.streak + 1, lastCheck: Date.now(), penalized: Date.now(),
+      notice: `Check-in done: ${good} of ${spots.length} spots match. +20 points.`
+    }, { kind: 'inspect', text: `Photo check-in by eye: ${good}/${spots.length} spots match${bad ? `, ${bad} to tidy` : ''} (+20)` });
+  }
+
+  uiVals(S, ctx) {
+    const D = this.D, now = Date.now();
+    const SCREENS = {
+      today: ['Today', '🏠', 'Cleaning cycles due now'],
+      cal: ['Calendar', '📅', 'Trash days, cycles, drying weather and notes'],
+      checkin: ['Check-in', '📸', 'Weekly photos compared with your standard photos'],
+      reports: ['Reports', '📝', 'Past inspection reports'],
+      deep: ['Deep clean', '🧹', 'Plans for holidays and long weekends'],
+      shop: ['Shopping', '🛒', 'Things to buy and requests to the cost app'],
+      supplies: ['Supplies', '🧴', 'Refills and one-time buys'],
+      garbage: ['Garbage', '🗑', 'Collection days and sorting rules'],
+      print: ['Print', '🖨', 'A4 weekly and monthly sheets'],
+      settings: ['Settings', '⚙️', 'Account, sync and location']
+    };
+    const ids = Object.keys(SCREENS), pinned = this.pinnedTabs(S);
+    const plural = (n, one, many) => n === 1 ? one : many;
+
+    // --- what needs attention, per screen ---
+    const areas = S.areas || [];
+    const std = areas.filter(a => a.ideal).length;
+    const checkedNow = areas.filter(a => a.ideal && a.current && a.verdictSig === this.photoSig(a.current)).length;
+    const doneThisWeek = S.lastCheck && now - S.lastCheck < 7 * D;
+    const checkinAlert = std === 0 || ctx.checkinDue;
+    const supDue = (S.supplies || []).filter(p => p.kind === 'refill' && (p.last || 0) + (p.every || 30) * D <= now);
+    const shopBad = (S.shop || []).filter(i => !i.bought && ['rejected', 'error'].includes(this.reqStatusOf(i)));
+    const hol = [...(S.holidays || [])].filter(x => { const t = new Date(x.date + 'T00:00:00').getTime(); return t >= now - D && t - now <= 14 * D && (x.tasks || []).some(k => !k.done); })
+      .sort((a, b) => a.date < b.date ? -1 : 1)[0];
+    const tidyOpen = S.tidy || [];
+    const badges = {
+      today: ctx.overdue + tidyOpen.length, checkin: checkinAlert ? 1 : 0, supplies: supDue.length,
+      shop: shopBad.length, deep: hol ? 1 : 0
+    };
+    const alertItems = [];
+    if (supDue.length) alertItems.push({ nav: 'supplies', icon: '🧴', title: `${supDue.length} ${plural(supDue.length, 'supply', 'supplies')} to restock`, sub: supDue.slice(0, 3).map(p => p.name).join(', ') + (supDue.length > 3 ? '…' : '') });
+    if (shopBad.length) alertItems.push({ nav: 'shop', icon: '🛒', title: `${shopBad.length} shopping ${plural(shopBad.length, 'request needs', 'requests need')} another look`, sub: 'Rejected by the cost app or not sent.' });
+    if (hol) {
+      const days = Math.ceil((new Date(hol.date + 'T00:00:00').getTime() - now) / D), open = hol.tasks.filter(k => !k.done).length;
+      alertItems.push({ nav: 'deep', icon: '🧹', title: `Deep clean: ${hol.name}`, sub: (days <= 0 ? 'Today. ' : days === 1 ? 'Tomorrow. ' : `In ${days} days. `) + `${open} ${plural(open, 'task', 'tasks')} in the plan.` });
+    }
+
+    // --- bottom bar + More ---
+    const onMore = S.screen === 'more' || !pinned.includes(S.screen);
+    const moreIds = ids.filter(id => !pinned.includes(id));
+    const moreCount = moreIds.reduce((n, id) => n + (badges[id] || 0), 0);
+    const navItems = [...pinned, 'more'].map(id => {
+      const [label, icon] = id === 'more' ? ['More', '⋯'] : SCREENS[id];
+      const on = id === 'more' ? onMore : S.screen === id, n = id === 'more' ? moreCount : (badges[id] || 0);
+      return { id, label, icon, cur: on ? 'page' : 'false', bg: on ? '#e7eee4' : 'transparent', color: on ? '#2e4030' : '#5d6455',
+        hasBadge: n > 0, badge: n > 9 ? '9+' : String(n), aria: label + (n ? `, ${n} ${plural(n, 'needs', 'need')} you` : '') };
+    });
+    const moreItems = moreIds.map(id => {
+      const [label, icon, sub] = SCREENS[id], n = badges[id] || 0;
+      return { id, label, icon, sub, hasBadge: n > 0, badgeText: n > 9 ? '9+' : String(n) };
+    });
+    const draft = Array.isArray(S.tabDraft) ? S.tabDraft : null;
+    const tabChoices = draft ? ids.map(id => {
+      const on = draft.includes(id);
+      return { id, label: SCREENS[id][0], icon: SCREENS[id][1], pressed: on ? 'true' : 'false', mark: on ? '✓' : '',
+        bg: on ? '#e7eee4' : '#fff', border: on ? '#3f5540' : '#cfd4c2', color: on ? '#2e4030' : '#3b4038' };
+    }) : [];
+
+    // --- Today list: due now (with check-in tidy-ups), done today, coming up ---
+    const row = t => ({ ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true,
+      canDone: !t._doneToday, op: t._doneToday ? '0.72' : '1', border: t._days < 0 && !t._doneToday ? '#efc6d4' : '#e0e3d6',
+      menuLabel: `More options for ${t.name}` });
+    const head = (key, title, n) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, title, count: n ? String(n) : '' });
+    const tidyRows = tidyOpen.map(x => ({ key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false,
+      name: `Tidy the ${x.name.toLowerCase()}`, sub: `It didn't match its standard photo on ${this.fmtDate(x.ts)}` }));
+    const T = ctx.tasks, dueNow = T.filter(t => t._days <= 0 && !t._doneToday), doneToday = T.filter(t => t._doneToday), later = T.filter(t => t._days > 0 && !t._doneToday);
+    const taskRows = [head('h-due', 'Due now', dueNow.length + tidyRows.length), ...tidyRows, ...dueNow.map(row)];
+    if (!dueNow.length && !tidyRows.length) taskRows.push({ key: 'empty', isEmpty: true, isHead: false, isTask: false, isTidy: false, text: 'Nothing due right now. Enjoy the clean room.' });
+    if (doneToday.length) taskRows.push(head('h-done', 'Done today', doneToday.length), ...doneToday.map(row));
+    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length), ...later.map(row));
+
+    // --- ⋯ sheet for one cycle ---
+    const sc = S.sheetFor ? (S.cycles || []).find(c => c.id === S.sheetFor) : null;
+    const st = sc ? T.find(t => t.id === sc.id) : null;
+
+    // --- check-in summary ---
+    const nextLabel = this.fmtDate(ctx.nextCheck.getTime());
+    const checkinStatus = std === 0 ? 'Start with the standard photos above'
+      : checkedNow ? `${checkedNow} of ${std} ${plural(std, 'spot', 'spots')} checked this week`
+      : doneThisWeek ? `This week's check-in is done. Next one: ${nextLabel}`
+      : `0 of ${std} ${plural(std, 'spot', 'spots')} checked this week`;
+
+    return {
+      navItems, moreItems, taskRows, alertItems,
+      hasAlerts: checkinAlert || alertItems.length > 0, checkinAlert,
+      checkinAlertTitle: std === 0 ? 'Take your standard photos' : 'Weekly photo check-in',
+      checkinAlertSub: std === 0 ? 'One photo per spot, empty and tidy. Weekly photos are compared with them.'
+        : checkedNow ? `${checkedNow} of ${std} spots checked so far.`
+        : ctx.isCheckDay ? `It's ${ctx.dayName}, photo day.` : `Due since your last check-in. Next photo day: ${nextLabel}.`,
+      mainPadB: (S.timers || []).length ? '260px' : '140px',
+      hasUndo: !!(this._undo && S.notice && S.notice === this._undo.notice),
+      undoLast: () => {
+        const u = this._undo; this._undo = null;
+        const cur = this.state;
+        if (!u || (cur.cycles || []).some(c => c.id === u.cycle.id)) return;
+        const cycles = [...cur.cycles]; cycles.splice(Math.min(u.index, cycles.length), 0, u.cycle);
+        this.save({ cycles, removedIds: (cur.removedIds || []).filter(x => x !== u.cycle.id), notice: `"${u.cycle.name}" is back.` }, { kind: 'change', text: `Restored cycle ${u.cycle.name}` });
+      },
+      sheetOpen: !!sc, sheetMain: !!sc && !S.sheetDel, sheetDel: !!sc && !!S.sheetDel,
+      sheetId: sc ? sc.id : '', sheetTitle: sc ? sc.name : '',
+      sheetSub: st ? `${st.dueLabel} · every ${sc.days} days` : '',
+      sheetMins: st ? st.pickOpts.map(p => ({ ...p, id: sc.id, label: p.label.replace(' ·', ' (suggested)') })) : [],
+      sheetWk: sc && sc.wk ? 'On' : 'Off', sheetWkPressed: sc && sc.wk ? 'true' : 'false',
+      sheetWkBg: sc && sc.wk ? '#3f5540' : '#eef0e4', sheetWkColor: sc && sc.wk ? '#fff' : '#3b4038',
+      sheetWkSub: sc && sc.wk ? 'Due dates move to the next Saturday or Sunday.' : 'Due dates can fall on any day.',
+      openSheet: e => this.setState({ sheetFor: e.currentTarget.dataset.id, sheetDel: false }),
+      closeSheet: () => this.setState({ sheetFor: '', sheetDel: false }),
+      askDelete: () => this.setState({ sheetDel: true }),
+      tidyDone: e => {
+        const id = e.currentTarget.dataset.id, x = tidyOpen.find(t => t.id === id); if (!x) return;
+        this.save({ tidy: tidyOpen.filter(t => t.id !== id), notice: `Nice. The ${x.name.toLowerCase()} is back to standard.` }, { kind: 'done', text: `Tidied ${x.name} after check-in` });
+      },
+      tabsSummary: `Now: ${pinned.map(id => SCREENS[id][0]).join(', ')}, then More. Pick the 4 screens you use most.`,
+      pickingTabs: !!draft, notPickingTabs: !draft, tabChoices,
+      pickCountLabel: draft ? `${draft.length} of 4 picked. More always stays last.` : '',
+      cantSaveTabs: !draft || draft.length !== 4, saveTabsOp: draft && draft.length === 4 ? '1' : '0.45',
+      openTabPicker: () => this.setState({ tabDraft: [...pinned] }),
+      cancelTabs: () => this.setState({ tabDraft: null }),
+      toggleTabChoice: e => {
+        const id = e.currentTarget.dataset.id, d = Array.isArray(S.tabDraft) ? S.tabDraft : [];
+        if (d.includes(id)) this.setState({ tabDraft: d.filter(x => x !== id) });
+        else if (d.length < 4) this.setState({ tabDraft: [...d, id] });
+      },
+      saveTabs: () => {
+        const d = Array.isArray(S.tabDraft) ? S.tabDraft : [];
+        if (d.length !== 4) return;
+        this.closeTransient();
+        this.save({ tabs: d, notice: 'Bottom tabs saved.' }, { kind: 'change', text: 'Bottom tabs: ' + d.map(id => SCREENS[id][0]).join(', ') });
+      },
+      stdStepTitle: std === areas.length ? `Standard photos: all ${areas.length} spots done` : `Step 1 · Standard photos: ${std} of ${areas.length} spots`,
+      stdStepSub: std === areas.length
+        ? 'Every weekly photo is compared with these. Replace one only if the spot itself has changed.'
+        : 'Take one photo of each spot while it is empty and tidy, with no bags or clutter. Every weekly photo is compared with it.',
+      stdPct: String(Math.round(std / Math.max(1, areas.length) * 100)),
+      checkinStatus,
+      checkinHint: 'Slide between the two photos, then mark each spot. Finishing every spot gives +20 points.' + (this.inspectAvailable() ? ' Claude can also compare them for you.' : ''),
+      showClaude: this.inspectAvailable(),
+      setCmpMode: e => { const { area, mode } = e.currentTarget.dataset, c = S.cmp || {}; this.setState({ cmp: { ...c, [area]: { ...(c[area] || {}), mode } } }); },
+      onCmp: e => { const t = e.currentTarget, c = S.cmp || {}, area = t.dataset.area; this.setState({ cmp: { ...c, [area]: { ...(c[area] || {}), cut: Math.max(0, Math.min(100, parseInt(t.value, 10) || 0)) } } }); },
+      markSpot: e => this.markSpot(e.currentTarget.dataset.area, e.currentTarget.dataset.v),
+      clearSpot: e => {
+        const id = e.currentTarget.dataset.area;
+        this.save({ areas: S.areas.map(x => x.id === id ? { ...x, verdict: null, verdictSig: null } : x), tidy: tidyOpen.filter(t => t.area !== id) });
+      }
+    };
+  }
+
+  // Close an open menu or tab picker before a save. Only touches keys that are set,
+  // so a state that never opened them is saved exactly as it was loaded.
+  closeTransient() {
+    const st = this.state || {}, p = {};
+    if (st.sheetFor) p.sheetFor = '';
+    if (st.sheetDel) p.sheetDel = false;
+    if (st.tabDraft) p.tabDraft = null;
+    if (Object.keys(p).length) this.setState(p);
   }
 
   suppliesVals(S, now) {
@@ -2704,14 +3052,6 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const strict = this.props.strictMode ?? false;
     const dayName = this.props.checkInDay ?? 'Saturday';
 
-    const nav = [
-      ['cal', 'Calendar'], ['today', 'Today'], ['checkin', 'Photo check-in'], ['reports', 'Reports'],
-      ['deep', 'Deep clean'], ['shop', 'Shopping'], ['supplies', 'Supplies'], ['garbage', 'Garbage'], ['print', 'Print'], ['settings', 'Settings']
-    ].map(([id, label]) => {
-      const on = S.screen === id;
-      return { id, label, bg: on ? '#e7eee4' : 'transparent', color: on ? '#3f5540' : '#7c8274', dot: on ? '#d95c8a' : '#d6dac9' };
-    });
-
     const ICON = {
       shirt: 'M9.5 3 C9.5 4.2 10.6 5 12 5 C13.4 5 14.5 4.2 14.5 3 H17 L21 6.5 L18.5 9.5 L17 8.3 V21 H7 V8.3 L5.5 9.5 L3 6.5 L7 3 Z',
       broom: 'M14.2 2.2 L16.8 4.8 L11.6 10 L9 7.4 Z M8 8.6 L12.4 13 C11 16.4 7.2 19.2 2.4 19.8 C4.6 15.6 5.2 11.8 8 8.6 Z',
@@ -2735,8 +3075,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       const days = Math.round((due - new Date().setHours(0, 0, 0, 0)) / D);
       let dueLabel, chipBg, chipColor;
       if (days < 0) { dueLabel = `Overdue by ${-days}d`; chipBg = '#fbe9f0'; chipColor = '#a83e66'; }
-      else if (days === 0) { dueLabel = 'Due today'; chipBg = '#f7edd8'; chipColor = '#9a6c1c'; }
-      else { dueLabel = `Due in ${days}d`; chipBg = '#e7eee4'; chipColor = '#5c7a58'; }
+      else if (days === 0) { dueLabel = 'Due today'; chipBg = '#f7edd8'; chipColor = '#7a5410'; }
+      else { dueLabel = `Due in ${days}d`; chipBg = '#e7eee4'; chipColor = '#3f5540'; }
       const sug = this.minsFor(c.name);
       /* Drying-dependent cycles carry the weather verdict for their due day, plus the
          better day to move to — futons demand real sun, laundry only dry air. */
@@ -2759,7 +3099,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       }
       return { id: c.id, name: c.name, sub: `Every ${c.days} days · last done ${this.fmtDate(c.last)}`,
         dryFlag, dryFix, hasDry: !!dryFlag,
-        dryBg: dryFix ? '#fbe9f0' : '#e6f2e7', dryColor: dryFix ? '#a83e66' : '#2f7d4f',
+        dryBg: dryFix ? '#fbe9f0' : '#e6f2e7', dryColor: dryFix ? '#a83e66' : '#276b43',
         picking: S.timerPick === c.id,
         pickOpts: [10, 15, 20, 25, 30, 45, 60, 90].map(mn => ({
           mins: String(mn), label: mn === sug ? mn + 'm ·' : mn + 'm',
@@ -2768,10 +3108,12 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         })),
         wkMark: c.wk ? '🗓 weekend' : '🗓 any day',
         wkBg: c.wk ? '#e7eee4' : 'transparent', wkColor: c.wk ? '#3f5540' : '#a8ad9f', wkBorder: c.wk ? '#cfdcc9' : '#dde0d1',
+        meta: `every ${c.days} days${c.wk ? ' · weekends' : ''}`, doneLabel: `Mark ${c.name} done, plus 10 points`,
+        _doneToday: (c.last || 0) >= new Date().setHours(0, 0, 0, 0),
         dueLabel, chipBg, chipColor, _days: days, icon: iconFor(c.name), iconBg: days < 0 ? '#fbe9f0' : '#eef0e4', iconColor: days < 0 ? '#a83e66' : '#5c7a58' };
     }).sort((a, b) => a._days - b._days);
 
-    const overdue = tasks.filter(t => t._days <= 0).length;
+    const overdue = tasks.filter(t => t._days <= 0 && !t._doneToday).length;
     const risk = this.riskVals(S);
     const coachMsg = strict
       ? (overdue ? `${overdue} cycle${overdue > 1 ? 's' : ''} due. Handle them before anything else.` : 'Nothing due. Keep it that way.')
@@ -2782,7 +3124,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const nextCheck = this.nextCheckDate();
     const checkWithin7 = S.lastCheck && now - S.lastCheck < 7 * D;
     const isCheckDay = new Date().getDay() === (dayName === 'Sunday' ? 0 : 6);
-    const checkinDue = !checkWithin7 || isCheckDay;
+    // Once this week's check-in is finished, photo day stops asking for it.
+    const checkinDue = !checkWithin7 || (isCheckDay && !(S.lastCheck && S.lastCheck >= new Date().setHours(0, 0, 0, 0)));
 
     const areasView = S.areas.map(a => ({
       id: a.id, name: a.name, idealBg: a.ideal ? `url(${a.ideal})` : 'none', currentBg: a.current ? `url(${a.current})` : 'none',
@@ -2791,6 +3134,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     // fix: noCurrent independent of ideal
     areasView.forEach(v => { v.noCurrent = !v.current; });
 
+    this.compareFields(S, areasView);
     const ready = S.areas.filter(a => a.ideal && a.current).length;
 
     const scoreColors = s => s >= 80 ? ['#e7eee4', '#3f5540'] : s >= 60 ? ['#f7edd8', '#9a6c1c'] : ['#fbe9f0', '#a83e66'];
@@ -2849,19 +3193,21 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const selCount = selOpen.length, selYen = selOpen.reduce((a, i) => a + (i.price || 0), 0);
 
     return {
-      navItems: nav,
-      goNav: e => this.save({ screen: e.currentTarget.dataset.id, notice: '' }),
+      goNav: e => { const id = e.currentTarget.dataset.id; this.closeTransient(); this.save({ screen: id, notice: '' }); },
       goCheckin: () => this.save({ screen: 'checkin' }),
       points: String(S.points), streak: String(S.streak),
       isToday: S.screen === 'today', isCheckin: S.screen === 'checkin', isReports: S.screen === 'reports',
       isDeep: S.screen === 'deep', isShop: S.screen === 'shop',
       isSupplies: S.screen === 'supplies', isPrint: S.screen === 'print',
-      isGarbage: S.screen === 'garbage',
+      isGarbage: S.screen === 'garbage', isMore: S.screen === 'more',
+      ...this.uiVals(S, { tasks, overdue, checkinDue, isCheckDay, dayName, nextCheck }),
       ...this.suppliesVals(S, now), ...this.logVals(S), ...this.printVals(S), ...this.garbageVals(S),
       ...this.timerVals(S), ...risk, ...this.gridVals(S),
       ...this.calVals(S), ...this.settingsVals(S),
       todayLabel: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-      coachMsg, todayTasks: tasks,
+      coachMsg,
+      // Plain task list kept for callers outside the template (the access preview).
+      todayTasks: tasks,
       ...(() => {
         // Health is what the rest of the screen says: overdue cycles, open risk flags
         // (missed > clash/stack > slipping) and a recent penalty all pull it down.
@@ -2874,17 +3220,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         const hero = h >= 90 ? 'Your room is sukkiri ✧' : h >= 60 ? 'Almost there — small tidy-ups today' : 'Time for a rescue mission';
         return { health: String(h), ringGrad: `#d95c8a ${Math.round(h * 3.6)}deg, rgba(255,255,255,0.75) 0deg`, heroTitle: strict ? `Room health: ${h}/100` : hero };
       })(),
-      sparkleOp: overdue === 0 ? '1' : '0',
-      dustOp: overdue > 0 ? '0.9' : '0',
-      statCards: [
-        { nav: 'today', value: `${tasks.length - overdue}/${tasks.length}`, label: 'cycles on track', color: overdue ? '#a83e66' : '#3f5540', icon: ICON.check, iconBg: overdue ? '#fbe9f0' : '#e7eee4' },
-        { nav: 'checkin', value: nextCheck.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + nextCheck.getDate(), label: 'next photo check-in', color: '#d95c8a', icon: ICON.camera, iconBg: '#fbe9f0' },
-        { nav: 'reports', value: String(S.reports.length), label: 'inspection reports', color: '#5c7a58', icon: ICON.doc, iconBg: '#e7eee4' }
-      ],
       hasNotice: !!S.notice, noticeText: S.notice,
       hasSaveErr: !!S.saveErr, saveErrText: S.saveErr || '',
       dismissNotice: () => this.save({ notice: '' }),
-      checkinDue,
       ...(() => {
         const up = [...S.holidays].filter(h => { const t = new Date(h.date + 'T00:00:00').getTime(); return t >= now - D; }).sort((a, b) => a.date < b.date ? -1 : 1)[0];
         if (!up) return { hasNextHoliday: false, nextHolName: '', nextHolLabel: '' };
@@ -2896,8 +3234,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         };
       })(),
       goDeep: () => this.save({ screen: 'deep' }),
-      checkinDueLabel: isCheckDay ? `It's ${dayName} — photo day! Snap each area and let Claude inspect.` : `Next check-in: ${this.fmtDate(nextCheck.getTime())}. Ideal photos can be added anytime.`,
-      checkinIntro: `Every ${dayName}, photograph each area and compare against its ideal state. Next check-in: ${this.fmtDate(nextCheck.getTime())}.`,
+      checkinIntro: `Every ${dayName}, take this week's photo of each spot and compare it with that spot's standard photo. Next check-in: ${this.fmtDate(nextCheck.getTime())}.`,
       markDone: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id);
         this.save({
@@ -2908,11 +3245,18 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       },
       toggleWk: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id);
-        this.save({ cycles: S.cycles.map(c => c.id === id ? { ...c, wk: !c.wk } : c) }, { kind: 'change', text: (cyc ? cyc.name : 'Cycle') + (cyc && cyc.wk ? ' can now fall on any day' : ' moved to weekends') });
+        const text = (cyc ? cyc.name : 'Cycle') + (cyc && cyc.wk ? ' can now fall on any day' : ' moved to weekends');
+        this.closeTransient();
+        this.save({ cycles: S.cycles.map(c => c.id === id ? { ...c, wk: !c.wk } : c), notice: text + '.' }, { kind: 'change', text });
       },
+      // Delete is two taps away (⋯ then confirm) and can be undone from the message for 6 seconds.
       deleteCycle: e => {
-        const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id);
-        this.save({ cycles: S.cycles.filter(c => c.id !== id), removedIds: [...new Set([...(S.removedIds || []), id])] }, { kind: 'change', text: `Removed cycle ${cyc ? cyc.name : ''}` });
+        const id = e.currentTarget.dataset.id, idx = S.cycles.findIndex(c => c.id === id), cyc = S.cycles[idx];
+        if (!cyc) return;
+        const notice = `Deleted "${cyc.name}".`;
+        this._undo = { notice, cycle: cyc, index: idx };
+        this.closeTransient();
+        this.save({ cycles: S.cycles.filter(c => c.id !== id), removedIds: [...new Set([...(S.removedIds || []), id])], notice }, { kind: 'change', text: `Removed cycle ${cyc.name}` });
       },
       form: S.form,
       onField: e => { const t = e.currentTarget; this.save({ form: { ...S.form, [t.dataset.field]: t.value } }); },
@@ -2927,7 +3271,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         const { area, kind } = e.currentTarget.dataset;
         if (kind === 'ideal') {
           const a = S.areas.find(x => x.id === area);
-          if (a && a.ideal && !window.confirm(`The ideal photo for "${a.name}" is locked. Really replace it? This changes the reference all future inspections compare against.`)) return;
+          if (a && a.ideal && !window.confirm(`The standard photo for "${a.name}" is locked. Replace it? Every weekly photo of this spot is compared with it.`)) return;
         }
         this.pending = { area, kind };
         if (this.fileEl) this.fileEl.click();
@@ -2940,12 +3284,10 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           this.save({ areas: this.state.areas.map(a => a.id === area ? { ...a, [kind]: url } : a) });
         }).catch(() => this.setState({ inspectError: 'Could not read that image.' }));
       },
-      readyLabel: ready ? `${ready} of ${S.areas.length} areas ready to inspect` : 'Add an ideal + this week photo for at least one area',
       inspecting: S.inspecting, notInspecting: !S.inspecting,
       inspectDisabled: ready === 0, inspectOpacity: ready === 0 ? '0.45' : '1',
       runInspection: () => this.inspect(),
       hasInspectError: !!S.inspectError, inspectError: S.inspectError,
-      inspectHint: this.inspectAvailable() ? 'Claude compares each pair and writes your cleaning instructions.' : 'Inspection runs when Sukkiri is opened inside claude.ai — photos added here are kept until then.',
       reportsView, noReports: S.reports.length === 0,
       addSuggested: e => {
         const { name, price } = e.currentTarget.dataset;
