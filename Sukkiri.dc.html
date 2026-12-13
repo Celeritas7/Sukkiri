@@ -199,6 +199,11 @@ html.sk-measure .sk-page { height: auto !important; }
                 <button type="button" onClick="{{ startCycleTimer }}" data-id="{{ po.id }}" data-mins="{{ po.mins }}" style="min-height:44px; min-width:56px; padding:0 12px; border-radius:999px; border:1.5px solid {{ po.border }}; background:{{ po.bg }}; color:{{ po.color }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer;">{{ po.label }}</button>
               </sc-for>
             </div>
+            <button type="button" onClick="{{ togglePrio }}" data-id="{{ sheetId }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid #e0e3d6; border-radius:14px; background:#fff; padding:8px 14px; cursor:pointer; font-family:'Nunito',sans-serif; margin-bottom:10px;">
+              <span aria-hidden="true" style="font-size:20px;">⭐</span>
+              <span style="flex:1;"><span style="display:block; font-weight:800; font-size:15px; color:#3b4038;">Priority</span><span style="display:block; font-size:13px; font-weight:600; color:#5d6455;">{{ sheetPrioSub }}</span></span>
+              <span style="font-weight:900; font-size:13px; padding:5px 12px; border-radius:999px; background:#eef0e4; color:#3b4038;">{{ sheetPrio }}</span>
+            </button>
             <button type="button" onClick="{{ toggleWk }}" data-id="{{ sheetId }}" aria-pressed="{{ sheetWkPressed }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid #e0e3d6; border-radius:14px; background:#fff; padding:8px 14px; cursor:pointer; font-family:'Nunito',sans-serif; margin-bottom:10px;">
               <span aria-hidden="true" style="font-size:20px;">🗓</span>
               <span style="flex:1;"><span style="display:block; font-weight:800; font-size:15px; color:#3b4038;">Weekends only</span><span style="display:block; font-size:13px; font-weight:600; color:#5d6455;">{{ sheetWkSub }}</span></span>
@@ -526,125 +531,104 @@ html.sk-measure .sk-page { height: auto !important; }
 
     <sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
       <div>
-        <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-          <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:26px; margin:0; color:#3b4038;">Today</h1>
+        <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:22px; margin:0; color:#3b4038;">Today</h1>
           <div style="font-size:13.5px; color:#5d6455; font-weight:700;">{{ todayLabel }}</div>
         </div>
-        <div style="display:flex; align-items:center; gap:14px; background:#e7eee4; border:1px solid #d5dfcf; border-radius:18px; padding:12px 16px; margin-bottom:14px;">
-          <div role="img" aria-label="Room health {{ health }} out of 100" style="position:relative; width:56px; height:56px; flex-shrink:0; border-radius:50%; background:conic-gradient({{ ringGrad }}); display:flex; align-items:center; justify-content:center;">
-            <div style="width:44px; height:44px; border-radius:50%; background:#fcfcf9; display:flex; align-items:center; justify-content:center; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; color:#3f5540;">{{ health }}</div>
+        <div style="display:flex; align-items:center; gap:10px; background:#e7eee4; border:1px solid #d5dfcf; border-radius:14px; padding:6px 12px; margin-bottom:8px;">
+          <div role="img" aria-label="Room health {{ health }} out of 100" style="position:relative; width:40px; height:40px; flex-shrink:0; border-radius:50%; background:conic-gradient({{ ringGrad }}); display:flex; align-items:center; justify-content:center;">
+            <div style="width:31px; height:31px; border-radius:50%; background:#fcfcf9; display:flex; align-items:center; justify-content:center; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:13px; color:#3f5540;">{{ health }}</div>
           </div>
           <div style="flex:1; min-width:0;">
-            <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:#2e4030;">{{ heroTitle }}</div>
-            <div style="font-size:13.5px; color:#4f5848; font-weight:600; line-height:1.4;">{{ coachMsg }}</div>
+            <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:14px; color:#2e4030;">{{ heroTitle }}</div>
+            <div style="font-size:12.5px; color:#4f5848; font-weight:600; line-height:1.35;">{{ coachMsg }}</div>
           </div>
         </div>
 
         <sc-if value="{{ hasGarbReminder }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:{{ garbReminderBg }}; border:1px solid {{ garbReminderBorder }}; border-radius:16px; padding:14px 18px; margin-bottom:16px;">
-            <div style="font-size:20px;">🗑</div>
-            <div style="flex:1; min-width:180px;">
-              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:16px; color:{{ garbReminderColor }};">{{ garbReminderJp }}</div>
-              <div style="font-size:13.5px; color:#5d6455; font-weight:600;">{{ garbReminder }}</div>
+          <div style="display:flex; align-items:center; gap:10px; background:{{ garbReminderBg }}; border:1px solid {{ garbReminderBorder }}; border-radius:14px; padding:4px 6px 4px 12px; margin-bottom:8px;">
+            <div aria-hidden="true" style="font-size:18px;">🗑</div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:700; font-size:14px; color:{{ garbReminderColor }};">{{ garbReminderJp }}</div>
+              <div style="font-size:12.5px; color:#5d6455; font-weight:600; line-height:1.35;">{{ garbReminder }}</div>
             </div>
-            <div onClick="{{ goNav }}" data-id="garbage" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:8px 14px; border-radius:999px; border:1.5px solid {{ garbReminderColor }}; color:{{ garbReminderColor }}; white-space:nowrap;">All collection days</div>
+            <button type="button" onClick="{{ goNav }}" data-id="garbage" style="flex-shrink:0; min-height:40px; padding:0 12px; border-radius:999px; border:1.5px solid {{ garbReminderColor }}; background:transparent; color:{{ garbReminderColor }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:12.5px; white-space:nowrap; cursor:pointer;">All collection days</button>
           </div>
         </sc-if>
 
         <sc-if value="{{ hasAlerts }}" hint-placeholder-val="{{ false }}">
-          <div style="background:#fdf1e4; border:1px solid #f0d3a8; border-radius:16px; padding:10px 14px 6px; margin-bottom:16px;">
-            <div style="font-weight:900; font-size:14px; color:#8a5a12; margin-bottom:2px;">Needs a look</div>
+          <div role="group" aria-label="Needs a look" style="display:flex; gap:6px; overflow-x:auto; margin-bottom:8px; padding-bottom:2px;">
             <sc-if value="{{ checkinAlert }}" hint-placeholder-val="{{ false }}">
-              <div style="display:flex; align-items:center; gap:10px; padding:6px 0;">
-                <span aria-hidden="true" style="font-size:20px;">📸</span>
-                <div style="flex:1; min-width:0;">
-                  <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ checkinAlertTitle }}</div>
-                  <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ checkinAlertSub }}</div>
-                </div>
-                <button type="button" onClick="{{ goCheckin }}" style="min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid #8a5a12; background:#fff; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Open</button>
-              </div>
+              <button type="button" onClick="{{ goCheckin }}" title="{{ checkinAlertSub }}" style="flex-shrink:0; min-height:40px; padding:0 12px; border-radius:999px; border:1px solid #f0d3a8; background:#fdf1e4; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:13px; white-space:nowrap; cursor:pointer;">📸 {{ checkinAlertTitle }}</button>
             </sc-if>
             <sc-for list="{{ alertItems }}" as="al" hint-placeholder-count="1">
-              <div style="display:flex; align-items:center; gap:10px; padding:6px 0;">
-                <span aria-hidden="true" style="font-size:20px;">{{ al.icon }}</span>
-                <div style="flex:1; min-width:0;">
-                  <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ al.title }}</div>
-                  <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ al.sub }}</div>
-                </div>
-                <button type="button" onClick="{{ goNav }}" data-id="{{ al.nav }}" style="min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid #8a5a12; background:#fff; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Open</button>
-              </div>
+              <button type="button" onClick="{{ goNav }}" data-id="{{ al.nav }}" title="{{ al.sub }}" style="flex-shrink:0; min-height:40px; padding:0 12px; border-radius:999px; border:1px solid #f0d3a8; background:#fdf1e4; color:#8a5a12; font-family:'Nunito',sans-serif; font-weight:800; font-size:13px; white-space:nowrap; cursor:pointer;">{{ al.icon }} {{ al.title }}</button>
             </sc-for>
           </div>
         </sc-if>
 
-        <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; flex-direction:column;">
           <sc-for list="{{ taskRows }}" as="t" hint-placeholder-count="4">
             <div>
               <sc-if value="{{ t.isHead }}" hint-placeholder-val="{{ false }}">
-                <div style="display:flex; align-items:baseline; gap:8px; margin:8px 2px 0;">
-                  <h2 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; margin:0; color:#3b4038;">{{ t.title }}</h2>
+                <div style="display:flex; align-items:baseline; gap:8px; margin:{{ t.headMargin }} 2px 6px;">
+                  <h2 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:16px; margin:0; color:#3b4038;">{{ t.title }}</h2>
                   <span style="font-size:13px; font-weight:800; color:#5d6455;">{{ t.count }}</span>
                 </div>
               </sc-if>
               <sc-if value="{{ t.isEmpty }}" hint-placeholder-val="{{ false }}">
-                <div style="background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:16px; padding:14px 16px; font-size:14px; font-weight:700; color:#4f5848;">{{ t.text }}</div>
+                <div style="background:#fcfcf9; border:1px dashed #cfd4c2; border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; color:#4f5848;">{{ t.text }}</div>
               </sc-if>
               <sc-if value="{{ t.isTidy }}" hint-placeholder-val="{{ false }}">
-                <div style="display:flex; align-items:center; gap:12px; background:#fdf1e4; border:1px solid #f0d3a8; border-radius:16px; padding:10px 10px 10px 14px;">
-                  <span aria-hidden="true" style="font-size:22px; width:38px; text-align:center;">🧺</span>
-                  <div style="flex:1; min-width:0;">
-                    <div style="font-weight:800; font-size:15px; color:#3b4038;">{{ t.name }}</div>
-                    <div style="font-size:13px; color:#5d6455; font-weight:600;">{{ t.sub }}</div>
-                  </div>
-                  <button type="button" onClick="{{ tidyDone }}" data-id="{{ t.id }}" style="min-height:44px; padding:0 16px; border:none; border-radius:999px; background:#3f5540; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Done</button>
+                <div style="display:flex; align-items:center; gap:6px; min-height:48px; padding:0 4px 0 10px; background:{{ t.rowBg }}; border:1px solid #e0e3d6; border-top-width:{{ t.bt }}; border-radius:{{ t.rad }}; opacity:{{ t.op }};">
+                  <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:#c9822b; flex-shrink:0;"></span>
+                  <span title="{{ t.sub }}" style="flex:1; font-weight:800; font-size:15px; color:#3b4038; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">{{ t.name }}</span>
+                  <sc-if value="{{ t.notRunning }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ startPreset }}" data-label="{{ t.name }}" data-mins="{{ t.sugMins }}" aria-label="{{ t.timerAria }}" style="flex-shrink:0; min-width:64px; height:40px; padding:0 10px; border-radius:999px; border:1.5px solid {{ t.tBorder }}; background:{{ t.tBg }}; color:{{ t.tColor }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; white-space:nowrap; cursor:pointer; font-variant-numeric:tabular-nums;">{{ t.timerText }}</button>
+                  </sc-if>
+                  <sc-if value="{{ t.running }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" onClick="{{ stopTimer }}" data-id="{{ t.runId }}" aria-label="{{ t.timerAria }}" style="flex-shrink:0; min-width:64px; height:40px; padding:0 10px; border-radius:999px; border:1.5px solid {{ t.tBorder }}; background:{{ t.tBg }}; color:{{ t.tColor }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; white-space:nowrap; cursor:pointer; font-variant-numeric:tabular-nums;">{{ t.timerText }}</button>
+                  </sc-if>
+                  <button type="button" onClick="{{ tidyDone }}" data-id="{{ t.id }}" aria-label="Mark {{ t.name }} done" style="flex-shrink:0; width:40px; height:40px; border:none; border-radius:50%; background:#3f5540; color:#fff; font-size:17px; font-weight:900; cursor:pointer;">✓</button>
+                  <span aria-hidden="true" style="width:34px; flex-shrink:0;"></span>
                 </div>
               </sc-if>
               <sc-if value="{{ t.isTask }}" hint-placeholder-val="{{ true }}">
-                <div style="display:flex; align-items:center; gap:12px; background:#fcfcf9; border:1px solid {{ t.border }}; border-radius:16px; padding:10px 10px 10px 14px; opacity:{{ t.op }};">
-                  <div style="width:38px; height:38px; border-radius:12px; background:{{ t.iconBg }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="{{ t.icon }}" fill="{{ t.iconColor }}" fill-rule="evenodd"></path></svg>
-                  </div>
-                  <div style="flex:1; min-width:0;">
-                    <div style="font-weight:800; font-size:15px; color:#3b4038;">{{ t.name }}</div>
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px;">
-                      <span style="font-size:12.5px; font-weight:800; padding:3px 10px; border-radius:999px; background:{{ t.chipBg }}; color:{{ t.chipColor }}; white-space:nowrap;">{{ t.dueLabel }}</span>
-                      <span style="font-size:12.5px; color:#5d6455; font-weight:700;">{{ t.meta }}</span>
-                    </div>
-                    <sc-if value="{{ t.hasDry }}" hint-placeholder-val="{{ false }}">
-                      <div style="display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:6px; background:{{ t.dryBg }}; border-radius:12px; padding:4px 11px;">
-                        <span style="font-size:12.5px; font-weight:800; color:{{ t.dryColor }};">{{ t.dryFlag }}</span>
-                        <span style="font-size:12.5px; font-weight:700; color:{{ t.dryColor }};">{{ t.dryFix }}</span>
-                      </div>
-                    </sc-if>
-                  </div>
-                  <sc-if value="{{ t.canDone }}" hint-placeholder-val="{{ true }}">
-                    <button type="button" onClick="{{ markDone }}" data-id="{{ t.id }}" aria-label="{{ t.doneLabel }}" style="min-height:44px; padding:0 14px; border:none; border-radius:999px; background:#3f5540; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap;">Done +10</button>
+                <div style="display:flex; align-items:center; gap:6px; min-height:48px; padding:0 4px 0 10px; background:{{ t.rowBg }}; border:1px solid #e0e3d6; border-top-width:{{ t.bt }}; border-radius:{{ t.rad }}; opacity:{{ t.op }};">
+                  <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:{{ t.dot }}; flex-shrink:0;"></span>
+                  <span style="flex:1; min-width:0; display:flex; align-items:baseline; gap:5px;">
+                    <span style="font-weight:800; font-size:15px; color:#3b4038; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">{{ t.name }}</span>
+                    <span style="flex-shrink:0; font-size:12px; font-weight:800; color:{{ t.tagColor }}; white-space:nowrap;">{{ t.tag }}</span>
+                  </span>
+                  <sc-if value="{{ t.notRunning }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ startCycleTimer }}" data-id="{{ t.id }}" data-mins="{{ t.sugMins }}" aria-label="{{ t.timerAria }}" style="flex-shrink:0; min-width:64px; height:40px; padding:0 10px; border-radius:999px; border:1.5px solid {{ t.tBorder }}; background:{{ t.tBg }}; color:{{ t.tColor }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; white-space:nowrap; cursor:pointer; font-variant-numeric:tabular-nums;">{{ t.timerText }}</button>
                   </sc-if>
-                  <button type="button" onClick="{{ openSheet }}" data-id="{{ t.id }}" data-menu-for="{{ t.id }}" aria-label="{{ t.menuLabel }}" aria-haspopup="dialog" style="flex-shrink:0; width:44px; height:44px; border-radius:999px; border:1.5px solid #cfd4c2; background:#fff; color:#3b4038; font-size:20px; font-weight:900; line-height:1; cursor:pointer;">⋯</button>
+                  <sc-if value="{{ t.running }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" onClick="{{ stopTimer }}" data-id="{{ t.runId }}" aria-label="{{ t.timerAria }}" style="flex-shrink:0; min-width:64px; height:40px; padding:0 10px; border-radius:999px; border:1.5px solid {{ t.tBorder }}; background:{{ t.tBg }}; color:{{ t.tColor }}; font-family:'Nunito',sans-serif; font-weight:800; font-size:13.5px; white-space:nowrap; cursor:pointer; font-variant-numeric:tabular-nums;">{{ t.timerText }}</button>
+                  </sc-if>
+                  <sc-if value="{{ t.canDone }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ markDone }}" data-id="{{ t.id }}" aria-label="{{ t.doneLabel }}" style="flex-shrink:0; width:40px; height:40px; border:none; border-radius:50%; background:#3f5540; color:#fff; font-size:17px; font-weight:900; cursor:pointer;">✓</button>
+                  </sc-if>
+                  <button type="button" onClick="{{ openSheet }}" data-id="{{ t.id }}" data-menu-for="{{ t.id }}" aria-label="{{ t.menuLabel }}" aria-haspopup="dialog" style="flex-shrink:0; width:34px; height:40px; border:none; border-radius:10px; background:transparent; color:#3b4038; font-size:20px; font-weight:900; line-height:1; cursor:pointer; padding:0;">⋯</button>
                 </div>
               </sc-if>
             </div>
           </sc-for>
         </div>
 
-        <div style="margin-top:16px;"></div>
-        <sc-if value="{{ hasRisk }}" hint-placeholder-val="{{ false }}">
-          <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
-            <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-              <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:17px; color:#3b4038; white-space:nowrap;">⚑ {{ riskTitle }}</div>
-              <div style="font-size:12.5px; font-weight:700; color:#5d6455; flex:1; min-width:200px;">{{ riskSub }}</div>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <sc-for list="{{ riskItems }}" as="rk" hint-placeholder-count="2">
-                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:{{ rk.bg }}; border:1px solid {{ rk.border }}; border-radius:14px; padding:11px 14px;">
-                  <div style="width:8px; height:8px; border-radius:50%; background:{{ rk.dot }}; flex-shrink:0;"></div>
-                  <div style="font-size:11px; font-weight:900; letter-spacing:0.08em; color:{{ rk.color }}; white-space:nowrap;">{{ rk.tag }}</div>
-                  <div style="flex:1; min-width:190px;">
-                    <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ rk.name }}</div>
-                    <div style="font-size:12.5px; font-weight:600; color:#68705f; line-height:1.4;">{{ rk.why }}</div>
+        <sc-if value="{{ hasRiskShow }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:14px;">
+            <h2 style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:16px; margin:0 2px 6px; color:#3b4038;">⚑ {{ riskShowTitle }}</h2>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <sc-for list="{{ riskShow }}" as="rk" hint-placeholder-count="1">
+                <div style="display:flex; align-items:center; gap:8px; background:{{ rk.bg }}; border:1px solid {{ rk.border }}; border-radius:14px; padding:6px 6px 6px 12px;">
+                  <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:{{ rk.dot }}; flex-shrink:0;"></span>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-weight:800; font-size:14px; color:#3b4038;"><span style="font-size:11px; font-weight:900; letter-spacing:0.06em; color:{{ rk.color }};">{{ rk.tag }}</span> {{ rk.name }}</div>
+                    <div style="font-size:12.5px; font-weight:600; color:#5d6455; line-height:1.35;">{{ rk.why }}</div>
                   </div>
-                  <div onClick="{{ riskAct }}" data-id="{{ rk.id }}" data-kind="{{ rk.actKind }}" data-to="{{ rk.to }}" style="cursor:pointer; background:{{ rk.color }}; color:#fff; font-weight:800; font-size:12.5px; padding:9px 16px; border-radius:999px; white-space:nowrap;" style-hover="filter:brightness(1.1);">{{ rk.act }}</div>
-                  <div onClick="{{ riskSnooze }}" data-id="{{ rk.id }}" data-sev="{{ rk.sev }}" title="Hide this flag for a week" style="cursor:pointer; font-size:12.5px; font-weight:800; color:#5d6455;" style-hover="color:#5d6455;">Snooze</div>
+                  <button type="button" onClick="{{ riskAct }}" data-id="{{ rk.id }}" data-kind="{{ rk.actKind }}" data-to="{{ rk.to }}" style="flex-shrink:0; min-height:40px; padding:0 12px; border:none; border-radius:999px; background:{{ rk.color }}; color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:12.5px; cursor:pointer;">{{ rk.act }}</button>
+                  <button type="button" onClick="{{ riskSnooze }}" data-id="{{ rk.id }}" data-sev="{{ rk.sev }}" aria-label="Snooze this warning for a week" style="flex-shrink:0; min-height:40px; padding:0 8px; border:none; background:transparent; color:#5d6455; font-family:'Nunito',sans-serif; font-weight:800; font-size:12.5px; cursor:pointer;">Snooze</button>
                 </div>
               </sc-for>
             </div>
@@ -1462,7 +1446,7 @@ save(patch, entry) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261213-ui2';
+  BUILD = 'sk-20261213-ui3';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -2025,6 +2009,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const late = items.filter(i => i.sev === 'late').length;
     return {
       riskItems: items, hasRisk: items.length > 0,
+      // Missed cycles already lead the Today list, so the flags card shows only the rest.
+      riskShow: items.filter(i => i.sev !== 'late'), hasRiskShow: items.some(i => i.sev !== 'late'),
+      riskShowTitle: (n => `${n} ${n > 1 ? 'cycles need' : 'cycle needs'} a nudge`)(items.filter(i => i.sev !== 'late').length),
       riskTitle: late ? `${late} cycle${late > 1 ? 's' : ''} already missed` : `${items.length} cycle${items.length > 1 ? 's' : ''} at risk`,
       riskSub: late ? 'Clear these first — everything behind them shifts.' : 'Nothing missed yet. Adjust now and it stays that way.',
       riskAct: e => {
@@ -2103,6 +2090,14 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     if (/futon|aircon|wardrobe|closet|bedsheet/.test(s)) return 40;
     return 20;
   }
+
+  /* Room cleaning comes before washing on Today. A cycle's own prio wins; without one,
+     laundry-type names (clothes, socks, sheets, towels) are 'normal', everything else 'high'. */
+  prioOf(c) {
+    if (c && (c.prio === 'high' || c.prio === 'normal')) return c.prio;
+    return /cloth|laundry|sock|sheet|pillow|towel|duvet/i.test((c && c.name) || '') ? 'normal' : 'high';
+  }
+
   startTimer(label, mins, cycleId) {
     mins = Math.max(1, Math.min(600, Math.round(mins) || 20));
     if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
@@ -2464,18 +2459,50 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         bg: on ? '#e7eee4' : '#fff', border: on ? '#3f5540' : '#cfd4c2', color: on ? '#2e4030' : '#3b4038' };
     }) : [];
 
-    // --- Today list: due now (with check-in tidy-ups), done today, coming up ---
-    const row = t => ({ ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true,
-      canDone: !t._doneToday, op: t._doneToday ? '0.72' : '1', border: t._days < 0 && !t._doneToday ? '#efc6d4' : '#e0e3d6',
-      menuLabel: `More options for ${t.name}` });
-    const head = (key, title, n) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, title, count: n ? String(n) : '' });
-    const tidyRows = tidyOpen.map(x => ({ key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false,
-      name: `Tidy the ${x.name.toLowerCase()}`, sub: `It didn't match its standard photo on ${this.fmtDate(x.ts)}` }));
-    const T = ctx.tasks, dueNow = T.filter(t => t._days <= 0 && !t._doneToday), doneToday = T.filter(t => t._doneToday), later = T.filter(t => t._days > 0 && !t._doneToday);
-    const taskRows = [head('h-due', 'Due now', dueNow.length + tidyRows.length), ...tidyRows, ...dueNow.map(row)];
+    // --- Today list: one-line rows, each with its timer ready ---
+    // Order: missed first, then high priority (room cleaning), then normal (washing).
+    const tNow = Date.now(), runFor = {};
+    (S.timers || []).forEach(tm => { if (tm.cycleId) runFor['c:' + tm.cycleId] = tm; else runFor['l:' + tm.label] = tm; });
+    const clock = ms => { const sec = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+    const timerBits = (tm, mins, name) => tm ? {
+      running: true, notRunning: false, runId: tm.id,
+      timerText: tm.endsAt > tNow ? '■ ' + clock(tm.endsAt - tNow) : '■ done',
+      timerAria: `Stop the ${name} timer`,
+      tBg: '#3f5540', tColor: '#fff', tBorder: '#3f5540'
+    } : {
+      running: false, notRunning: true, runId: '',
+      timerText: `▶ ${mins}m`, timerAria: `Start a ${mins} minute timer for ${name}`,
+      tBg: '#fff', tColor: '#3f5540', tBorder: '#9fb59a'
+    };
+    const shape = list => list.map((r, i) => ({ ...r,
+      bt: i === 0 ? '1px' : '0', rad: list.length === 1 ? '14px' : i === 0 ? '14px 14px 0 0' : i === list.length - 1 ? '0 0 14px 14px' : '0' }));
+    const row = t => {
+      const late = t._days < 0 && !t._doneToday;
+      const tag = late ? `${-t._days}d late` : t._doneToday ? 'done' : t._days > 0 ? `in ${t._days}d` : '';
+      const extra = t.prio === 'normal' ? ' 🧺' : '';
+      const dry = t.hasDry && !t._doneToday ? (t.dryFix ? ' ☔' : ' ☀︎') : '';
+      return { ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true,
+        canDone: !t._doneToday, op: t._doneToday ? '0.6' : '1', rowBg: late ? '#fdf4f7' : '#fff',
+        dot: late ? '#d95c8a' : t.prio === 'high' ? '#5c7a58' : '#b5b9aa',
+        tag: (tag + extra + dry).trim(), tagColor: late ? '#a83e66' : '#5d6455',
+        menuLabel: `More options for ${t.name}`,
+        ...timerBits(t._doneToday ? null : runFor['c:' + t.id], t.sugMins, t.name), ...(t._doneToday ? { notRunning: false, running: false } : {}) };
+    };
+    const head = (key, title, n, first) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, title, count: n ? String(n) : '', headMargin: first ? '2px' : '14px' });
+    const tidyRows = tidyOpen.map(x => {
+      const name = `Tidy the ${x.name.toLowerCase()}`;
+      return { key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false,
+        name, sub: `It didn't match its standard photo on ${this.fmtDate(x.ts)}`, sugMins: '15', op: '1', rowBg: '#fff',
+        ...timerBits(runFor['l:' + name], '15', name) };
+    });
+    const rank = t => (t._days < 0 ? 0 : 2) + (t.prio === 'high' ? 0 : 1);
+    const byPrio = (a, b) => rank(a) - rank(b) || a._days - b._days;
+    const T = ctx.tasks, dueNow = T.filter(t => t._days <= 0 && !t._doneToday).sort(byPrio), doneToday = T.filter(t => t._doneToday), later = T.filter(t => t._days > 0 && !t._doneToday);
+    const missed = dueNow.filter(t => t._days < 0), dueRest = dueNow.filter(t => t._days >= 0);
+    const taskRows = [head('h-due', 'Due now', dueNow.length + tidyRows.length, true), ...shape([...missed.map(row), ...tidyRows, ...dueRest.map(row)])];
     if (!dueNow.length && !tidyRows.length) taskRows.push({ key: 'empty', isEmpty: true, isHead: false, isTask: false, isTidy: false, text: 'Nothing due right now. Enjoy the clean room.' });
-    if (doneToday.length) taskRows.push(head('h-done', 'Done today', doneToday.length), ...doneToday.map(row));
-    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length), ...later.map(row));
+    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length), ...shape(later.map(row)));
+    if (doneToday.length) taskRows.push(head('h-done', 'Done today', doneToday.length), ...shape(doneToday.map(row)));
 
     // --- ⋯ sheet for one cycle ---
     const sc = S.sheetFor ? (S.cycles || []).find(c => c.id === S.sheetFor) : null;
@@ -2506,7 +2533,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       },
       sheetOpen: !!sc, sheetMain: !!sc && !S.sheetDel, sheetDel: !!sc && !!S.sheetDel,
       sheetId: sc ? sc.id : '', sheetTitle: sc ? sc.name : '',
-      sheetSub: st ? `${st.dueLabel} · every ${sc.days} days` : '',
+      sheetSub: st ? `${st.dueLabel} · every ${sc.days} days` + (st.hasDry ? ` · ${st.dryFlag}${st.dryFix ? '. ' + st.dryFix : ''}` : '') : '',
+      sheetPrio: sc && this.prioOf(sc) === 'high' ? 'High' : 'Normal',
+      sheetPrioSub: sc && this.prioOf(sc) === 'high' ? 'Shows before washing on Today.' : 'Shows after room cleaning on Today.',
       sheetMins: st ? st.pickOpts.map(p => ({ ...p, id: sc.id, label: p.label.replace(' ·', ' (suggested)') })) : [],
       sheetWk: sc && sc.wk ? 'On' : 'Off', sheetWkPressed: sc && sc.wk ? 'true' : 'false',
       sheetWkBg: sc && sc.wk ? '#3f5540' : '#eef0e4', sheetWkColor: sc && sc.wk ? '#fff' : '#3b4038',
@@ -3104,6 +3133,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         }
       }
       return { id: c.id, name: c.name, sub: `Every ${c.days} days · last done ${this.fmtDate(c.last)}`,
+        prio: this.prioOf(c), sugMins: String(sug),
         dryFlag, dryFix, hasDry: !!dryFlag,
         dryBg: dryFix ? '#fbe9f0' : '#e6f2e7', dryColor: dryFix ? '#a83e66' : '#276b43',
         picking: S.timerPick === c.id,
@@ -3248,6 +3278,13 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           points: S.points + 10,
           notice: strict ? 'Done. Next cycle scheduled.' : 'Nice work! +10 points — cycle regenerated.'
         }, { kind: 'done', text: `Done: ${cyc ? cyc.name : 'cycle'} (+10) — next in ${cyc ? cyc.days : '?'} days` });
+      },
+      togglePrio: e => {
+        const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id); if (!cyc) return;
+        const next = this.prioOf(cyc) === 'high' ? 'normal' : 'high';
+        const text = `${cyc.name} is now ${next === 'high' ? 'high priority' : 'normal priority'}`;
+        this.closeTransient();
+        this.save({ cycles: S.cycles.map(c => c.id === id ? { ...c, prio: next } : c), notice: text + '.' }, { kind: 'change', text });
       },
       toggleWk: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id);
