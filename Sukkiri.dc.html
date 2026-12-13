@@ -23,10 +23,12 @@ html, body { margin:0; padding:0; background:#f1f2ea; }
 *, *::before, *::after { box-sizing: border-box; }
 a { color:#5c7a58; } a:hover { color:#b03f69; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-@keyframes floaty2 { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(9px) scale(1.06); } }
-@keyframes twinkle { 0%, 100% { opacity:0.25; transform:scale(0.7); } 50% { opacity:1; transform:scale(1.15); } }
-@keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(9px, -5px); } }
+/* When the phone asks for less motion, nothing slides or animates except the small
+   loading spinner, which only shows while something is actually loading. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  *:not([data-spinner]) { animation: none !important; }
+}
 input::placeholder { color:#5d6455; }
 @page { margin: 10mm; }
 /* Print-sheet geometry lives in custom properties on the root element (React owns the
@@ -276,18 +278,18 @@ html.sk-measure .sk-page { height: auto !important; }
 
         <div style="background:#fcfcf9; border:1px solid #e0e3d6; border-radius:20px; padding:16px; margin-top:14px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
-            <div onClick="{{ cPrev }}" style="cursor:pointer; font-size:18px; font-weight:800; color:#5d6455; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;">‹</div>
+            <button type="button" onClick="{{ cPrev }}" aria-label="Previous month" title="Previous month" style="cursor:pointer; background:none; border:none; font-family:'Nunito',sans-serif; min-width:44px; min-height:40px; font-size:18px; font-weight:800; color:#5d6455; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;"><span aria-hidden="true">‹</span></button>
             <div style="font-family:'Zen Maru Gothic',sans-serif; font-weight:900; font-size:19px; color:#3b4038;">{{ cMonthLabel }}</div>
-            <div onClick="{{ cNext }}" style="cursor:pointer; font-size:18px; font-weight:800; color:#5d6455; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;">›</div>
+            <button type="button" onClick="{{ cNext }}" aria-label="Next month" title="Next month" style="cursor:pointer; background:none; border:none; font-family:'Nunito',sans-serif; min-width:44px; min-height:40px; font-size:18px; font-weight:800; color:#5d6455; padding:2px 12px; border-radius:10px;" style-hover="background:#f1f2ea; color:#3b4038;"><span aria-hidden="true">›</span></button>
           </div>
-          <div style="display:flex; justify-content:center; gap:6px; margin-bottom:12px;">
+          <div role="group" aria-label="Calendar icon style" style="display:flex; justify-content:center; gap:6px; margin-bottom:12px;">
             <sc-for list="{{ symThemes }}" as="t" hint-placeholder-count="3">
-              <div onClick="{{ setSymTheme }}" data-id="{{ t.id }}" style="cursor:pointer; display:flex; align-items:center; justify-content:center; width:38px; height:32px; border-radius:10px; background:{{ t.bg }}; border:1.5px solid {{ t.border }};" style-hover="border-color:#8aa882;">
-                <span style="display:inline-flex; align-items:center; background:{{ t.inner }}; border-radius:5px; padding:{{ t.innerPad }};">
+              <button type="button" onClick="{{ setSymTheme }}" data-id="{{ t.id }}" aria-label="{{ t.label }}" title="{{ t.label }}" aria-pressed="{{ t.pressed }}" style="cursor:pointer; font-family:'Nunito',sans-serif; padding:0; display:flex; align-items:center; justify-content:center; width:44px; height:40px; border-radius:10px; background:{{ t.bg }}; border:1.5px solid {{ t.border }};" style-hover="border-color:#8aa882;">
+                <span aria-hidden="true" style="display:inline-flex; align-items:center; background:{{ t.inner }}; border-radius:5px; padding:{{ t.innerPad }};">
                   <svg viewBox="0 0 24 24" width="{{ t.size }}" height="{{ t.size }}" style="display:{{ t.showG }};"><path d="{{ t.path }}" fill="#2980b9"></path></svg>
                   <span style="display:{{ t.showE }}; font-size:16px; line-height:1;">{{ t.emoji }}</span>
                 </span>
-              </div>
+              </button>
             </sc-for>
           </div>
           <div style="display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; margin-bottom:5px;">
@@ -393,7 +395,7 @@ html.sk-measure .sk-page { height: auto !important; }
               <div style="display:flex; align-items:flex-start; gap:9px; background:#fbe9f0; border:1px solid #f2cdda; border-radius:12px; padding:9px 12px; margin-bottom:6px;">
                 <span style="font-size:12px; font-weight:800; color:#a83e66; flex:none; margin-top:2px;">{{ n.time }}</span>
                 <span style="flex:1; min-width:0; font-size:13.5px; font-weight:700; color:#3b4038; line-height:1.5; text-wrap:pretty;">{{ n.text }}</span>
-                <span onClick="{{ delNote }}" data-id="{{ n.id }}" style="cursor:pointer; font-size:12px; font-weight:800; color:#a83e66; flex:none;" style-hover="color:#a83e66;">✕</span>
+                <button type="button" onClick="{{ delNote }}" data-id="{{ n.id }}" aria-label="Delete this note" title="Delete this note" style="cursor:pointer; background:none; border:none; font-family:'Nunito',sans-serif; min-width:36px; min-height:36px; padding:0; font-size:13px; font-weight:800; color:#a83e66; flex:none; border-radius:8px;" style-hover="background:#fbe9f0;"><span aria-hidden="true">✕</span></button>
               </div>
             </sc-for>
             <sc-for list="{{ selAuto }}" as="a" hint-placeholder-count="0">
@@ -467,13 +469,12 @@ html.sk-measure .sk-page { height: auto !important; }
             <div style="flex:1; min-width:170px;">
               <div style="font-weight:800; font-size:14.5px; color:#3b4038;">{{ cloudTitle }}</div>
               <div style="font-size:12.5px; color:#5d6455; font-weight:600;">{{ cloudSub }}</div>
-              <div style="font-size:12px; color:#5d6455; font-weight:700;">Build {{ buildId }}</div>
             </div>
             <sc-if value="{{ cloudSignedIn }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <div onClick="{{ cloudPush }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #5c7a58; color:#5c7a58; white-space:nowrap;" style-hover="background:#e7eee4;">Back up now</div>
                 <div onClick="{{ cloudPull }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455; white-space:nowrap;" style-hover="background:#f4f5ec;">Restore</div>
-                <div onClick="{{ pushNow }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455; white-space:nowrap;" style-hover="background:#f4f5ec;">Push cycles to calendar</div>
+                <div onClick="{{ pushNow }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; border:1.5px solid #cfd4c2; color:#5d6455; white-space:nowrap;" style-hover="background:#f4f5ec;">Send cycles to Calendar</div>
                 <div onClick="{{ cloudOut }}" style="cursor:pointer; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:999px; color:#a83e66; white-space:nowrap;" style-hover="color:#a83e66;">Sign out</div>
               </div>
             </sc-if>
@@ -513,8 +514,13 @@ html.sk-measure .sk-page { height: auto !important; }
           <sc-if value="{{ locEditable }}" hint-placeholder-val="{{ true }}">
             <div onClick="{{ saveLoc }}" style="display:inline-block; cursor:pointer; margin-top:16px; font-size:13.5px; font-weight:800; color:#fff; background:#5c7a58; border-radius:12px; padding:11px 22px;" style-hover="background:#4c6849;">Save location & refresh weather</div>
           </sc-if>
-          <div style="font-size:12.5px; font-weight:700; color:#5d6455; margin-top:12px;">{{ wxUpdated }} · shared under <code>app_location</code>, owner: {{ locOwner }}</div>
+          <div style="font-size:12.5px; font-weight:700; color:#5d6455; margin-top:12px;">{{ wxUpdated }} · Your other apps use this same location.</div>
         </div>
+
+        <details style="margin-top:16px; font-size:12.5px; color:#5d6455;">
+          <summary style="cursor:pointer; font-weight:800; padding:6px 0;">About this app</summary>
+          <div style="font-weight:700; padding:4px 0 0;">Version {{ buildId }}</div>
+        </details>
       </div>
     </sc-if>
 
@@ -769,7 +775,7 @@ html.sk-measure .sk-page { height: auto !important; }
             <div>
               <sc-if value="{{ inspecting }}" hint-placeholder-val="{{ false }}">
                 <div style="display:flex; align-items:center; gap:10px; color:#a83e66; font-weight:800; font-size:14px;">
-                  <div style="width:18px; height:18px; border:3px solid #f2cdda; border-top-color:#b03f69; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+                  <div data-spinner="1" style="width:18px; height:18px; border:3px solid #f2cdda; border-top-color:#b03f69; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
                   Inspecting your room…
                 </div>
               </sc-if>
@@ -1456,7 +1462,7 @@ save(patch, entry) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261213-ui1';
+  BUILD = 'sk-20261213-ui2';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1466,7 +1472,7 @@ save(patch, entry) {
 
   async initCloud() {
     for (let i = 0; i < 40 && !(window.supabase && window.supabase.createClient); i++) await new Promise(r => setTimeout(r, 150));
-    if (!(window.supabase && window.supabase.createClient)) { this.cloudState('off', 'Cloud library unavailable — local only.'); return; }
+    if (!(window.supabase && window.supabase.createClient)) { this.cloudState('off', 'Online backup isn’t available right now. Saving on this device only.'); return; }
     this.sb = window.supabase.createClient(this.SB_URL, this.SB_KEY, { global: { headers: { 'x-akatsuki-app': 'sukkiri' } } });
     if (window.AkatsukiBroadcast) window.AkatsukiBroadcast(this.sb, 'sukkiri').start();
     for (let i = 0; i < 20 && !window.SukkiriHub; i++) await new Promise(r => setTimeout(r, 150));
@@ -1485,7 +1491,7 @@ save(patch, entry) {
         const su = sess && sess.user;
         if (ev === 'SIGNED_IN' && su && this.uidCloud !== su.id) this.onSignedIn(su);
       });
-    } catch (e) { this.cloudState('off', 'Cloud unreachable — local only.'); }
+    } catch (e) { this.cloudState('off', 'Can’t reach online backup. Saving on this device only.'); }
   }
 
   payload() {
@@ -1549,7 +1555,7 @@ save(patch, entry) {
   }
 
   async cloudAuth(mode) {
-    if (!this.sb) { this.cloudState('err', 'Cloud not ready yet — try again.'); return; }
+    if (!this.sb) { this.cloudState('err', 'Online backup is still starting. Try again in a moment.'); return; }
     const email = (this.state.form.cloudEmail || '').trim(), password = this.state.form.cloudPass || '';
     if (!email || !password) { this.cloudState('err', 'Enter your email and password.'); return; }
     this.cloudState('busy', mode === 'up' ? 'Creating account…' : 'Signing in…');
@@ -1570,7 +1576,7 @@ save(patch, entry) {
   }
 
   async cloudGoogleAuth() {
-    if (!this.sb) { this.cloudState('err', 'Cloud not ready yet — try again.'); return; }
+    if (!this.sb) { this.cloudState('err', 'Online backup is still starting. Try again in a moment.'); return; }
     this.cloudState('busy', 'Opening Google…');
     const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
     if (error) this.cloudState('err', error.message);
@@ -2739,9 +2745,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       /* Symbol theme — three icon-only treatments so you can find which one actually
          gets you moving. No labels: each swatch IS its own preview. */
       symThemes: [
-        { id: 'glyph', kind: 'g' }, { id: 'emoji', kind: 'e' }, { id: 'bold', kind: 'b' }
+        { id: 'glyph', kind: 'g', label: 'Line icons' }, { id: 'emoji', kind: 'e', label: 'Emoji icons' }, { id: 'bold', kind: 'b', label: 'Bold icons' }
       ].map(t => ({
-        id: t.id,
+        id: t.id, label: t.label, pressed: theme === t.id ? 'true' : 'false',
         path: this.CYC_GLYPH.shirt, emoji: this.CYC_EMOJI.shirt,
         showG: t.kind === 'e' ? 'none' : 'block',
         showE: t.kind === 'e' ? 'inline' : 'none',
@@ -2830,8 +2836,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       locOwner: loc.owner || 'sukkiri',
       locLocked: locked, locEditable: !locked,
       locStatus: locked
-        ? `Owned by "${loc.owner}" — edit it there. Sukkiri reads it for weather and garbage rules.`
-        : 'Sukkiri is editing this for now. When your home-profile app claims it, these fields turn read-only automatically.',
+        ? 'Another of your apps looks after your location, so change it there. Sukkiri uses it for weather and garbage days.'
+        : 'You can set your location here. If another of your apps takes it over later, these fields become read-only.',
       locStatusBg: locked ? '#f4f5ec' : '#f7edd8',
       locStatusColor: locked ? '#7c8274' : '#9a6c1c',
       onLocLabel: setField('label'), onLocLat: setField('lat'), onLocLon: setField('lon'),
