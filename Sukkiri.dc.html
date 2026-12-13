@@ -2081,13 +2081,6 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       }
     } catch (e) {}
   }
-  /* Room cleaning comes before washing on Today. A cycle's own prio wins; without one,
-     laundry-type names (clothes, socks, sheets, towels) are 'normal', everything else 'high'. */
-  prioOf(c) {
-    if (c && (c.prio === 'high' || c.prio === 'normal')) return c.prio;
-    return /cloth|laundry|sock|sheet|pillow|towel|duvet/i.test((c && c.name) || '') ? 'normal' : 'high';
-  }
-
   minsFor(name) {
     const s = (name || '').toLowerCase();
     if (/cloth|wash|laundry|sock/.test(s)) return 45;
@@ -2097,6 +2090,14 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     if (/futon|aircon|wardrobe|closet|bedsheet/.test(s)) return 40;
     return 20;
   }
+
+  /* Room cleaning comes before washing on Today. A cycle's own prio wins; without one,
+     laundry-type names (clothes, socks, sheets, towels) are 'normal', everything else 'high'. */
+  prioOf(c) {
+    if (c && (c.prio === 'high' || c.prio === 'normal')) return c.prio;
+    return /cloth|laundry|sock|sheet|pillow|towel|duvet/i.test((c && c.name) || '') ? 'normal' : 'high';
+  }
+
   startTimer(label, mins, cycleId) {
     mins = Math.max(1, Math.min(600, Math.round(mins) || 20));
     if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }

@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url)),stage=path.join(root,'access/.n5c-stage');
 const pins={
- 'Sukkiri.dc.html':'99753bfaf0b1d6d694a9241121586f60f120ca29',
+ 'Sukkiri.dc.html':'dcf8d1bfcc0b6f821349f11de365c6f1db864741',
  'js/adapters/sukkiri-adapter.js':'5235ed08fc4b2c826ad766db368790dfbed50ace',
  'js/akatsuki-client.js':'cdda0bbcc93872031dc02de43069e7c0d8815b6c',
  'support.js':'cb009b69ec6b5e00f48c6287a587fe7e0c6c421b'
