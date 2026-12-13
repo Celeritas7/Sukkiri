@@ -3196,6 +3196,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       ...this.calVals(S), ...this.settingsVals(S),
       todayLabel: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
       coachMsg,
+      // Plain task list kept for callers outside the template (the access preview).
+      todayTasks: tasks,
       ...(() => {
         // Health is what the rest of the screen says: overdue cycles, open risk flags
         // (missed > clash/stack > slipping) and a recent penalty all pull it down.

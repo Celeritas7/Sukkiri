@@ -717,6 +717,7 @@ try{
    const rule=C.projection(app.state,c=>app.dkey(app.dueAt(c).getTime()),app.CAL_COL).garbage[0];
    return F.legacy(F.A,C.target('garbage',''),{op:'put',value:[{...rule,icon:'constructor'}]});
   });
+  if(!(await original('goNav','[data-id="settings"]').isVisible())){await original('goNav','[data-id="more"]').click();await idle(x);}
   await original('goNav','[data-id="settings"]').click();await idle(x);
   await original('pushNow').click();await idle(x);
   await x.waitForFunction(()=>!!SkN5CPreview.context.inventory.garbage&&!SkN5CPreview.context.recoveryFlight);
