@@ -2160,7 +2160,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       startCycleTimer: e => {
         const ds = e.currentTarget.dataset, c = (S.cycles || []).find(x => x.id === ds.id);
         if (!c) return;
-        this.setState({ timerPick: '', sheetFor: '', sheetDel: false });
+        this.setState({ timerPick: '' }); this.closeTransient();
         this.startTimer(c.name, parseInt(ds.mins, 10) || this.minsFor(c.name), c.id);
       },
       extendTimer: e => {
@@ -2526,7 +2526,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       saveTabs: () => {
         const d = Array.isArray(S.tabDraft) ? S.tabDraft : [];
         if (d.length !== 4) return;
-        this.setState({ tabDraft: null });
+        this.closeTransient();
         this.save({ tabs: d, notice: 'Bottom tabs saved.' }, { kind: 'change', text: 'Bottom tabs: ' + d.map(id => SCREENS[id][0]).join(', ') });
       },
       stdStepTitle: std === areas.length ? `Standard photos: all ${areas.length} spots done` : `Step 1 · Standard photos: ${std} of ${areas.length} spots`,
@@ -2545,6 +2545,16 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         this.save({ areas: S.areas.map(x => x.id === id ? { ...x, verdict: null, verdictSig: null } : x), tidy: tidyOpen.filter(t => t.area !== id) });
       }
     };
+  }
+
+  // Close an open menu or tab picker before a save. Only touches keys that are set,
+  // so a state that never opened them is saved exactly as it was loaded.
+  closeTransient() {
+    const st = this.state || {}, p = {};
+    if (st.sheetFor) p.sheetFor = '';
+    if (st.sheetDel) p.sheetDel = false;
+    if (st.tabDraft) p.tabDraft = null;
+    if (Object.keys(p).length) this.setState(p);
   }
 
   suppliesVals(S, now) {
@@ -3183,7 +3193,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const selCount = selOpen.length, selYen = selOpen.reduce((a, i) => a + (i.price || 0), 0);
 
     return {
-      goNav: e => { const id = e.currentTarget.dataset.id; this.setState({ sheetFor: '', sheetDel: false, tabDraft: null }); this.save({ screen: id, notice: '' }); },
+      goNav: e => { const id = e.currentTarget.dataset.id; this.closeTransient(); this.save({ screen: id, notice: '' }); },
       goCheckin: () => this.save({ screen: 'checkin' }),
       points: String(S.points), streak: String(S.streak),
       isToday: S.screen === 'today', isCheckin: S.screen === 'checkin', isReports: S.screen === 'reports',
@@ -3236,7 +3246,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       toggleWk: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id);
         const text = (cyc ? cyc.name : 'Cycle') + (cyc && cyc.wk ? ' can now fall on any day' : ' moved to weekends');
-        this.setState({ sheetFor: '', sheetDel: false });
+        this.closeTransient();
         this.save({ cycles: S.cycles.map(c => c.id === id ? { ...c, wk: !c.wk } : c), notice: text + '.' }, { kind: 'change', text });
       },
       // Delete is two taps away (⋯ then confirm) and can be undone from the message for 6 seconds.
@@ -3245,7 +3255,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         if (!cyc) return;
         const notice = `Deleted "${cyc.name}".`;
         this._undo = { notice, cycle: cyc, index: idx };
-        this.setState({ sheetFor: '', sheetDel: false });
+        this.closeTransient();
         this.save({ cycles: S.cycles.filter(c => c.id !== id), removedIds: [...new Set([...(S.removedIds || []), id])], notice }, { kind: 'change', text: `Removed cycle ${cyc.name}` });
       },
       form: S.form,
