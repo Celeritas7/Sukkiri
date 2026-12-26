@@ -420,11 +420,14 @@ try{
  try{
   const {p:x,errors,external,consoleErrors}=await pageFor(runtimeCtx,1280,'runtime.html');
   const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
-  const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
+  // Due tasks sit in area folders on Today; open the closed ones when a
+  // target row is not shown.
+  const unfold=async()=>{for(let i=0;i<6;i++){const f=x.locator('#runtime-host [data-area-toggle][aria-expanded="false"]').first();if(!(await f.count()))break;await f.click();await idle(x);}};
+  const actual=async(name,selector='')=>{if(!(await original(name,selector).count()))await unfold();await original(name,selector).click();await idle(x);};
   // Screens off the bottom bar are reached through More; a cycle's weekend
   // switch lives in its ⋯ sheet.
   const nav=async id=>{if(!(await original('goNav','[data-id="'+id+'"]').isVisible()))await actual('goNav','[data-id="more"]');await actual('goNav','[data-id="'+id+'"]');};
-  const weekend=async id=>{await x.locator('#runtime-host [data-menu-for="'+id+'"]').click();await idle(x);await actual('toggleWk','[data-id="'+id+'"]');};
+  const weekend=async id=>{if(!(await x.locator('#runtime-host [data-menu-for="'+id+'"]').count()))await unfold();await x.locator('#runtime-host [data-menu-for="'+id+'"]').click();await idle(x);await actual('toggleWk','[data-id="'+id+'"]');};
   await x.locator('#sign-a').click();await idle(x);
   assert.equal(await x.evaluate(()=>React.version),'18.3.1');
   assert.equal(await x.evaluate(()=>typeof SkN5CComponent),'undefined');
@@ -552,11 +555,14 @@ try{
  try{
   const {p:x,errors,external,consoleErrors}=await pageFor(noticeCtx,390,'runtime.html');
   const original=(name,selector='')=>x.locator('#runtime-host [data-g2-action="'+name+'"]'+selector).first();
-  const actual=async(name,selector='')=>{await original(name,selector).click();await idle(x);};
+  // Due tasks sit in area folders on Today; open the closed ones when a
+  // target row is not shown.
+  const unfold=async()=>{for(let i=0;i<6;i++){const f=x.locator('#runtime-host [data-area-toggle][aria-expanded="false"]').first();if(!(await f.count()))break;await f.click();await idle(x);}};
+  const actual=async(name,selector='')=>{if(!(await original(name,selector).count()))await unfold();await original(name,selector).click();await idle(x);};
   // Screens off the bottom bar are reached through More; a cycle's weekend
   // switch lives in its ⋯ sheet.
   const nav=async id=>{if(!(await original('goNav','[data-id="'+id+'"]').isVisible()))await actual('goNav','[data-id="more"]');await actual('goNav','[data-id="'+id+'"]');};
-  const weekend=async id=>{await x.locator('#runtime-host [data-menu-for="'+id+'"]').click();await idle(x);await actual('toggleWk','[data-id="'+id+'"]');};
+  const weekend=async id=>{if(!(await x.locator('#runtime-host [data-menu-for="'+id+'"]').count()))await unfold();await x.locator('#runtime-host [data-menu-for="'+id+'"]').click();await idle(x);await actual('toggleWk','[data-id="'+id+'"]');};
   const durable=()=>x.evaluate(async()=>({
    slots:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),
    privateA:await SkN5C.createPrivateStore().get(SkN5CPreview.fixture.A),

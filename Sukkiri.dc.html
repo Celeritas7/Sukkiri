@@ -276,6 +276,11 @@ html.sk-measure .sk-page { height: auto !important; }
                 <button type="button" onClick="{{ startCycleTimer }}" data-id="{{ po.id }}" data-mins="{{ po.mins }}" style="min-height:44px; min-width:56px; padding:0 12px; border-radius:var(--r-pill); border:1.5px solid {{ po.border }}; background:{{ po.bg }}; color:{{ po.color }}; font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:var(--fs-stats); cursor:pointer;">{{ po.label }}</button>
               </sc-for>
             </div>
+            <button type="button" onClick="{{ cycleArea }}" data-id="{{ sheetId }}" aria-label="Folder: {{ sheetArea }}. Tap to move it to the next folder" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid var(--border); border-radius:var(--r-panel); background:#fff; padding:8px 14px; cursor:pointer; font-family:var(--b-font),var(--jp-font),sans-serif; margin-bottom:10px;">
+              <span aria-hidden="true" style="font-size:20px;">📁</span>
+              <span style="flex:1;"><span style="display:block; font-weight:800; font-size:var(--fs-input); color:var(--txt);">Folder</span><span style="display:block; font-size:var(--fs-control); font-weight:600; color:var(--txt2);">Tap to move it to another folder on Today.</span></span>
+              <span style="font-weight:900; font-size:var(--fs-control); padding:5px 12px; border-radius:var(--r-pill); background:var(--surface-sunken); color:var(--txt); white-space:nowrap;">{{ sheetArea }}</span>
+            </button>
             <button type="button" onClick="{{ togglePrio }}" data-id="{{ sheetId }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid var(--border); border-radius:var(--r-panel); background:#fff; padding:8px 14px; cursor:pointer; font-family:var(--b-font),var(--jp-font),sans-serif; margin-bottom:10px;">
               <span aria-hidden="true" style="font-size:20px;">⭐</span>
               <span style="flex:1;"><span style="display:block; font-weight:800; font-size:var(--fs-input); color:var(--txt);">Priority</span><span style="display:block; font-size:var(--fs-control); font-weight:600; color:var(--txt2);">{{ sheetPrioSub }}</span></span>
@@ -286,7 +291,28 @@ html.sk-measure .sk-page { height: auto !important; }
               <span style="flex:1;"><span style="display:block; font-weight:800; font-size:var(--fs-input); color:var(--txt);">Weekends only</span><span style="display:block; font-size:var(--fs-control); font-weight:600; color:var(--txt2);">{{ sheetWkSub }}</span></span>
               <span style="font-weight:900; font-size:var(--fs-control); padding:5px 12px; border-radius:var(--r-pill); background:{{ sheetWkBg }}; color:{{ sheetWkColor }};">{{ sheetWk }}</span>
             </button>
+            <button type="button" onClick="{{ askEdit }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid var(--border); border-radius:var(--r-panel); background:#fff; padding:8px 14px; cursor:pointer; font-family:var(--b-font),var(--jp-font),sans-serif; margin-bottom:10px;">
+              <span aria-hidden="true" style="font-size:20px;">✏️</span>
+              <span style="flex:1;"><span style="display:block; font-weight:800; font-size:var(--fs-input); color:var(--txt);">Edit name and interval</span><span style="display:block; font-size:var(--fs-control); font-weight:600; color:var(--txt2);">Keeps its history, points and calendar link.</span></span>
+            </button>
+            <button type="button" onClick="{{ skipRound }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:56px; text-align:left; border:1px solid var(--border); border-radius:var(--r-panel); background:#fff; padding:8px 14px; cursor:pointer; font-family:var(--b-font),var(--jp-font),sans-serif; margin-bottom:10px;">
+              <span aria-hidden="true" style="font-size:20px;">⏭</span>
+              <span style="flex:1;"><span style="display:block; font-weight:800; font-size:var(--fs-input); color:var(--txt);">Skip this round</span><span style="display:block; font-size:var(--fs-control); font-weight:600; color:var(--txt2);">{{ sheetSkipSub }}</span></span>
+            </button>
             <button type="button" onClick="{{ askDelete }}" style="display:flex; align-items:center; gap:12px; width:100%; min-height:52px; text-align:left; border:none; border-radius:var(--r-panel); background:transparent; padding:8px 14px; cursor:pointer; font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:var(--fs-input); color:var(--sk-danger);">Delete this cycle…</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ sheetEditing }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <label for="sk-ed-name" style="display:block; font-weight:800; font-size:var(--fs-control); color:var(--txt); margin:0 0 6px;">Name</label>
+            <input id="sk-ed-name" value="{{ sheetEdName }}" onChange="{{ onEdName }}" style="width:100%; box-sizing:border-box; min-height:48px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); background:var(--input-bg); color:var(--txt); outline:none; margin-bottom:12px;">
+            <label for="sk-ed-days" style="display:block; font-weight:800; font-size:var(--fs-control); color:var(--txt); margin:0 0 6px;">Repeat every (days)</label>
+            <input id="sk-ed-days" type="number" min="1" max="365" inputmode="numeric" value="{{ sheetEdDays }}" onChange="{{ onEdDays }}" style="width:100%; box-sizing:border-box; min-height:48px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); background:var(--input-bg); color:var(--txt); outline:none;">
+            <div style="font-size:var(--fs-control); font-weight:600; color:var(--txt2); margin:6px 0 14px;">That works out as: {{ sheetEdHint }}</div>
+            <div style="display:flex; gap:10px;">
+              <button type="button" onClick="{{ cancelEdit }}" style="flex:1; min-height:48px; border:1.5px solid var(--border); border-radius:var(--r-pill); background:#fff; color:var(--txt); font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:var(--fs-input); cursor:pointer;">Cancel</button>
+              <button type="button" onClick="{{ saveEdit }}" style="flex:1; min-height:48px; border:none; border-radius:var(--r-pill); background:var(--btn); color:#fff; font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:var(--fs-input); cursor:pointer;">Save</button>
+            </div>
           </div>
         </sc-if>
         <sc-if value="{{ sheetDel }}" hint-placeholder-val="{{ false }}">
@@ -666,12 +692,23 @@ html.sk-measure .sk-page { height: auto !important; }
                   <span style="font-size:var(--fs-control); font-weight:800; color:var(--txt2);">{{ t.count }}</span>
                 </div>
               </sc-if>
+              <sc-if value="{{ t.isFolder }}" hint-placeholder-val="{{ false }}">
+                <button type="button" onClick="{{ toggleArea }}" data-id="{{ t.area }}" data-area-toggle="{{ t.area }}" aria-expanded="{{ t.openAttr }}" aria-label="{{ t.aria }}" style="width:100%; min-height:54px; margin-top:{{ t.mt }}; display:flex; align-items:center; gap:10px; text-align:left; padding:6px 12px; background:var(--card-bg); border:1px solid {{ t.edge }}; border-bottom-width:0; border-radius:var(--r-panel) 14px 0 0; cursor:pointer; font-family:var(--b-font),var(--jp-font),sans-serif;">
+                  <span aria-hidden="true" style="font-size:22px;">{{ t.icon }}</span>
+                  <span style="flex:1; min-width:0;">
+                    <span style="display:block; font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:var(--fs-label); color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.title }} · {{ t.count }}</span>
+                    <span style="display:block; font-size:12.5px; font-weight:700; color:{{ t.sumColor }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.summary }}</span>
+                  </span>
+                  <span style="flex-shrink:0; min-height:36px; display:{{ t.pillShow }}; align-items:center; padding:0 12px; border-radius:var(--r-pill); background:color-mix(in srgb,var(--accent) 10%,var(--card-bg)); color:var(--txt); font-weight:800; font-size:var(--fs-control);">{{ t.toggleText }}</span>
+                </button>
+              </sc-if>
               <sc-if value="{{ t.isEmpty }}" hint-placeholder-val="{{ false }}">
                 <div style="background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--r-panel); padding:12px 14px; font-size:var(--fs-stats); font-weight:700; color:var(--txt2);">{{ t.text }}</div>
               </sc-if>
               <sc-if value="{{ t.isTidy }}" hint-placeholder-val="{{ false }}">
                 <div style="display:flex; align-items:center; gap:6px; min-height:48px; padding:0 4px 0 10px; background:{{ t.rowBg }}; border:1px solid var(--border); border-top-width:{{ t.bt }}; border-radius:{{ t.rad }}; opacity:{{ t.op }};">
                   <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:var(--sk-warn-dot); flex-shrink:0;"></span>
+                  <span style="flex-shrink:0; display:{{ t.labelShow }}; font-size:var(--fs-caps); font-weight:900; letter-spacing:0.04em; color:var(--txt);">{{ t.label }}</span>
                   <span title="{{ t.sub }}" style="flex:1; font-weight:800; font-size:var(--fs-input); color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">{{ t.name }}</span>
                   <sc-if value="{{ t.notRunning }}" hint-placeholder-val="{{ true }}">
                     <button type="button" onClick="{{ startPreset }}" data-label="{{ t.name }}" data-mins="{{ t.sugMins }}" aria-label="{{ t.timerAria }}" style="flex-shrink:0; min-width:64px; height:44px; padding:0 10px; border-radius:var(--r-pill); border:1.5px solid {{ t.tBorder }}; background:{{ t.tBg }}; color:{{ t.tColor }}; font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:13.5px; white-space:nowrap; cursor:pointer; font-variant-numeric:tabular-nums;">{{ t.timerText }}</button>
@@ -687,6 +724,7 @@ html.sk-measure .sk-page { height: auto !important; }
                 <div style="display:flex; align-items:center; gap:6px; min-height:48px; padding:0 4px 0 10px; background:{{ t.rowBg }}; border:1px solid var(--border); border-top-width:{{ t.bt }}; border-radius:{{ t.rad }}; opacity:{{ t.op }};">
                   <span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:{{ t.dot }}; flex-shrink:0;"></span>
                   <span style="flex:1; min-width:0; display:flex; align-items:baseline; gap:5px;">
+                    <span style="flex-shrink:0; display:{{ t.labelShow }}; font-size:var(--fs-caps); font-weight:900; letter-spacing:0.04em; color:var(--txt);">{{ t.label }}</span>
                     <span style="font-weight:800; font-size:var(--fs-input); color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">{{ t.name }}</span>
                     <span style="flex-shrink:0; font-size:var(--fs-hint); font-weight:800; color:{{ t.tagColor }}; white-space:nowrap;">{{ t.tag }}</span>
                   </span>
@@ -1483,7 +1521,7 @@ class Component extends DCLogic {
       const raw = localStorage.getItem('sukkiri_v1');
       if (raw) {
         const saved = JSON.parse(raw);
-        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {} });
+        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {}, openAreas: {} });
         s.form = Object.assign({}, seed.form, saved.form || {});
         // Seed cycles the user deleted stay deleted: removedIds is the tombstone list.
         const gone = new Set(s.removedIds || []);
@@ -1522,7 +1560,7 @@ save(patch, entry) {
     }, () => {
       const s = { ...this.state, inspecting: false, inspectError: '', savedAt: Date.now() };
       delete s.cloud; delete s.authReady; delete s.saveErr;
-      delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp; // open menus and pickers belong to this visit
+      delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; // open menus and pickers belong to this visit
       // A full localStorage (photos are stored inline) used to fail silently here and every
       // later change was lost on reload. Surface it instead, and clear it once a save lands.
       let ok = true;
@@ -1536,7 +1574,7 @@ save(patch, entry) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261226-r025';
+  BUILD = 'sk-20261226-r027';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1571,7 +1609,7 @@ save(patch, entry) {
   payload() {
     const s = { ...this.state, savedAt: Date.now() };
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
-    delete s.sheetFor; delete s.sheetDel; delete s.tabDraft; delete s.cmp;
+    delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
     delete s.wx; delete s.wxErr; delete s.wxAt; // forecast is a local cache, not user data
     return s;
@@ -1862,8 +1900,17 @@ save(patch, entry) {
     const dow = d.getDay(), nth = Math.ceil(d.getDate() / 7);
     return this.gcats().filter(g => (g.days || []).includes(dow) && (!(g.weeks || []).length || (g.weeks || []).includes(nth)));
   }
+  /* A one-off moved due date (Skip this round / Pull a week earlier) is stored as nextAt plus
+     nextFrom = the `last` it was set against. Any completion changes `last`, which retires it on
+     its own, so last-done history and gaps[] are never rewritten. */
+  moved(c) { return c && c.nextAt && c.nextFrom === c.last; }
+  dueBase(c) {
+    const t0 = new Date(this.moved(c) ? c.nextAt - c.days * this.D : c.last); t0.setHours(0, 0, 0, 0);
+    return t0;
+  }
   effDue(c, k) {
-    const t0 = new Date(c.last); t0.setHours(0, 0, 0, 0);
+    if (this.moved(c) && k === 1) { const t = new Date(c.nextAt); t.setHours(0, 0, 0, 0); return t; }
+    const t0 = this.dueBase(c);
     let t = new Date(t0.getTime() + k * c.days * this.D);
     if (c.wk) { let n = 0; while (t.getDay() !== 6 && t.getDay() !== 0 && n < 7) { t = new Date(t.getTime() + this.D); n++; } }
     return t;
@@ -1875,7 +1922,7 @@ save(patch, entry) {
   }
   dueOn(c, d) {
     const target = new Date(d); target.setHours(0, 0, 0, 0);
-    const t0 = new Date(c.last); t0.setHours(0, 0, 0, 0);
+    const t0 = this.dueBase(c);
     const span = Math.round((target - t0) / this.D);
     if (span <= 0) return false;
     const kMax = Math.floor(span / c.days) + 1;
@@ -2041,6 +2088,18 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
 
   // ---------- due dates ----------
   dueAt(c) { return this.effDue(c, 1); }
+  /* Which occurrence "Skip this round" jumps to: the first one after both today and the current due date. */
+  skipK(c) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const cur = this.dueAt(c).getTime();
+    for (let k = 2; k < 400; k++) { const t = this.effDue(c, k).getTime(); if (t > cur && t > today.getTime()) return k; }
+    return 2;
+  }
+  /* The rhythm a cycle really has: weekends-only stretches anything under a week to about weekly. */
+  cadence(c) {
+    const d = c.days === 1 ? 'every day' : `every ${c.days} days`;
+    return c.wk && c.days < 7 ? `${d}, weekends only (about weekly)` : c.wk ? `${d}, on weekends` : d;
+  }
 
   /* Every cycle occurrence that lands in [from, to], so the calendar can show what is
      due on a day without re-deriving intervals in the template. */
@@ -2048,7 +2107,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const map = {};
     (this.state.cycles || []).forEach(c => {
       // effDue honours the weekend-preferred roll, so enumerate it rather than stepping raw intervals
-      const t0 = new Date(c.last); t0.setHours(0, 0, 0, 0);
+      const t0 = this.dueBase(c);
       const span = Math.max(1, c.days || 1) * this.D;
       const kFrom = Math.max(1, Math.floor((from - t0.getTime()) / span) - 1);
       const kTo = Math.ceil((to - t0.getTime()) / span) + 1;
@@ -2110,7 +2169,10 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           cycles: cycles.map(x => x.id === c.id ? { ...x, last: Date.now(), gaps: [...(x.gaps || []), Math.max(1, Math.round((Date.now() - x.last) / D))].slice(-5) } : x),
           points: S.points + 10
         }, { kind: 'done', text: `Done: ${c.name} (+10) — cleared from the risk radar` });
-        else if (ds.kind === 'pull') this.save({ cycles: cycles.map(x => x.id === c.id ? { ...x, last: x.last - 7 * D } : x) }, { kind: 'change', text: `${c.name} pulled a week earlier to dodge a clash` });
+        else if (ds.kind === 'pull') {
+          const t = Math.max(today.getTime(), this.dueAt(c).getTime() - 7 * D);
+          this.save({ cycles: cycles.map(x => x.id === c.id ? { ...x, nextAt: t, nextFrom: x.last } : x), notice: `${c.name} moved to ${this.fmtDate(t)}.` }, { kind: 'change', text: `${c.name} pulled a week earlier to dodge a clash` });
+        }
         else if (ds.kind === 'loosen') this.save({ cycles: cycles.map(x => x.id === c.id ? { ...x, days: parseInt(ds.to, 10) || x.days } : x) }, { kind: 'change', text: `${c.name} interval loosened to ${ds.to} days` });
       },
       riskSnooze: e => {
@@ -2186,6 +2248,23 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
   prioOf(c) {
     if (c && (c.prio === 'high' || c.prio === 'normal')) return c.prio;
     return /cloth|laundry|sock|sheet|pillow|towel|duvet/i.test((c && c.name) || '') ? 'normal' : 'high';
+  }
+
+  /* Today groups due tasks into area folders. A cycle's own area wins; without one, the name
+     decides, and anything that doesn't plainly fit goes into Room & bathroom. */
+  areaList() {
+    return [
+      { id: 'room', name: 'Room & bathroom', short: 'Room', icon: '🛁' },
+      { id: 'clothes', name: 'Clothes & bedding', short: 'Clothes', icon: '🧺' },
+      { id: 'kitchen', name: 'Fridge, table & bins', short: 'Fridge & table', icon: '🍳' }
+    ];
+  }
+  areaOf(c) {
+    if (c && this.areaList().some(a => a.id === c.area)) return c.area;
+    const n = (c && c.name) || '';
+    if (/cloth|laundry|sock|sheet|pillow|towel|duvet|futon|blanket/i.test(n)) return 'clothes';
+    if (/fridge|kitchen|desk|table|bin|trash|dish|microwave|stove|sink/i.test(n)) return 'kitchen';
+    return 'room';
   }
 
   startTimer(label, mins, cycleId) {
@@ -2571,17 +2650,18 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       const tag = late ? `${-t._days}d late` : t._doneToday ? 'done' : t._days > 0 ? `in ${t._days}d` : '';
       const extra = t.prio === 'normal' ? ' 🧺' : '';
       const dry = t.hasDry && !t._doneToday ? (t.dryFix ? ' ☔' : ' ☀︎') : '';
-      return { ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true,
+      return { ...t, key: 't' + t.id, isHead: false, isEmpty: false, isTidy: false, isTask: true, isFolder: false, late, label: '', labelShow: 'none',
         canDone: !t._doneToday, op: t._doneToday ? '0.6' : '1', rowBg: late ? 'color-mix(in srgb,var(--sk-accent) 4%,var(--card-bg))' : '#fff',
         dot: late ? 'var(--sk-accent)' : t.prio === 'high' ? 'var(--accent)' : 'color-mix(in srgb,var(--txt2) 40%,transparent)',
         tag: (tag + extra + dry).trim(), tagColor: late ? 'var(--sk-danger)' : 'var(--txt2)',
         menuLabel: `More options for ${t.name}`,
         ...timerBits(t._doneToday ? null : runFor['c:' + t.id], t.sugMins, t.name), ...(t._doneToday ? { notRunning: false, running: false } : {}) };
     };
-    const head = (key, title, n, first) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, title, count: n ? String(n) : '', headMargin: first ? '2px' : '14px' });
+    const head = (key, title, n, first) => ({ key, isHead: true, isTask: false, isTidy: false, isEmpty: false, isFolder: false, title, count: n ? String(n) : '', headMargin: first ? '2px' : '14px' });
     const tidyRows = tidyOpen.map(x => {
       const name = `Tidy the ${x.name.toLowerCase()}`;
-      return { key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false,
+      return { key: 'x' + x.id, id: x.id, isTidy: true, isTask: false, isHead: false, isEmpty: false, isFolder: false,
+        area: this.areaOf({ name: x.name }), late: false, label: '', labelShow: 'none',
         name, sub: `It didn't match its standard photo on ${this.fmtDate(x.ts)}`, sugMins: '15', op: '1', rowBg: '#fff',
         ...timerBits(runFor['l:' + name], '15', name) };
     });
@@ -2589,9 +2669,27 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const byPrio = (a, b) => rank(a) - rank(b) || a._days - b._days;
     const T = ctx.tasks, dueNow = T.filter(t => t._days <= 0 && !t._doneToday).sort(byPrio), doneToday = T.filter(t => t._doneToday), later = T.filter(t => t._days > 0 && !t._doneToday);
     const missed = dueNow.filter(t => t._days < 0), dueRest = dueNow.filter(t => t._days >= 0);
-    const taskRows = [head('h-due', 'Due now', dueNow.length + tidyRows.length, true), ...shape([...missed.map(row), ...tidyRows, ...dueRest.map(row)])];
-    if (!dueNow.length && !tidyRows.length) taskRows.push({ key: 'empty', isEmpty: true, isHead: false, isTask: false, isTidy: false, text: 'Nothing due right now. Enjoy the clean room.' });
-    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length), ...shape(later.map(row)));
+    // Due now: one folder per area. A closed folder shows its next task (or the one with a
+    // running timer) with its timer ready; "+N more" opens the rest of that folder.
+    const openAreas = S.openAreas || {}, taskRows = [];
+    const dueAll = [...missed.map(row), ...tidyRows, ...dueRest.map(row)];
+    this.areaList().forEach(ar => {
+      const list = dueAll.filter(r => r.area === ar.id);
+      if (!list.length) return;
+      const runI = list.findIndex(r => r.running), nextI = runI >= 0 ? runI : 0, isOpen = !!openAreas[ar.id];
+      const nMiss = list.filter(r => r.late).length, more = list.length - 1;
+      const summary = nMiss === list.length ? `${nMiss} missed` : nMiss ? `${nMiss} missed · ${list.length - nMiss} due today` : `${list.length} due today`;
+      taskRows.push({ key: 'f-' + ar.id, isFolder: true, isHead: false, isTask: false, isTidy: false, isEmpty: false,
+        area: ar.id, icon: isOpen ? '📂' : ar.icon, title: ar.name, count: String(list.length), summary,
+        sumColor: nMiss ? 'var(--sk-danger)' : 'var(--txt2)', edge: 'var(--border)', mt: taskRows.length ? '8px' : '2px',
+        openAttr: isOpen ? 'true' : 'false', pillShow: more ? 'flex' : 'none', toggleText: isOpen ? 'Close' : `+${more} more`,
+        aria: `${ar.name}, ${list.length} due${nMiss ? `, ${nMiss} missed` : ''}. ${isOpen ? 'Close the folder' : 'Open the folder'}` });
+      const shown = [list[nextI], ...(isOpen ? list.filter((r, i) => i !== nextI) : [])].map((r, i) => i === 0
+        ? { ...r, label: runI >= 0 ? 'NOW' : 'NEXT', labelShow: 'inline' } : r);
+      taskRows.push(...shape(shown).map((r, i) => ({ ...r, rad: i === shown.length - 1 ? '0 0 14px 14px' : '0' })));
+    });
+    if (!dueNow.length && !tidyRows.length) taskRows.push({ key: 'empty', isEmpty: true, isHead: false, isTask: false, isTidy: false, isFolder: false, text: 'Nothing due right now. Enjoy the clean room.' });
+    if (later.length) taskRows.push(head('h-later', 'Coming up', later.length, !taskRows.length), ...shape(later.map(row)));
     if (doneToday.length) taskRows.push(head('h-done', 'Done today', doneToday.length), ...shape(doneToday.map(row)));
 
     // --- ⋯ sheet for one cycle ---
@@ -2617,21 +2715,50 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       undoLast: () => {
         const u = this._undo; this._undo = null;
         const cur = this.state;
+        if (u && u.kind === 'done') {
+          if (!(cur.cycles || []).some(c => c.id === u.cycle.id)) return;
+          this.save({ cycles: cur.cycles.map(c => c.id === u.cycle.id ? u.cycle : c), points: Math.max(0, (cur.points || 0) - u.points), notice: `"${u.cycle.name}" is back to not done.` }, { kind: 'change', text: `Undid done: ${u.cycle.name} (−${u.points})` });
+          return;
+        }
         if (!u || (cur.cycles || []).some(c => c.id === u.cycle.id)) return;
         const cycles = [...cur.cycles]; cycles.splice(Math.min(u.index, cycles.length), 0, u.cycle);
         this.save({ cycles, removedIds: (cur.removedIds || []).filter(x => x !== u.cycle.id), notice: `"${u.cycle.name}" is back.` }, { kind: 'change', text: `Restored cycle ${u.cycle.name}` });
       },
-      sheetOpen: !!sc, sheetMain: !!sc && !S.sheetDel, sheetDel: !!sc && !!S.sheetDel,
+      sheetOpen: !!sc, sheetDel: !!sc && !!S.sheetDel,
       sheetId: sc ? sc.id : '', sheetTitle: sc ? sc.name : '',
-      sheetSub: st ? `${st.dueLabel} · every ${sc.days} days` + (st.hasDry ? ` · ${st.dryFlag}${st.dryFix ? '. ' + st.dryFix : ''}` : '') : '',
+      sheetSub: st ? `${st.dueLabel} · ${this.cadence(sc)}` + (this.moved(sc) ? ' · moved for this round' : '') + (st.hasDry ? ` · ${st.dryFlag}${st.dryFix ? '. ' + st.dryFix : ''}` : '') : '',
+      sheetMain: !!sc && !S.sheetDel && !S.sheetEdit, sheetEditing: !!sc && !!S.sheetEdit,
+      sheetEdName: S.sheetEdit ? S.sheetEdit.name : '', sheetEdDays: S.sheetEdit ? S.sheetEdit.days : '',
+      sheetEdHint: S.sheetEdit ? this.cadence({ days: Math.max(1, parseInt(S.sheetEdit.days, 10) || 1), wk: sc && sc.wk }) : '',
+      sheetSkipSub: sc ? `Next: ${this.fmtDate(this.effDue(sc, this.skipK(sc)).getTime())} instead of ${this.fmtDate(this.dueAt(sc).getTime())}. Your history stays as it is.` : '',
+      askEdit: () => sc && this.setState({ sheetEdit: { name: sc.name, days: String(sc.days) } }),
+      cancelEdit: () => this.setState({ sheetEdit: null }),
+      onEdName: e => this.setState({ sheetEdit: { ...(this.state.sheetEdit || {}), name: e.target.value } }),
+      onEdDays: e => this.setState({ sheetEdit: { ...(this.state.sheetEdit || {}), days: e.target.value } }),
+      saveEdit: () => {
+        const ed = this.state.sheetEdit; if (!sc || !ed) return;
+        const name = (ed.name || '').trim() || sc.name, days = Math.max(1, Math.min(365, parseInt(ed.days, 10) || sc.days));
+        const changes = [name !== sc.name && `renamed to ${name}`, days !== sc.days && `every ${days} days`].filter(Boolean);
+        this.closeTransient();
+        if (!changes.length) return;
+        this.save({ cycles: S.cycles.map(c => c.id === sc.id ? { ...c, name, days } : c), notice: `${sc.name}: ${changes.join(', ')}.` }, { kind: 'change', text: `Edited ${sc.name}: ${changes.join(', ')}` });
+      },
+      skipRound: () => {
+        if (!sc) return;
+        const t = this.effDue(sc, this.skipK(sc)).getTime();
+        this.closeTransient();
+        this.save({ cycles: S.cycles.map(c => c.id === sc.id ? { ...c, nextAt: t, nextFrom: c.last } : c), notice: `Skipped this round of ${sc.name}. Next: ${this.fmtDate(t)}.` }, { kind: 'change', text: `Skipped a round of ${sc.name} (next ${this.dkey(t)})` });
+      },
+      sheetArea: sc ? (this.areaList().find(a => a.id === this.areaOf(sc)) || {}).short || '' : '',
       sheetPrio: sc && this.prioOf(sc) === 'high' ? 'High' : 'Normal',
       sheetPrioSub: sc && this.prioOf(sc) === 'high' ? 'Shows before washing on Today.' : 'Shows after room cleaning on Today.',
       sheetMins: st ? st.pickOpts.map(p => ({ ...p, id: sc.id, label: p.label.replace(' ·', ' (suggested)') })) : [],
       sheetWk: sc && sc.wk ? 'On' : 'Off', sheetWkPressed: sc && sc.wk ? 'true' : 'false',
       sheetWkBg: sc && sc.wk ? 'var(--accent)' : 'var(--surface-sunken)', sheetWkColor: sc && sc.wk ? '#fff' : 'var(--txt)',
-      sheetWkSub: sc && sc.wk ? 'Due dates move to the next Saturday or Sunday.' : 'Due dates can fall on any day.',
-      openSheet: e => this.setState({ sheetFor: e.currentTarget.dataset.id, sheetDel: false }),
-      closeSheet: () => this.setState({ sheetFor: '', sheetDel: false }),
+      sheetWkSub: sc && sc.wk ? (sc.days < 7 ? `Due dates move to Sat/Sun, so every ${sc.days} days becomes about once a week.` : 'Due dates move to the next Saturday or Sunday.') : 'Due dates can fall on any day.',
+      openSheet: e => this.setState({ sheetFor: e.currentTarget.dataset.id, sheetDel: false, sheetEdit: null }),
+      toggleArea: e => { const id = e.currentTarget.dataset.id, o = this.state.openAreas || {}; this.setState({ openAreas: { ...o, [id]: !o[id] } }); },
+      closeSheet: () => this.setState({ sheetFor: '', sheetDel: false, sheetEdit: null }),
       askDelete: () => this.setState({ sheetDel: true }),
       tidyDone: e => {
         const id = e.currentTarget.dataset.id, x = tidyOpen.find(t => t.id === id); if (!x) return;
@@ -2678,6 +2805,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const st = this.state || {}, p = {};
     if (st.sheetFor) p.sheetFor = '';
     if (st.sheetDel) p.sheetDel = false;
+    if (st.sheetEdit) p.sheetEdit = null;
     if (st.tabDraft) p.tabDraft = null;
     if (Object.keys(p).length) this.setState(p);
   }
@@ -3238,7 +3366,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         }
       }
       return { id: c.id, name: c.name, sub: `Every ${c.days} days · last done ${this.fmtDate(c.last)}`,
-        prio: this.prioOf(c), sugMins: String(sug),
+        prio: this.prioOf(c), area: this.areaOf(c), sugMins: String(sug),
         dryFlag, dryFix, hasDry: !!dryFlag,
         dryBg: dryFix ? 'var(--sk-danger-bg)' : 'var(--sk-ok-bg)', dryColor: dryFix ? 'var(--sk-danger)' : 'var(--sk-ok)',
         picking: S.timerPick === c.id,
@@ -3378,11 +3506,22 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       checkinIntro: `Every ${dayName}, take this week's photo of each spot and compare it with that spot's standard photo. Next check-in: ${this.fmtDate(nextCheck.getTime())}.`,
       markDone: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id);
+        if (!cyc) return;
+        // A mis-tap on ✓ is easy on a phone: the toast offers Undo, which puts the cycle and the points back.
+        const notice = strict ? `Done: ${cyc.name}. Next cycle scheduled.` : `Nice work! +10 points — ${cyc.name} done.`;
+        this._undo = { kind: 'done', notice, cycle: cyc, points: 10 };
         this.save({
           cycles: S.cycles.map(c => c.id === id ? { ...c, last: Date.now(), gaps: [...(c.gaps || []), Math.max(1, Math.round((Date.now() - c.last) / this.D))].slice(-5) } : c),
           points: S.points + 10,
-          notice: strict ? 'Done. Next cycle scheduled.' : 'Nice work! +10 points — cycle regenerated.'
-        }, { kind: 'done', text: `Done: ${cyc ? cyc.name : 'cycle'} (+10) — next in ${cyc ? cyc.days : '?'} days` });
+          notice
+        }, { kind: 'done', text: `Done: ${cyc.name} (+10) — next in ${cyc.days} days` });
+      },
+      cycleArea: e => {
+        const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id); if (!cyc) return;
+        const list = this.areaList(), i = list.findIndex(a => a.id === this.areaOf(cyc)), next = list[(i + 1) % list.length];
+        const text = `${cyc.name} moved to ${next.name}`;
+        // The sheet stays open so another tap can move it on to the next folder.
+        this.save({ cycles: S.cycles.map(c => c.id === id ? { ...c, area: next.id } : c), notice: text + '.' }, { kind: 'change', text });
       },
       togglePrio: e => {
         const id = e.currentTarget.dataset.id, cyc = S.cycles.find(c => c.id === id); if (!cyc) return;
