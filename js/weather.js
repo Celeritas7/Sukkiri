@@ -133,9 +133,21 @@
       + '&timezone=' + encodeURIComponent(loc.tz || 'Asia/Tokyo')
       + '&past_days=7&forecast_days=16';
 
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('weather ' + res.status);
-    const j = await res.json();
+    let j;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('weather ' + res.status);
+      j = await res.json();
+    } catch (err) {
+      // Offline or the service is down: fall back to the last forecast for this place if it is
+      // under 3 days old (it covers 16 days ahead), and say how old it is via load.staleAt.
+      try {
+        const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
+        if (c && c.v === 3 && c.lat === loc.lat && c.lon === loc.lon && Date.now() - c.at < 3 * 86400e3) { load.staleAt = c.at; return c.days; }
+      } catch (e) {}
+      throw err;
+    }
+    load.staleAt = 0;
 
     // daytime (9:00–17:00) mean humidity per day — the window that actually dries things
     const rhBy = {};
