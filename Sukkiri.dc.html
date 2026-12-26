@@ -162,12 +162,12 @@ html.sk-measure .sk-page { height: auto !important; }
             <div style="font-size:var(--fs-control); font-weight:700; color:{{ loginMsgColor }}; background:{{ loginMsgBg }}; border-radius:var(--r-btn); padding:10px 13px; line-height:1.45;">{{ loginMsg }}</div>
           </sc-if>
           <div>
-            <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:6px;">EMAIL</div>
-            <input aria-label="Email" value="{{ form.cloudEmail }}" data-field="cloudEmail" onChange="{{ onField }}" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--r-btn); padding:12px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); background:var(--input-bg); color:var(--txt); outline:none;">
+            <label for="sk-email" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:6px;">Email</label>
+            <input id="sk-email" value="{{ form.cloudEmail }}" data-field="cloudEmail" onChange="{{ onField }}" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--r-btn); padding:12px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); background:var(--input-bg); color:var(--txt); outline:none;">
           </div>
           <div>
-            <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:6px;">PASSWORD</div>
-            <input aria-label="Password" value="{{ form.cloudPass }}" data-field="cloudPass" onChange="{{ onField }}" onKeyDown="{{ cloudKey }}" type="password" autocomplete="current-password" placeholder="Your password" style="width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--r-btn); padding:12px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); background:var(--input-bg); color:var(--txt); outline:none;">
+            <label for="sk-pass" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:6px;">Password</label>
+            <input id="sk-pass" value="{{ form.cloudPass }}" data-field="cloudPass" onChange="{{ onField }}" onKeyDown="{{ cloudKey }}" type="password" autocomplete="current-password" placeholder="Your password" style="width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--r-btn); padding:12px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); background:var(--input-bg); color:var(--txt); outline:none;">
           </div>
           <div role="button" sc-camel-tab-index="0" onClick="{{ cloudIn }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:var(--fs-input); padding:13px 18px; border-radius:var(--r-pill); cursor:pointer; text-align:center;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);" style-active="transform:scale(0.98);">{{ signInLabel }}</div>
           <div style="display:flex; align-items:center; gap:12px;">
@@ -519,7 +519,7 @@ html.sk-measure .sk-page { height: auto !important; }
               </div>
             </sc-for>
             <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-              <input aria-label="Add a note for this day" value="{{ noteDraft }}" onChange="{{ onNoteDraft }}" placeholder="Add a line — what you cleaned, how it went..." style="flex:1; min-width:200px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
+              <label style="display:block; flex:1; min-width:200px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Add a note for this day</span><input value="{{ noteDraft }}" onChange="{{ onNoteDraft }}" placeholder="Add a line — what you cleaned, how it went..." style="font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none; width:100%; box-sizing:border-box; min-height:44px;" style-focus="border-color:var(--accent);"></label>
               <div role="button" sc-camel-tab-index="0" onClick="{{ addNote }}" style="cursor:pointer; font-size:var(--fs-control); font-weight:800; color:#fff; background:var(--btn); border-radius:var(--r-btn); padding:10px 20px;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Add</div>
             </div>
           </div>
@@ -617,24 +617,24 @@ html.sk-measure .sk-page { height: auto !important; }
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px;">
             <div>
-              <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:5px;">LABEL</div>
-              <input aria-label="Location label" value="{{ locLabel }}" onChange="{{ onLocLabel }}" placeholder="Saitama-shi, Minami-ku" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
+              <label for="sk-loc-label" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:5px;">Place name</label>
+              <input id="sk-loc-label" value="{{ locLabel }}" onChange="{{ onLocLabel }}" placeholder="Saitama-shi, Minami-ku" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
             </div>
             <div>
-              <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:5px;">WARD (DRIVES GARBAGE RULES)</div>
-              <input aria-label="Ward" value="{{ locWard }}" onChange="{{ onLocWard }}" placeholder="Minami-ku" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
+              <label for="sk-loc-ward" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:5px;">Ward (sets the garbage rules)</label>
+              <input id="sk-loc-ward" value="{{ locWard }}" onChange="{{ onLocWard }}" placeholder="Minami-ku" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
             </div>
             <div>
-              <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:5px;">LATITUDE</div>
-              <input aria-label="Latitude" value="{{ locLat }}" onChange="{{ onLocLat }}" placeholder="35.8617" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
+              <label for="sk-loc-lat" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:5px;">Latitude</label>
+              <input id="sk-loc-lat" value="{{ locLat }}" onChange="{{ onLocLat }}" placeholder="35.8617" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
             </div>
             <div>
-              <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:5px;">LONGITUDE</div>
-              <input aria-label="Longitude" value="{{ locLon }}" onChange="{{ onLocLon }}" placeholder="139.6455" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
+              <label for="sk-loc-lon" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:5px;">Longitude</label>
+              <input id="sk-loc-lon" value="{{ locLon }}" onChange="{{ onLocLon }}" placeholder="139.6455" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
             </div>
             <div>
-              <div style="font-size:var(--fs-hint); font-weight:800; letter-spacing:0.06em; color:var(--txt2); margin-bottom:5px;">TIMEZONE</div>
-              <input aria-label="Time zone" value="{{ locTz }}" onChange="{{ onLocTz }}" placeholder="Asia/Tokyo" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
+              <label for="sk-loc-tz" style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:5px;">Time zone</label>
+              <input id="sk-loc-tz" value="{{ locTz }}" onChange="{{ onLocTz }}" placeholder="Asia/Tokyo" style="width:100%; box-sizing:border-box; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:700; color:var(--txt); background:var(--input-bg); border:1.5px solid var(--border); border-radius:var(--r-btn); padding:10px 13px; outline:none;" style-focus="border-color:var(--accent);">
             </div>
           </div>
 
@@ -780,8 +780,8 @@ html.sk-measure .sk-page { height: auto !important; }
             </sc-for>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <input aria-label="Timer name" value="{{ form.timerLabel }}" data-field="timerLabel" onChange="{{ onField }}" placeholder="Something else — e.g. Soaking socks" style="flex:2; min-width:190px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-            <input aria-label="Timer minutes" value="{{ form.timerMins }}" data-field="timerMins" onChange="{{ onField }}" type="number" min="1" max="600" placeholder="min" style="width:90px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+            <label style="display:block; flex:2; min-width:190px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Timer name</span><input value="{{ form.timerLabel }}" data-field="timerLabel" onChange="{{ onField }}" placeholder="Something else — e.g. Soaking socks" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+            <label style="display:block; width:90px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Minutes</span><input value="{{ form.timerMins }}" data-field="timerMins" onChange="{{ onField }}" type="number" min="1" max="600" placeholder="min" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
             <div role="button" sc-camel-tab-index="0" onClick="{{ startCustom }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Start timer</div>
           </div>
           <div style="font-size:var(--fs-hint); color:var(--txt2); font-weight:600; margin-top:9px;">Only the finish time is stored, so a timer survives a closed tab — and shows up on every device you're signed in on.</div>
@@ -790,8 +790,8 @@ html.sk-measure .sk-page { height: auto !important; }
         <div style="margin-top:22px; background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--r-card); padding:16px 18px;">
           <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-input); color:var(--txt); margin-bottom:10px;">Add a cleaning cycle</div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <input aria-label="New cycle name" value="{{ form.cycleName }}" data-field="cycleName" onChange="{{ onField }}" placeholder="e.g. Bathroom scrub" style="flex:2; min-width:180px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-            <input aria-label="Repeat every how many days" value="{{ form.cycleDays }}" data-field="cycleDays" onChange="{{ onField }}" type="number" min="1" placeholder="days" style="width:90px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+            <label style="display:block; flex:2; min-width:180px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Cycle name</span><input value="{{ form.cycleName }}" data-field="cycleName" onChange="{{ onField }}" placeholder="e.g. Bathroom scrub" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+            <label style="display:block; width:90px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Every (days)</span><input value="{{ form.cycleDays }}" data-field="cycleDays" onChange="{{ onField }}" type="number" min="1" placeholder="days" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
             <div role="button" sc-camel-tab-index="0" onClick="{{ addCycle }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Add cycle</div>
           </div>
           <div style="font-size:var(--fs-hint); color:var(--txt2); font-weight:600; margin-top:8px;">Cycles regenerate automatically each time you mark them done.</div>
@@ -962,8 +962,8 @@ html.sk-measure .sk-page { height: auto !important; }
         <h1 style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:var(--fs-modal-title); margin:0 0 6px; color:var(--txt);">Deep-clean zone</h1>
         <div style="font-size:14.5px; color:var(--txt2); font-weight:600; margin-bottom:22px;">Deep cleans are tied to your long holidays — track them here and Sukkiri builds a plan for each from your task pool, then reminds you on Today as the holiday nears.</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--r-card); padding:16px 18px; margin-bottom:18px;">
-          <input aria-label="Holiday name" value="{{ form.holName }}" data-field="holName" onChange="{{ onField }}" placeholder="Holiday name (e.g. Golden Week)" style="flex:2; min-width:180px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-          <input aria-label="Holiday date" value="{{ form.holDate }}" data-field="holDate" onChange="{{ onField }}" type="date" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+          <label style="display:block; flex:2; min-width:180px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Holiday</span><input value="{{ form.holName }}" data-field="holName" onChange="{{ onField }}" placeholder="Holiday name (e.g. Golden Week)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+          <label style="display:block; "><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Date</span><input value="{{ form.holDate }}" data-field="holDate" onChange="{{ onField }}" type="date" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
           <div role="button" sc-camel-tab-index="0" onClick="{{ addHoliday }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Build plan</div>
         </div>
         <div style="display:flex; flex-direction:column; gap:14px; margin-bottom:24px;">
@@ -977,11 +977,18 @@ html.sk-measure .sk-page { height: auto !important; }
               </div>
               <div style="display:flex; flex-direction:column; gap:6px;">
                 <sc-for list="{{ h.tasks }}" as="tk" hint-placeholder-count="3">
-                  <div role="button" sc-camel-tab-index="0" onClick="{{ toggleHolTask }}" data-hid="{{ h.id }}" data-idx="{{ tk.idx }}" style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:6px 8px; border-radius:var(--r-input);" style-hover="background:var(--surface-sunken);">
+                  <div style="display:flex; align-items:center; gap:4px;">
+                  <div role="button" sc-camel-tab-index="0" onClick="{{ toggleHolTask }}" data-hid="{{ h.id }}" data-idx="{{ tk.idx }}" aria-pressed="{{ tk.pressed }}" style="flex:1; min-width:0; min-height:44px; box-sizing:border-box; display:flex; align-items:center; gap:10px; cursor:pointer; padding:6px 8px; border-radius:var(--r-input);" style-hover="background:var(--surface-sunken);">
                     <div style="width:20px; height:20px; border-radius:50%; border:2px solid {{ tk.circleBorder }}; background:{{ tk.circleBg }}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:var(--fs-hint); font-weight:800;">{{ tk.mark }}</div>
                     <div style="font-size:var(--fs-stats); font-weight:700; color:{{ tk.color }}; text-decoration:{{ tk.deco }};">{{ tk.name }}</div>
                   </div>
+                  <button type="button" onClick="{{ removeHolTask }}" data-hid="{{ h.id }}" data-idx="{{ tk.idx }}" aria-label="Remove {{ tk.name }} from {{ h.name }}" style="flex-shrink:0; width:44px; height:44px; border:none; background:transparent; color:var(--txt2); font-weight:800; font-size:var(--fs-input); cursor:pointer; border-radius:var(--r-input);">✕</button>
+                  </div>
                 </sc-for>
+              </div>
+              <div style="display:flex; gap:8px; align-items:flex-end; margin-top:8px;">
+                <label style="display:block; flex:1; min-width:0;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Add a task to this plan</span><input value="{{ h.draft }}" data-hid="{{ h.id }}" onChange="{{ onHolDraft }}" placeholder="e.g. Clean behind the fridge" style="width:100%; box-sizing:border-box; min-height:44px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;"></label>
+                <button type="button" onClick="{{ addHolTask }}" data-hid="{{ h.id }}" style="flex-shrink:0; min-height:44px; padding:0 18px; border:none; border-radius:var(--r-pill); background:var(--btn); color:#fff; font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:var(--fs-control); cursor:pointer;">Add</button>
               </div>
             </div>
           </sc-for>
@@ -997,7 +1004,7 @@ html.sk-measure .sk-page { height: auto !important; }
             </sc-for>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <input aria-label="New deep-clean task" value="{{ form.poolTask }}" data-field="poolTask" onChange="{{ onField }}" placeholder="Add a deep-clean task (e.g. Curtain wash)" style="flex:1; min-width:200px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+            <label style="display:block; flex:1; min-width:200px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">New task for the pool</span><input value="{{ form.poolTask }}" data-field="poolTask" onChange="{{ onField }}" placeholder="Add a deep-clean task (e.g. Curtain wash)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
             <div role="button" sc-camel-tab-index="0" onClick="{{ addPoolTask }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Add</div>
           </div>
         </div>
@@ -1010,8 +1017,8 @@ html.sk-measure .sk-page { height: auto !important; }
         <div style="font-size:14.5px; color:var(--txt2); font-weight:600; margin-bottom:22px;">Organizing gear to buy — inspection reports suggest items here too. Tick the items you want, then send them to the cost app as one request.</div>
         <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-card); padding:14px 18px; margin-bottom:14px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <div style="font-size:12.5px; font-weight:800; color:var(--txt2);">Monthly budget ¥</div>
-            <input aria-label="Monthly budget in yen" value="{{ budgetVal }}" onChange="{{ onBudget }}" type="number" min="0" style="width:100px; border:1px solid var(--border); border-radius:var(--r-input); padding:8px 12px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); font-weight:800; background:var(--input-bg); color:var(--txt); outline:none;">
+            <label for="sk-budget" style="font-size:var(--fs-control); font-weight:800; color:var(--txt);">Monthly budget (¥)</label>
+            <input id="sk-budget" value="{{ budgetVal }}" onChange="{{ onBudget }}" type="number" min="0" style="width:100px; border:1px solid var(--border); border-radius:var(--r-input); padding:8px 12px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); font-weight:800; background:var(--input-bg); color:var(--txt); outline:none;">
           </div>
           <div style="font-size:13.5px; font-weight:800; color:var(--accent);">{{ spentLabel }}</div>
           <div style="font-size:13.5px; font-weight:800; color:{{ remainColor }};">{{ remainLabel }}</div>
@@ -1039,17 +1046,18 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
         </sc-if>
         <div style="display:flex; gap:10px; flex-wrap:wrap; background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--r-card); padding:16px 18px; margin-bottom:18px;">
-          <input aria-label="Item name" value="{{ form.shopName }}" data-field="shopName" onChange="{{ onField }}" placeholder="Item (e.g. Hanger set)" style="flex:2; min-width:150px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-          <input aria-label="Item price in yen" value="{{ form.shopPrice }}" data-field="shopPrice" onChange="{{ onField }}" type="number" min="0" placeholder="¥ price" style="width:110px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-          <input aria-label="Item link (optional)" value="{{ form.shopLink }}" data-field="shopLink" onChange="{{ onField }}" placeholder="Link (optional)" style="flex:2; min-width:150px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+          <label style="display:block; flex:2; min-width:150px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Item</span><input value="{{ form.shopName }}" data-field="shopName" onChange="{{ onField }}" placeholder="Item (e.g. Hanger set)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+          <label style="display:block; width:110px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Price (¥)</span><input value="{{ form.shopPrice }}" data-field="shopPrice" onChange="{{ onField }}" type="number" min="0" placeholder="¥ price" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+          <label style="display:block; flex:2; min-width:150px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Link (optional)</span><input value="{{ form.shopLink }}" data-field="shopLink" onChange="{{ onField }}" placeholder="Link (optional)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
           <div role="button" sc-camel-tab-index="0" onClick="{{ addShopItem }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Add</div>
         </div>
         <div style="display:flex; flex-direction:column; gap:8px;">
           <sc-for list="{{ shopView }}" as="it" hint-placeholder-count="2">
-            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-panel); padding:12px 16px; opacity:{{ it.opacity }};">
+            <div style="display:flex; align-items:center; gap:12px;  background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-panel); padding:12px 16px; opacity:{{ it.opacity }};">
               <div role="button" sc-camel-tab-index="0" onClick="{{ toggleBought }}" data-id="{{ it.id }}" aria-label="Bought {{ it.name }}" class="sk-hit" style="width:22px; height:22px; border-radius:50%; border:2px solid {{ it.circleBorder }}; background:{{ it.circleBg }}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:var(--fs-hint); font-weight:800; cursor:pointer;">{{ it.mark }}</div>
-              <div style="flex:1; min-width:140px;">
+              <div style="flex:1; min-width:0;">
                 <div style="font-weight:800; font-size:14.5px; color:var(--txt); text-decoration:{{ it.deco }};">{{ it.name }}</div>
+                <div style="font-weight:800; font-size:var(--fs-control); color:var(--accent);">{{ it.priceLabel }}</div>
                 <sc-if value="{{ it.hasLink }}" hint-placeholder-val="{{ false }}">
                   <a href="{{ it.link }}" target="_blank" style="font-size:var(--fs-hint); font-weight:700;">{{ it.link }}</a>
                 </sc-if>
@@ -1064,9 +1072,8 @@ html.sk-measure .sk-page { height: auto !important; }
                 <div style="font-size:var(--fs-hint); font-weight:800; padding:3px 10px; border-radius:var(--r-pill); background:{{ it.stBg }}; color:{{ it.stColor }}; white-space:nowrap;">{{ it.stLabel }}</div>
               </sc-if>
               <sc-if value="{{ it.canSel }}" hint-placeholder-val="{{ false }}">
-                <div role="button" sc-camel-tab-index="0" onClick="{{ toggleSel }}" data-id="{{ it.id }}" aria-label="Include {{ it.name }} in the next request" class="sk-hit" title="Include in the next request" style="width:22px; height:22px; border-radius:var(--r-badge); border:2px solid {{ it.selBorder }}; background:{{ it.selBg }}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:var(--fs-hint); font-weight:800; cursor:pointer;">{{ it.selMark }}</div>
+                <div role="button" sc-camel-tab-index="0" onClick="{{ toggleSel }}" data-id="{{ it.id }}" aria-label="Include {{ it.name }} in the next request" aria-pressed="{{ it.selPressed }}" title="Include in the next request to the cost app" style="min-height:44px; display:inline-flex; align-items:center; gap:7px; box-sizing:border-box; padding:0 12px 0 10px; border-radius:var(--r-pill); border:1.5px solid {{ it.selBorder }}; background:{{ it.selPillBg }}; color:{{ it.selText }}; font-size:var(--fs-control); font-weight:800; cursor:pointer;"><span aria-hidden="true" style="width:18px; height:18px; border-radius:var(--r-badge); border:2px solid {{ it.selBorder }}; background:{{ it.selBg }}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:var(--fs-caps); box-sizing:border-box;">{{ it.selMark }}</span>Request</div>
               </sc-if>
-              <div style="font-weight:800; font-size:14.5px; color:var(--accent);">{{ it.priceLabel }}</div>
               <div role="button" sc-camel-tab-index="0" onClick="{{ deleteShopItem }}" data-id="{{ it.id }}" aria-label="Delete {{ it.name }}" class="sk-hit" style="color:var(--txt2); cursor:pointer; font-weight:800;" style-hover="color:var(--sk-accent);">✕</div>
             </div>
           </sc-for>
@@ -1080,13 +1087,13 @@ html.sk-measure .sk-page { height: auto !important; }
         <h1 style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:var(--fs-modal-title); margin:0 0 6px; color:var(--txt);">Supplies</h1>
         <div style="font-size:14.5px; color:var(--txt2); font-weight:600; margin-bottom:22px;">Refills count from the last restock; when due they jump onto your shopping list automatically. One-time buys move to "Owned".</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--r-card); padding:16px 18px; margin-bottom:18px;">
-          <input aria-label="Supply name" value="{{ form.supName }}" data-field="supName" onChange="{{ onField }}" placeholder="Supply (e.g. Sponges)" style="flex:2; min-width:150px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-          <select aria-label="Supply type" value="{{ form.supKind }}" data-field="supKind" onChange="{{ onField }}" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 12px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+          <label style="display:block; flex:2; min-width:150px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Supply</span><input value="{{ form.supName }}" data-field="supName" onChange="{{ onField }}" placeholder="Supply (e.g. Sponges)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+          <label style="display:block; "><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Type</span><select value="{{ form.supKind }}" data-field="supKind" onChange="{{ onField }}" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 12px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;">
             <option value="refill">Refill</option>
             <option value="onetime">One-time buy</option>
-          </select>
-          <input aria-label="Refill every how many days" value="{{ form.supEvery }}" data-field="supEvery" onChange="{{ onField }}" type="number" min="1" placeholder="every N days" style="width:120px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-          <input aria-label="Supply price in yen" value="{{ form.supPrice }}" data-field="supPrice" onChange="{{ onField }}" type="number" min="0" placeholder="¥ price" style="width:100px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+          </select></label>
+          <label style="display:block; width:120px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Every (days)</span><input value="{{ form.supEvery }}" data-field="supEvery" onChange="{{ onField }}" type="number" min="1" placeholder="every N days" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+          <label style="display:block; width:100px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Price (¥)</span><input value="{{ form.supPrice }}" data-field="supPrice" onChange="{{ onField }}" type="number" min="0" placeholder="¥ price" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
           <div role="button" sc-camel-tab-index="0" onClick="{{ addSupply }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Add</div>
         </div>
         <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px;"><div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-input); color:var(--txt);">Refills</div><div style="font-size:var(--fs-hint); font-weight:600; color:var(--txt2);">🔁 Auto-request sends a purchase request to the cost app by itself each time a refill comes due.</div></div>
@@ -1099,7 +1106,7 @@ html.sk-measure .sk-page { height: auto !important; }
               </div>
               <div style="font-size:12.5px; font-weight:800; padding:5px 12px; border-radius:var(--r-pill); background:{{ p.chipBg }}; color:{{ p.chipColor }};">{{ p.dueLabel }}</div>
               <div style="font-weight:800; font-size:var(--fs-stats); color:var(--accent);">{{ p.priceLabel }}</div>
-              <div role="button" sc-camel-tab-index="0" onClick="{{ toggleAuto }}" data-id="{{ p.id }}" title="Send a purchase request to the cost app automatically when this comes due" style="min-height:44px; display:inline-flex; align-items:center; box-sizing:border-box; background:{{ p.autoBg }}; color:{{ p.autoColor }}; border:1.5px solid {{ p.autoBorder }}; font-weight:800; font-size:12.5px; padding:7px 13px; border-radius:var(--r-pill); cursor:pointer; white-space:nowrap;" style-hover="filter:brightness(0.95);">🔁 {{ p.autoLabel }}</div>
+              <div role="button" sc-camel-tab-index="0" onClick="{{ toggleAuto }}" data-id="{{ p.id }}" title="Send a purchase request to the cost app automatically when this comes due" style="gap:5px; min-height:44px; display:inline-flex; align-items:center; box-sizing:border-box; background:{{ p.autoBg }}; color:{{ p.autoColor }}; border:1.5px solid {{ p.autoBorder }}; font-weight:800; font-size:12.5px; padding:7px 13px; border-radius:var(--r-pill); cursor:pointer; white-space:nowrap;" style-hover="filter:brightness(0.95);">🔁 {{ p.autoLabel }}</div>
               <div role="button" sc-camel-tab-index="0" onClick="{{ restock }}" data-id="{{ p.id }}" style="min-height:44px; display:inline-flex; align-items:center; box-sizing:border-box; background:var(--btn); color:#fff; font-weight:800; font-size:12.5px; padding:8px 14px; border-radius:var(--r-pill); cursor:pointer;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Restocked</div>
               <div role="button" sc-camel-tab-index="0" onClick="{{ deleteSupply }}" data-id="{{ p.id }}" aria-label="Delete {{ p.name }}" class="sk-hit" style="color:var(--txt2); cursor:pointer; font-weight:800;" style-hover="color:var(--sk-accent);">✕</div>
             </div>
@@ -1239,8 +1246,8 @@ html.sk-measure .sk-page { height: auto !important; }
         <div style="margin-top:18px; background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--r-card); padding:16px 18px;">
           <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-input); color:var(--txt); margin-bottom:10px;">Add a category</div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <input aria-label="Category name in Japanese" value="{{ form.gJp }}" data-field="gJp" onChange="{{ onField }}" placeholder="日本語 (e.g. 有害ごみ)" style="flex:1; min-width:150px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
-            <input aria-label="Category name in English" value="{{ form.gLabel }}" data-field="gLabel" onChange="{{ onField }}" placeholder="English (e.g. Hazardous)" style="flex:1; min-width:150px; border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none;">
+            <label style="display:block; flex:1; min-width:150px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">Japanese name</span><input value="{{ form.gJp }}" data-field="gJp" onChange="{{ onField }}" placeholder="日本語 (e.g. 有害ごみ)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
+            <label style="display:block; flex:1; min-width:150px;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:0 0 5px;">English name</span><input value="{{ form.gLabel }}" data-field="gLabel" onChange="{{ onField }}" placeholder="English (e.g. Hazardous)" style="border:1px solid var(--border); border-radius:var(--r-input); padding:10px 14px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-stats); background:var(--input-bg); color:var(--txt); outline:none; width:100%; box-sizing:border-box; min-height:44px;"></label>
             <div role="button" sc-camel-tab-index="0" onClick="{{ addGCat }}" style="background:var(--btn); color:#fff; font-weight:800; font-size:13.5px; padding:10px 20px; border-radius:var(--r-pill); cursor:pointer; align-self:center; white-space:nowrap;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Add</div>
           </div>
           <div style="font-size:var(--fs-hint); color:var(--txt2); font-weight:600; margin-top:8px;">Days you set here appear on the print sheets, in the Today reminder, and get pushed to the calendar app.</div>
@@ -1566,7 +1573,7 @@ save(patch, entry) {
     }, () => {
       const s = { ...this.state, inspecting: false, inspectError: '', savedAt: Date.now() };
       delete s.cloud; delete s.authReady; delete s.saveErr;
-      delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; // open menus and pickers belong to this visit
+      delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft; // open menus and pickers belong to this visit
       // A full localStorage (photos are stored inline) used to fail silently here and every
       // later change was lost on reload. Surface it instead, and clear it once a save lands.
       let ok = true;
@@ -1580,7 +1587,7 @@ save(patch, entry) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261226-r028';
+  BUILD = 'sk-20261226-r029';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1615,7 +1622,7 @@ save(patch, entry) {
   payload() {
     const s = { ...this.state, savedAt: Date.now() };
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
-    delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas;
+    delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
     delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; // forecast is a local cache, not user data
     return s;
@@ -2828,7 +2835,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       else { dueLabel = `Restock in ${days}d`; chipBg = 'color-mix(in srgb,var(--accent) 10%,var(--card-bg))'; chipColor = 'var(--accent)'; }
       return { id: p.id, name: p.name, sub: `Every ${p.every} days · last restock ${this.fmtDate(p.last || now)}`, dueLabel, chipBg, chipColor, priceLabel: '¥' + (p.price || 0).toLocaleString(), _d: days,
         autoLabel: p.auto ? 'Auto-request on' : 'Auto-request', autoBg: p.auto ? 'var(--accent)' : '#fff', autoColor: p.auto ? '#fff' : 'var(--txt2)', autoBorder: p.auto ? 'var(--accent)' : 'var(--border)' };
-    }).sort((a, b) => a._d - b._d);
+    }).map((v, i) => ({ v, i })).sort((a, b) => (a.v._d <= 0) === (b.v._d <= 0) ? (a.v._d <= 0 ? a.v._d - b.v._d : a.i - b.i) : (a.v._d <= 0 ? -1 : 1)).map(x => x.v);
     const onetimeView = sup.filter(p => p.kind === 'onetime' && !p.owned).map(p => ({
       id: p.id, name: p.name, priceLabel: '¥' + (p.price || 0).toLocaleString(),
       sub: p.replaceMonths ? `Replace every ${p.replaceMonths} months once owned` : 'Buy once'
@@ -3442,11 +3449,11 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       const days = Math.ceil((dt.getTime() - now) / D);
       const done = h.tasks.filter(t => t.done).length;
       return {
-        id: h.id, name: h.name,
+        id: h.id, name: h.name, draft: (S.holDraft || {})[h.id] || '',
         dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + (days > 0 ? ` · in ${days}d` : days === 0 ? ' · today!' : ' · past'),
         progress: `${done}/${h.tasks.length} done`,
         tasks: h.tasks.map((t, idx) => ({
-          idx: String(idx), name: t.name, mark: t.done ? '✓' : '',
+          idx: String(idx), name: t.name, mark: t.done ? '✓' : '', pressed: t.done ? 'true' : 'false',
           circleBorder: t.done ? 'var(--accent)' : 'var(--border)', circleBg: t.done ? 'var(--accent)' : 'transparent',
           color: t.done ? 'var(--txt2)' : 'var(--txt)', deco: t.done ? 'line-through' : 'none'
         }))
@@ -3463,7 +3470,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         mark: it.bought ? '✓' : '', opacity: it.bought ? '0.55' : '1',
         circleBorder: it.bought ? 'var(--accent)' : 'var(--border)', circleBg: it.bought ? 'var(--accent)' : 'transparent',
         deco: it.bought ? 'line-through' : 'none',
-        canSel: !it.bought && !open, selMark: it.sel ? '✓' : '', selBorder: it.sel ? 'var(--sk-accent)' : 'var(--border)', selBg: it.sel ? 'var(--sk-accent)' : '#fff',
+        canSel: !it.bought && !open, selMark: it.sel ? '✓' : '', selBorder: it.sel ? 'var(--sk-accent)' : 'var(--border)', selBg: it.sel ? 'var(--sk-accent)' : '#fff', selPressed: it.sel ? 'true' : 'false', selPillBg: it.sel ? 'color-mix(in srgb,var(--sk-accent) 10%,var(--card-bg))' : 'var(--card-bg)', selText: it.sel ? 'var(--sk-danger)' : 'var(--txt2)',
         hasSt: !!stLabel && !it.bought, stLabel,
         stColor: { ok: 'var(--accent)', bad: 'var(--sk-danger)', wait: 'var(--sk-warn)', mute: 'var(--txt2)' }[tone],
         stBg: { ok: 'var(--sk-ok-bg)', bad: 'var(--sk-danger-bg)', wait: 'var(--sk-warn-bg)', mute: 'var(--surface-sunken)' }[tone]
@@ -3603,6 +3610,18 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         }, { kind: 'change', text: `Deep-clean plan built for ${name} (${date}) — ${S.pool.length} tasks` });
       },
       deleteHoliday: e => { const id = e.currentTarget.dataset.id; this.save({ holidays: S.holidays.filter(h => h.id !== id) }); },
+      onHolDraft: e => { const hid = e.currentTarget.dataset.hid, v = e.target.value; this.setState(st => ({ holDraft: { ...(st.holDraft || {}), [hid]: v } })); },
+      addHolTask: e => {
+        const hid = e.currentTarget.dataset.hid, name = ((this.state.holDraft || {})[hid] || '').trim(), h = S.holidays.find(x => x.id === hid);
+        if (!name || !h) return;
+        this.setState(st => ({ holDraft: { ...(st.holDraft || {}), [hid]: '' } }));
+        this.save({ holidays: S.holidays.map(x => x.id === hid ? { ...x, tasks: [...x.tasks, { name, done: false }] } : x), notice: `Added "${name}" to ${h.name}.` }, { kind: 'change', text: `Deep-clean plan ${h.name}: added ${name}` });
+      },
+      removeHolTask: e => {
+        const { hid, idx } = e.currentTarget.dataset, i = parseInt(idx, 10), h = S.holidays.find(x => x.id === hid);
+        if (!h || !h.tasks[i]) return;
+        this.save({ holidays: S.holidays.map(x => x.id === hid ? { ...x, tasks: x.tasks.filter((_, j) => j !== i) } : x), notice: `Removed "${h.tasks[i].name}" from ${h.name}.` }, { kind: 'change', text: `Deep-clean plan ${h.name}: removed ${h.tasks[i].name}` });
+      },
       toggleHolTask: e => {
         const { hid, idx } = e.currentTarget.dataset; const i = parseInt(idx, 10);
         this.save({ holidays: S.holidays.map(h => h.id === hid ? { ...h, tasks: h.tasks.map((t, j) => j === i ? { ...t, done: !t.done } : t) } : h) });
