@@ -23,7 +23,7 @@ window.SUKKIRI_PRINT = function (app, S) {
   const weekDays = days.map(d => ({
     dow: DOW[d.getDay()], num: String(d.getDate()),
     bg: d.getDay() === checkDow ? '#fdf5f8' : '#eef0e4',
-    color: d.getDay() === 0 ? '#a83e66' : d.getDay() === 6 ? '#2980b9' : '#5c7a58'
+    color: d.getDay() === 0 ? '#a83e66' : d.getDay() === 6 ? '#1f6694' : '#46613f'
   }));
 
   /* one row per cycle; a filled box means the phase is due that day */
@@ -62,7 +62,7 @@ window.SUKKIRI_PRINT = function (app, S) {
     const isCheck = d.getDay() === checkDow;
     return {
       num: String(dn), bg: isCheck ? '#fdf5f8' : '#fff',
-      numColor: d.getDay() === 0 ? '#a83e66' : '#3b4038', boxBorder: '#9aa08e',
+      numColor: d.getDay() === 0 ? '#a83e66' : '#3b4038', boxBorder: '#5d6455',
       garbage: app.garbOn(d).map(x => ({ short: x.short || x.label, color: x.color })),
       due: (S.cycles || []).filter(c => app.dueOn(c, d)).map(c => c.name), isCheck
     };
@@ -87,12 +87,12 @@ window.SUKKIRI_PRINT = function (app, S) {
 
   return {
     print: P,
-    printModes: modes.map(([id, label]) => ({ id, label, bg: (P.mode || 'week') === id ? '#fff' : 'transparent', color: (P.mode || 'week') === id ? '#3f5540' : '#7c8274' })),
-    printParts: parts.map(([key, label]) => ({ key, label, mark: P[key] ? '✓' : '○', border: P[key] ? '#5c7a58' : '#cfd4c2', bg: P[key] ? '#e7eee4' : 'transparent', color: P[key] ? '#3f5540' : '#9aa08e' })),
+    printModes: modes.map(([id, label]) => ({ id, label, bg: (P.mode || 'week') === id ? '#fff' : 'transparent', color: (P.mode || 'week') === id ? '#3f5540' : '#5d6455' })),
+    printParts: parts.map(([key, label]) => ({ key, label, mark: P[key] ? '✓' : '○', border: P[key] ? '#46613f' : '#cfd4c2', bg: P[key] ? '#e7eee4' : 'transparent', color: P[key] ? '#3f5540' : '#5d6455' })),
     setPrintMode: e => { const L = (app.state.print || {}); app.save({ print: { ...L, mode: e.currentTarget.dataset.mode } }); },
     togglePrintPart: e => { const L = (app.state.print || {}); const k = e.currentTarget.dataset.key; app.save({ print: { ...L, [k]: !L[k] } }); },
-    printPapers: Object.keys(PAPERS).map(id => ({ id, label: PAPERS[id].label, bg: paper === id ? '#fff' : 'transparent', color: paper === id ? '#3f5540' : '#7c8274' })),
-    printOrients: [['portrait', 'Portrait'], ['landscape', 'Landscape']].map(([id, label]) => ({ id, label, bg: orient === id ? '#fff' : 'transparent', color: orient === id ? '#3f5540' : '#7c8274' })),
+    printPapers: Object.keys(PAPERS).map(id => ({ id, label: PAPERS[id].label, bg: paper === id ? '#fff' : 'transparent', color: paper === id ? '#3f5540' : '#5d6455' })),
+    printOrients: [['portrait', 'Portrait'], ['landscape', 'Landscape']].map(([id, label]) => ({ id, label, bg: orient === id ? '#fff' : 'transparent', color: orient === id ? '#3f5540' : '#5d6455' })),
     setPrintPaper: e => { const L = (app.state.print || {}); app.save({ print: { ...L, paper: e.currentTarget.dataset.paper } }); },
     setPrintOrient: e => { const L = (app.state.print || {}); app.save({ print: { ...L, orient: e.currentTarget.dataset.orient } }); },
     paperNote: `${PAPERS[paper].label} ${orient} — the preview below is this exact page. Set the printer to the same size, Margins: Default, Scale: 100%.`,
@@ -104,7 +104,7 @@ window.SUKKIRI_PRINT = function (app, S) {
     weekRangeLabel: `Week of ${fmt(days[0])} – ${fmt(days[6])}, ${days[6].getFullYear()}`,
     weekDays, weekRows, checkinCells, weekGarbage,
     monthLabel: today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    monthHead: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(l => ({ label: l, color: l === 'Sun' ? '#a83e66' : l === 'Sat' ? '#2980b9' : '#5c7a58' })),
+    monthHead: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(l => ({ label: l, color: l === 'Sun' ? '#a83e66' : l === 'Sat' ? '#1f6694' : '#46613f' })),
     monthCells,
     printedOn: fmt(today),
     printMissing: false

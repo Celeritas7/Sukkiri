@@ -11,6 +11,13 @@ Bound: **My Calendar Design System** (`_ds/my-calendar-design-system-4b262086...
 - **Kept literal on purpose:** print sheets (`isPrint` block + `js/print.js`), the hero room illustration SVG, the Google "G", garbage/`CAL_COL` contract colours, and weather verdict colours from `js/weather.js`.
 - Conversion was scripted (mapping per audit §2–4, extended in R024 for the phone-layout colours: #5d6455/#4f5848 → `--txt2`, #b03f69 → `--sk-accent`, #8a5a12/#7a5410 → `--sk-warn`, #a8323f → `--sk-danger`, etc.): colours, `font-family`, exact-px radii and the exact-px font sizes 11/12/13/14/15/16/28. Half-pixel sizes stay literal. The dark toast (#2e3a2f and its light text) and photo badge overlays stay literal: they look the same in every theme. When re-running a conversion, update `access/prepare-sukkiri.mjs` (blob pin, BUILD, the two photo-tile style strings).
 
+**Phase 1c accessibility (build `sk-20261226-r025`):**
+- Verified with axe-core (WCAG 2.1 A/AA) on all 11 screens × both themes at 390px, plus sign-in, the ⋯ sheet and the toast: **0 violations** (`.sk-page` paper excluded). Re-run after UI changes.
+- Clickable `div`/`span`s keep their `onClick="{{ x }}"` literal (the access/ harness matches it) and carry `role="button" sc-camel-tab-index="0"` (`sc-camel-` → React `tabIndex`). A `<head>` keydown listener makes Enter/Space click any focused `[role=button]` that isn't a real button, and **Escape clicks `[aria-label="Close options"]`** (closes the bottom sheet). New clickable elements must do the same, or be real `<button>`s.
+- Icon-only controls have `aria-label`s; every input/select has an `aria-label` (visible labels are Phase 4). `<html lang="en">`; the hidden file input is `aria-hidden` + `tabIndex -1`.
+- `:focus-visible` ring (3px `--accent` + `--focus-ring`, `!important` to beat inline `outline:none`). `.sk-hit` adds an invisible 44px hit area (`::after`) to small icon controls (✕, ↺, ‹ ›, shopping ticks). Today row ✓/⋯/timer and Supplies pills are 44px tall. Still under 44 (but ≥24, AA): Garbage weekday/week chips, form fields, some pills → Phase 2/4.
+- Contrast fixes: theme 9 `--txt2:#476247`, `--accent:#256528`; Classic `--accent:#46613f`; Saturday numerals/headers `#1f6694` (display only — `CAL_COL`/garbage `#2980b9` unchanged); neighbouring-month day numbers `--txt2`; garbage category colours used as text or chip fill are `color-mix(…70%,black)` on screen only; print tab + paper greys `#5d6455`, sage `#46613f`, pink `#b03f69` (also in `js/print.js`); disabled Send = pale pill with `--sk-danger` text.
+
 ## Planned sync with the Calendar app (`Calender_app/`)
 The calendar app **already has a Sukkiri module**: `Calender_app/js/sukkiri.js`. Sync must match its existing contract, not invent a new one.
 
