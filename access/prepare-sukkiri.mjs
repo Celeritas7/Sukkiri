@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url)),stage=path.join(root,'access/.n5c-stage');
 const pins={
- 'Sukkiri.dc.html':'dcf8d1bfcc0b6f821349f11de365c6f1db864741',
+ 'Sukkiri.dc.html':'e36a08d0d0d2ca194749a930deed4aa5a0b8b46e',
  'js/adapters/sukkiri-adapter.js':'5235ed08fc4b2c826ad766db368790dfbed50ace',
  'js/akatsuki-client.js':'cdda0bbcc93872031dc02de43069e7c0d8815b6c',
  'support.js':'cb009b69ec6b5e00f48c6287a587fe7e0c6c421b'
@@ -43,7 +43,7 @@ method('\n  load() {','\n  // ---------- Supabase cloud sync',
  '\n  load() { return window.SkN5CPreview.load(this.seed()); }\n  save(patch, entry) { return window.SkN5CPreview.save(this,patch,entry); }');
 once("  SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';","  SB_URL = 'synthetic-only';",'hosted URL removed');
 once("  SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';","  SB_KEY = 'synthetic-only';",'hosted key removed');
-once("  BUILD = 'sk-20261213-ui3';","  BUILD = 'sk-n5c-synthetic';",'build identity');
+once("  BUILD = 'sk-20261226-r025';","  BUILD = 'sk-n5c-synthetic';",'build identity');
 method('\n  async initCloud() {','\n  payload() {',
  '\n  async initCloud() { /* synthetic account selected by the isolated preview */ }');
 method('\n  queueCloud() {','\n  /* One-time refund',
@@ -108,8 +108,8 @@ if(process.argv.includes('--runtime')){
  // style binding for these two original photo tiles. Preserve all styles
  // and the exact stored photo bytes; do not edit the generated runtime.
  for(const [kind,style] of [
-  ['ideal','cursor:pointer; position:relative; border-radius:10px; height:110px; border:2px solid #5c7a58; background-image:{{ ar.idealBg }}; background-size:cover; background-position:center;'],
-  ['current','cursor:pointer; border-radius:10px; height:110px; border:1px solid #dde0d1; background-image:{{ ar.currentBg }}; background-size:cover; background-position:center;']
+  ['ideal','cursor:pointer; position:relative; border-radius:var(--r-input); height:110px; border:2px solid var(--accent); background-image:{{ ar.idealBg }}; background-size:cover; background-position:center;'],
+  ['current','cursor:pointer; border-radius:var(--r-input); height:110px; border:1px solid var(--border); background-image:{{ ar.currentBg }}; background-size:cover; background-position:center;']
  ]){
   const old='style="'+style+'"';
   if(template.split(old).length!==2)throw Error('Original photo style drift: '+kind);
@@ -121,9 +121,9 @@ if(process.argv.includes('--runtime')){
     // fix: noCurrent independent of ideal
     areasView.forEach(v => { v.noCurrent = !v.current; });`,
  `      id: a.id, name: a.name,
-      idealStyle: {cursor:'pointer',position:'relative',borderRadius:'10px',height:'110px',border:'2px solid #5c7a58',
+      idealStyle: {cursor:'pointer',position:'relative',borderRadius:'var(--r-input)',height:'110px',border:'2px solid var(--accent)',
         backgroundImage:a.ideal?'url('+JSON.stringify(a.ideal)+')':'none',backgroundSize:'cover',backgroundPosition:'center'},
-      currentStyle: {cursor:'pointer',borderRadius:'10px',height:'110px',border:'1px solid #dde0d1',
+      currentStyle: {cursor:'pointer',borderRadius:'var(--r-input)',height:'110px',border:'1px solid var(--border)',
         backgroundImage:a.current?'url('+JSON.stringify(a.current)+')':'none',backgroundSize:'cover',backgroundPosition:'center'},
       hasIdeal: !!a.ideal, noIdeal: !a.ideal, hasCurrent: !!a.current, noCurrent: !a.current
     }));`,'runtime photo style and single current tile');
