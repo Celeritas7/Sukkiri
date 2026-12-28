@@ -1663,7 +1663,14 @@ save(patch, entry, opts) {
     if (p && cloudMoved && !dirty) { this.adoptCloud(p); return; }
     if (p && !cloudMoved && !dirty) { if (reason !== 'save') this.cloudState('on', 'This device is up to date.'); return; }
     let over = null;
-    if (p && cloudMoved && dirty) {
+    if (p && cloudMoved && dirty && !S.syncAt) {
+      // This device has never synced with the account (new install, cleared storage, or a load
+      // that fell back to the seed). Its "edits" may be just defaults, so the cloud copy wins
+      // every conflict and only items this device created on its own are added.
+      over = this.mergeStates(p, this.state, { cloudWins: true });
+      over.log = [{ ts: Date.now(), kind: 'change', text: 'Joined your account backup on this device' }, ...over.log].slice(0, 400);
+      this.save(over, null, { fromSync: true });
+    } else if (p && cloudMoved && dirty) {
       over = this.mergeStates(this.state, p);
       over.log = [{ ts: Date.now(), kind: 'change', text: 'Merged changes from your other device' }, ...over.log].slice(0, 400);
       this.save(over, null, { fromSync: true });
@@ -1720,7 +1727,10 @@ save(patch, entry, opts) {
      item so neither side's work is lost: a cycle keeps its latest completion, deletions stay
      deleted, history/notes/reports are combined, and points add both devices' gains. Plain
      settings (budget, tabs, garbage rules…) follow this device, where the newer edit is. */
-  mergeStates(L, C) {
+  mergeStates(L, C, opts) {
+    // cloudWins: L is the cloud copy and C is a device that never synced. Same-id items keep
+    // L's version (no "later last wins"), points stay L's, settings stay L's (they come from L below).
+    const first = !!(opts && opts.cloudWins);
     const byId = (a, k = 'id') => new Map((a || []).map(x => [x[k], x]));
     const union = (a, b, k = 'id', pick = (x, y) => x) => {
       const m = byId(a, k), out = [...(a || [])];
@@ -1728,7 +1738,7 @@ save(patch, entry, opts) {
       return out.map(x => { const y = (b || []).find(z => z[k] === x[k]); return y && x !== y ? pick(x, y) : x; });
     };
     const removed = [...new Set([...(L.removedIds || []), ...(C.removedIds || [])])];
-    const later = (x, y, f) => ((y[f] || 0) > (x[f] || 0) ? y : x);
+    const later = (x, y, f) => (!first && (y[f] || 0) > (x[f] || 0) ? y : x);
     const cycles = union(L.cycles, C.cycles, 'id', (x, y) => later(x, y, 'last')).filter(c => !removed.includes(c.id));
     const logKey = e => e.ts + '|' + e.text;
     const logs = [...(L.log || [])]; const seen = new Set(logs.map(logKey));
@@ -1744,7 +1754,7 @@ save(patch, entry, opts) {
       return { ...x, tasks: [...x.tasks.map(t => { const o = y.tasks.find(u => u.name === t.name); return o && o.done && !t.done ? { ...t, done: true } : t; }), ...y.tasks.filter(t => !names.has(t.name))] };
     });
     const base = typeof L.syncPoints === 'number' ? L.syncPoints : null;
-    const points = base == null ? Math.max(L.points || 0, C.points || 0) : Math.max(0, (C.points || 0) + (L.points || 0) - base);
+    const points = first ? (L.points || 0) : base == null ? Math.max(L.points || 0, C.points || 0) : Math.max(0, (C.points || 0) + (L.points || 0) - base);
     return {
       cycles, removedIds: removed, log: logs.slice(0, 400), dayNotes: notes, holidays,
       reports: union(L.reports, C.reports).sort((a, b) => (b.date || 0) - (a.date || 0)),
@@ -1753,10 +1763,13 @@ save(patch, entry, opts) {
       supplies: union(L.supplies, C.supplies, 'id', (x, y) => ({ ...later(x, y, 'last'), owned: !!(x.owned || y.owned), ownedAt: Math.max(x.ownedAt || 0, y.ownedAt || 0) || undefined })),
       costReqs: union(L.costReqs, C.costReqs, 'key', (x, y) => (y.status && !x.status) || (y.sent === 'hub' && x.sent !== 'hub') ? y : x),
       pool: [...new Set([...(L.pool || []), ...(C.pool || [])])],
-      points, streak: Math.max(L.streak || 0, C.streak || 0),
+      points, streak: first ? (L.streak || 0) : Math.max(L.streak || 0, C.streak || 0),
       lastCheck: Math.max(L.lastCheck || 0, C.lastCheck || 0) || null,
       penalized: Math.max(L.penalized || 0, C.penalized || 0) || null,
-      syncAt: C.savedAt || 0
+      ...(first ? { areas: (L.areas || []).map(a => { const mine = (C.areas || []).find(x => x.id === a.id); return mine ? { ...a, ideal: mine.ideal, current: mine.current } : a; }) } : {}),
+      syncAt: (first ? L.savedAt : C.savedAt) || 0,
+      // cloudWins: every other key (budget, tabs, garbage rules, print…) comes from the cloud copy
+      ...(first ? Object.fromEntries(Object.entries(L).filter(([k]) => !this.UI_ONLY.has(k) && !['cycles', 'removedIds', 'log', 'dayNotes', 'holidays', 'reports', 'tidy', 'shop', 'supplies', 'costReqs', 'pool', 'points', 'streak', 'lastCheck', 'penalized', 'areas', 'savedAt'].includes(k))) : {})
     };
   }
 
