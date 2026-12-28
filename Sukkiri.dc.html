@@ -1559,7 +1559,10 @@ class Component extends DCLogic {
     return seed;
   }
 
-save(patch, entry) {
+save(patch, entry, opts) {
+    // Cloud sync needs to know whether this device holds changes the backup hasn't seen yet.
+    // Screen, drafts, notices and other per-visit keys don't count; a sync's own write doesn't either.
+    if (!(opts && opts.fromSync) && Object.keys(patch).some(k => !this.UI_ONLY.has(k))) patch = { ...patch, localEdit: Date.now() };
     // A notice is feedback for the action just taken: it fades on its own instead of
     // following the user from tab to tab until dismissed.
     if (patch.notice) {
@@ -1581,13 +1584,19 @@ save(patch, entry) {
       if (!ok && !this.state.saveErr) this.setState({ saveErr: 'This browser is out of storage, so your changes are not being saved. Clear some photos (or sign in to back up), then try again.' });
       else if (ok && this.state.saveErr) this.setState({ saveErr: '' });
       this.pushCal(s);
-      this.queueCloud();
+      if (!(opts && opts.fromSync)) this.queueCloud();
     });
   }
 
+  /* State keys that describe this visit or this device, not your data: changing them is not an
+     edit the backup needs, and the sync bookkeeping itself never travels to the cloud. */
+  UI_ONLY = new Set(['screen', 'notice', 'form', 'cSel', 'cMon', 'timerPick', 'sheetFor', 'sheetDel', 'sheetEdit', 'tabDraft', 'cmp', 'openAreas', 'holDraft',
+    'wx', 'wxErr', 'wxAt', 'wxStale', 'saveErr', 'cloud', 'authReady', 'inspecting', 'inspectError', 'localOnly', 'lastPush',
+    'localEdit', 'syncAt', 'syncLocal', 'syncPoints']);
+
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261226-r029';
+  BUILD = 'sk-20261228-r030';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1619,28 +1628,61 @@ save(patch, entry) {
     } catch (e) { this.cloudState('off', 'Can’t reach online backup. Saving on this device only.'); }
   }
 
-  payload() {
-    const s = { ...this.state, savedAt: Date.now() };
+  payload(over) {
+    const s = { ...this.state, ...(over || {}), savedAt: Date.now() };
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
     delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
     delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; // forecast is a local cache, not user data
+    delete s.localEdit; delete s.syncAt; delete s.syncLocal; delete s.syncPoints; // this device's sync bookkeeping
     return s;
   }
 
   queueCloud() {
     if (!this.sb || !this.uidCloud) return;
     clearTimeout(this._cloudT);
-    this._cloudT = setTimeout(() => this.cloudPushNow(true), 2000);
+    this._cloudT = setTimeout(() => this.syncCloud('save'), 2000);
   }
 
-  async cloudPushNow(quiet) {
+  /* The backup is one document per account. Before writing it, read it: if another device
+     wrote since this one last synced, take its copy (no local edits) or merge both (local
+     edits too). Only then upload. Without this, the last device to save silently erased
+     the other device's work (Dec 25 review). Runs one at a time. */
+  syncCloud(reason) {
+    this._syncQ = (this._syncQ || Promise.resolve()).then(() => this._syncOnce(reason)).catch(e => this.cloudState('err', 'Backup failed: ' + ((e && e.message) || e)));
+    return this._syncQ;
+  }
+  async _syncOnce(reason) {
+    if (!this.sb || !this.uidCloud) return;
+    const S = this.state;
+    const { data, error } = await this.sb.from('sukkiri_state').select('payload').eq('user_id', this.uidCloud).maybeSingle();
+    if (error) { this.cloudState('err', 'Backup check failed: ' + error.message); return; }
+    const p = data && data.payload;
+    const dirty = (S.localEdit || 0) > (S.syncLocal || 0);
+    const cloudMoved = !!p && (p.savedAt || 0) !== (S.syncAt || 0);
+    if (p && cloudMoved && !dirty) { this.adoptCloud(p); return; }
+    if (p && !cloudMoved && !dirty) { if (reason !== 'save') this.cloudState('on', 'This device is up to date.'); return; }
+    let over = null;
+    if (p && cloudMoved && dirty) {
+      over = this.mergeStates(this.state, p);
+      over.log = [{ ts: Date.now(), kind: 'change', text: 'Merged changes from your other device' }, ...over.log].slice(0, 400);
+      this.save(over, null, { fromSync: true });
+    }
+    await this.cloudPushNow(true, over);
+  }
+
+  async cloudPushNow(quiet, over) {
     if (!this.sb || !this.uidCloud) return;
     this.cloudState('busy', 'Backing up…');
+    const payload = this.payload(over), at = Date.now();
     const { error } = await this.sb.from('sukkiri_state').upsert(
-      { user_id: this.uidCloud, payload: this.payload(), updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      { user_id: this.uidCloud, payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (error) this.cloudState('err', 'Backup failed: ' + error.message);
-    else { this.syncCal(this.state); this.cloudState('on', 'Backed up ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })); if (!quiet) this.save({ notice: 'Backed up to your account.' }); }
+    else {
+      // The cloud now holds exactly this version: remember it, so the next sync can tell another device's write from ours.
+      this.save({ syncAt: payload.savedAt, syncLocal: at, syncPoints: payload.points || 0 }, null, { fromSync: true });
+      this.syncCal(this.state); this.cloudState('on', 'Backed up ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })); if (!quiet) this.save({ notice: 'Backed up to your account.' });
+    }
   }
 
   /* One-time refund (R020): builds before R018 charged missed check-ins even when no ideal
@@ -1661,6 +1703,64 @@ save(patch, entry) {
       shop: (s.shop || []).map(i => { const { reqKey, sel, ...rest } = i; return rest; }) };
   }
 
+  /* Take the cloud copy (this device has no unsynced edits). Photos stay on the device. */
+  adoptCloud(p) {
+    const keep = (this.state.areas || []).reduce((m, a) => { m[a.id] = a; return m; }, {});
+    const merged = { ...p, areas: (p.areas || []).map(a => keep[a.id] ? { ...a, ideal: keep[a.id].ideal, current: keep[a.id].current } : a) };
+    delete merged.cloud;
+    if (!p.costReset1) Object.assign(merged, this.freshCost(merged));
+    if (!p.penaltyRefund1) Object.assign(merged, this.refundPenalties(merged));
+    merged.notice = ''; merged.screen = this.state.screen;
+    Object.assign(merged, { syncAt: p.savedAt || 0, syncLocal: Date.now(), syncPoints: p.points || 0 });
+    this.save(merged, null, { fromSync: true });
+    this.cloudState('on', 'Up to date with your account (' + new Date(p.savedAt || Date.now()).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ').');
+  }
+
+  /* Both this device and another one changed things since they last synced. Merge item by
+     item so neither side's work is lost: a cycle keeps its latest completion, deletions stay
+     deleted, history/notes/reports are combined, and points add both devices' gains. Plain
+     settings (budget, tabs, garbage rules…) follow this device, where the newer edit is. */
+  mergeStates(L, C) {
+    const byId = (a, k = 'id') => new Map((a || []).map(x => [x[k], x]));
+    const union = (a, b, k = 'id', pick = (x, y) => x) => {
+      const m = byId(a, k), out = [...(a || [])];
+      (b || []).forEach(y => { if (!m.has(y[k])) out.push(y); });
+      return out.map(x => { const y = (b || []).find(z => z[k] === x[k]); return y && x !== y ? pick(x, y) : x; });
+    };
+    const removed = [...new Set([...(L.removedIds || []), ...(C.removedIds || [])])];
+    const later = (x, y, f) => ((y[f] || 0) > (x[f] || 0) ? y : x);
+    const cycles = union(L.cycles, C.cycles, 'id', (x, y) => later(x, y, 'last')).filter(c => !removed.includes(c.id));
+    const logKey = e => e.ts + '|' + e.text;
+    const logs = [...(L.log || [])]; const seen = new Set(logs.map(logKey));
+    (C.log || []).forEach(e => { if (!seen.has(logKey(e))) { seen.add(logKey(e)); logs.push(e); } });
+    logs.sort((a, b) => b.ts - a.ts);
+    const notes = { ...(C.dayNotes || {}) };
+    Object.keys(L.dayNotes || {}).forEach(k => {
+      const mine = L.dayNotes[k] || [], theirs = notes[k] || [], ks = new Set(mine.map(n => JSON.stringify(n)));
+      notes[k] = [...mine, ...theirs.filter(n => !ks.has(JSON.stringify(n)))];
+    });
+    const holidays = union(L.holidays, C.holidays, 'id', (x, y) => {
+      const names = new Set(x.tasks.map(t => t.name));
+      return { ...x, tasks: [...x.tasks.map(t => { const o = y.tasks.find(u => u.name === t.name); return o && o.done && !t.done ? { ...t, done: true } : t; }), ...y.tasks.filter(t => !names.has(t.name))] };
+    });
+    const base = typeof L.syncPoints === 'number' ? L.syncPoints : null;
+    const points = base == null ? Math.max(L.points || 0, C.points || 0) : Math.max(0, (C.points || 0) + (L.points || 0) - base);
+    return {
+      cycles, removedIds: removed, log: logs.slice(0, 400), dayNotes: notes, holidays,
+      reports: union(L.reports, C.reports).sort((a, b) => (b.date || 0) - (a.date || 0)),
+      tidy: union(L.tidy, C.tidy),
+      shop: union(L.shop, C.shop, 'id', (x, y) => (y.bought && !x.bought) || (y.reqKey && !x.reqKey) ? { ...x, ...y } : x),
+      supplies: union(L.supplies, C.supplies, 'id', (x, y) => ({ ...later(x, y, 'last'), owned: !!(x.owned || y.owned), ownedAt: Math.max(x.ownedAt || 0, y.ownedAt || 0) || undefined })),
+      costReqs: union(L.costReqs, C.costReqs, 'key', (x, y) => (y.status && !x.status) || (y.sent === 'hub' && x.sent !== 'hub') ? y : x),
+      pool: [...new Set([...(L.pool || []), ...(C.pool || [])])],
+      points, streak: Math.max(L.streak || 0, C.streak || 0),
+      lastCheck: Math.max(L.lastCheck || 0, C.lastCheck || 0) || null,
+      penalized: Math.max(L.penalized || 0, C.penalized || 0) || null,
+      syncAt: C.savedAt || 0
+    };
+  }
+
+  /* "Restore" in Settings: replace this device's data with the account's copy. */
   async cloudPull(auto) {
     if (!this.sb || !this.uidCloud) return;
     this.cloudState('busy', 'Checking your account…');
@@ -1668,15 +1768,8 @@ save(patch, entry) {
     if (error) { this.cloudState('err', 'Restore failed: ' + error.message); return; }
     const p = data && data.payload;
     if (!p) { this.cloudState('on', 'No backup yet — saving this device.'); this.cloudPushNow(true); return; }
-    if (auto && (p.savedAt || 0) <= (this.state.savedAt || 0)) { this.cloudState('on', 'This device is up to date.'); return; }
-    const keep = (this.state.areas || []).reduce((m, a) => { m[a.id] = a; return m; }, {});
-    const merged = { ...p, areas: (p.areas || []).map(a => keep[a.id] ? { ...a, ideal: keep[a.id].ideal, current: keep[a.id].current } : a) };
-    delete merged.cloud;
-    if (!p.costReset1) Object.assign(merged, this.freshCost(merged));
-    if (!p.penaltyRefund1) Object.assign(merged, this.refundPenalties(merged));
-    merged.notice = '';
-    this.save(merged, { kind: 'change', text: 'Restored data from your account' });
-    this.cloudState('on', 'Restored from ' + new Date(p.savedAt || Date.now()).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+    this.adoptCloud(p);
+    this.save({}, { kind: 'change', text: 'Restored data from your account' }, { fromSync: true });
   }
 
   async cloudAuth(mode) {
@@ -1696,7 +1789,7 @@ save(patch, entry) {
   onSignedIn(u) {
     this.uidCloud = u.id;
     this.cloudState('on', 'Signed in — syncing.', u.email);
-    this.cloudPull(true).then(() => setTimeout(() => { this.watchCost(); this.autoSend(); }, 300));
+    this.syncCloud('signin').then(() => setTimeout(() => { this.watchCost(); this.autoSend(); }, 300));
     this.pullCalAway();
   }
 
@@ -2210,7 +2303,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
   initTimers() {
     this._tick = setInterval(() => { this.fireDue(); if ((this.state.timers || []).length) this.forceUpdate(); }, 1000);
     this._tpoll = setInterval(() => this.pullTimers(), 15000);
-    this._onVis = () => { if (!document.hidden) this.pullTimers(); };
+    this._onVis = () => { if (!document.hidden) { this.pullTimers(); if (typeof this.syncCloud === 'function' && this.uidCloud) this.syncCloud('focus'); } };
     document.addEventListener('visibilitychange', this._onVis);
     this._onStore = e => { if (e.key === this.TKEY) this.adoptLocal(); };
     window.addEventListener('storage', this._onStore);
