@@ -36,7 +36,8 @@ window.SUKKIRI_DATA = {
     { id: 'c9',  name: 'Trash bins wash',           days: 30, wk: true },
     { id: 'c10', name: 'Desk wipe-down',            days: 7,  wk: true },
     { id: 'c11', name: 'Socks wash',                days: 4,  wk: true },
-    { id: 'c12', name: 'Doormat cleaning',          days: 14, wk: true }
+    { id: 'c12', name: 'Doormat cleaning',          days: 14, wk: true },
+    { id: 'c13', name: 'Make your bed',             days: 1,  wk: false }  // daily, so any day
   ],
 
   /* ── SUPPLIES ─────────────────────────────────────────────────────────
