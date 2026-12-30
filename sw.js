@@ -12,7 +12,7 @@
  * - Live data (Supabase, Open-Meteo) and anything that is not a GET: never touched,
  *   straight to the network. The app already falls back to localStorage for those.
  */
-const VERSION = 'sk-20261231-r032';
+const VERSION = 'sk-20261231-r033';
 const CACHE = 'sukkiri-' + VERSION;
 
 const SHELL = [
@@ -104,3 +104,12 @@ async function staleWhileRevalidate(req, event) {
   const res = await refresh;
   return res || Response.error();
 }
+
+// Tapping a reminder opens Sukkiri (or brings an open window forward).
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const win = list.find(c => c.url.includes('Sukkiri'));
+    return win ? win.focus() : self.clients.openWindow('./Sukkiri.dc.html');
+  }));
+});
