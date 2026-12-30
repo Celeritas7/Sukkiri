@@ -676,7 +676,7 @@ html.sk-measure .sk-page { height: auto !important; }
           <sc-if value="{{ hasLocMsg }}" hint-placeholder-val="{{ false }}">
             <div role="status" style="font-size:13px; font-weight:700; color:var(--txt); background:var(--surface-sunken); border-radius:var(--r-btn); padding:9px 12px; margin-top:12px; line-height:1.4;">{{ locMsg }}</div>
           </sc-if>
-          <div style="font-size:12.5px; font-weight:700; color:var(--txt2); margin-top:12px;">{{ wxUpdated }} · Your other apps use this same location.</div>
+          <div style="font-size:12.5px; font-weight:700; color:var(--txt2); margin-top:12px;">{{ wxUpdated }} · Sukkiri uses this for weather and garbage days.</div>
         </div>
 
         <details style="margin-top:16px; font-size:12.5px; color:var(--txt2);">
@@ -924,9 +924,11 @@ html.sk-measure .sk-page { height: auto !important; }
                     </div>
                   </sc-if>
                   <sc-if value="{{ ar.unmarked }}" hint-placeholder-val="{{ true }}">
-                    <div style="display:flex; gap:8px;">
-                      <button type="button" onClick="{{ markSpot }}" data-area="{{ ar.id }}" data-v="ok" style="flex:1; min-height:48px; border:none; border-radius:var(--r-pill); background:var(--btn); color:#fff; font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:14.5px; cursor:pointer;">✓ Matches</button>
-                      <button type="button" onClick="{{ markSpot }}" data-area="{{ ar.id }}" data-v="tidy" style="flex:1; min-height:48px; border:1.5px solid var(--sk-warn); border-radius:var(--r-pill); background:var(--sk-warn-bg); color:var(--sk-warn); font-family:var(--b-font),var(--jp-font),sans-serif; font-weight:800; font-size:14.5px; cursor:pointer;">Needs tidying</button>
+                    <div style="font-size:var(--fs-control); font-weight:800; color:var(--txt); margin-bottom:6px;">How does it look compared with the standard photo?</div>
+                    <div role="group" aria-label="Score this spot" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                      <sc-for list="{{ ar.scoreOpts }}" as="so" hint-placeholder-count="4">
+                        <button type="button" onClick="{{ markSpot }}" data-area="{{ so.area }}" data-v="{{ so.id }}" aria-label="{{ so.aria }}" style="min-height:56px; padding:6px 10px; text-align:left; border:1.5px solid {{ so.border }}; border-radius:var(--r-btn); background:{{ so.bg }}; color:{{ so.color }}; font-family:var(--b-font),var(--jp-font),sans-serif; cursor:pointer;"><span style="display:block; font-weight:800; font-size:14.5px;">{{ so.label }} <span style="font-weight:700;">{{ so.score }}</span></span><span style="display:block; font-weight:600; font-size:12px;">{{ so.sub }}</span></button>
+                      </sc-for>
                     </div>
                   </sc-if>
                   <sc-if value="{{ ar.marked }}" hint-placeholder-val="{{ false }}">
@@ -1549,7 +1551,7 @@ class Component extends DCLogic {
         { id: 'p6', name: 'Dust collector pan', kind: 'onetime', price: 900, owned: false, replaceMonths: 0, link: '' },
         { id: 'p7', name: 'Doormat', kind: 'onetime', price: 1500, owned: false, replaceMonths: 12, link: '' }
       ],
-      log: [], lastPush: null, seedVersion: 2, wkMigrated: true, garbageSaitama: true,
+      log: [], lastPush: null, seedVersion: 2, wkMigrated: true, garbageSaitama: true, selfScore1: true,
       garbage: [
         { id: 'g1', jp: 'もえるごみ', label: 'Burnable', short: '燃 BURN', icon: 'flame', days: [3, 6], weeks: [], color: '#c0392b', note: 'Clear or translucent bag (半透明可)' },
         { id: 'g2', jp: '資源物1類', label: 'Recyclables 1', short: '資1 REC', icon: 'bottle', days: [1], weeks: [], color: '#2980b9', note: 'Glass bottles, cans, PET, plastic packaging · rinse inside · separate bag per type' },
@@ -1602,6 +1604,8 @@ class Component extends DCLogic {
         // A notice belongs to the visit that raised it; a saved one would reappear on every load.
         s.notice = '';
         if (!saved.penaltyRefund1) Object.assign(s, this.refundPenalties(s));
+        // Phase 5 makes check-ins possible without Claude; weeks before this build never count.
+        if (!saved.selfScore1) { s.penalized = Date.now(); s.selfScore1 = true; }
         if (!saved.wkMigrated) { s.cycles = (s.cycles || []).map(c => ({ ...c, wk: c.wk === undefined ? true : c.wk })); s.wkMigrated = true; }
         if (s.screen === 'log') s.screen = 'settings';
         if (!Array.isArray(s.tidy)) s.tidy = [];
@@ -1631,13 +1635,14 @@ save(patch, entry, opts) {
       return next;
     }, () => {
       const s = { ...this.state, inspecting: false, inspectError: '', savedAt: Date.now() };
+      s.areas = this.photosOut(s.areas); // photos go to the device photo store, not localStorage
       delete s.cloud; delete s.authReady; delete s.saveErr;
       delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft; // open menus and pickers belong to this visit
       // A full localStorage (photos are stored inline) used to fail silently here and every
       // later change was lost on reload. Surface it instead, and clear it once a save lands.
       let ok = true;
       try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) { ok = false; }
-      if (!ok && !this.state.saveErr) this.setState({ saveErr: 'This browser is out of storage, so your changes are not being saved. Clear some photos (or sign in to back up), then try again.' });
+      if (!ok && !this.state.saveErr) this.setState({ saveErr: 'This browser is out of storage, so your changes are not being saved. Sign in to back up, or free some space on this device, then try again.' });
       else if (ok && this.state.saveErr) this.setState({ saveErr: '' });
       this.pushCal(s);
       if (!(opts && opts.fromSync)) this.queueCloud();
@@ -1652,7 +1657,7 @@ save(patch, entry, opts) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261230-r031';
+  BUILD = 'sk-20261231-r032';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -2126,30 +2131,9 @@ save(patch, entry, opts) {
     this._onFitResize = () => { if (this.state.screen === 'print') this.fitSheets(); };
     window.addEventListener('resize', this._onFitResize);
     setTimeout(() => { if (this.state.screen === 'print') this.fitSheets(); }, 60);
-    const s = this.state, D = this.D;
-    const strict = this.isStrict();
-    const pen = strict ? 30 : 15;
-    const dow = this.ciDay() === 'Sunday' ? 0 : 6;
-    // A check-in can only be missed once it is possible: at least one ideal photo exists and
-    // the inspector is reachable. Otherwise every Saturday would cost 15 points for nothing.
-    const canCheckIn = this.inspectAvailable() && (s.areas || []).some(a => a.ideal);
-    const from = Math.max(s.penalized || 0, s.lastCheck || 0, s.installed || 0);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    let d = new Date(from + D); d.setHours(0, 0, 0, 0);
-    let missed = 0;
-    while (canCheckIn && d.getTime() < today.getTime() && missed < 52) {
-      if (d.getDay() === dow && d.getTime() > from) missed++;
-      d = new Date(d.getTime() + D);
-    }
-    // Nothing to miss yet: keep the window moving so photos added later don't back-charge old weeks.
-    if (!canCheckIn && from < today.getTime() - D) this.save({ penalized: Date.now() });
-    if (missed > 0) {
-      const msg = strict
-        ? `${missed} check-in${missed > 1 ? 's' : ''} skipped. −${missed * pen} points and streak reset. No excuses this week.`
-        : `You missed ${missed} photo check-in${missed > 1 ? 's' : ''} (−${missed * pen} points). Fresh week, fresh start — you've got this!`;
-      this.save({ points: Math.max(0, s.points - missed * pen), streak: 0, penalized: Date.now(), lastPenalty: Date.now(), notice: msg },
-        { kind: 'penalty', text: `Missed ${missed} check-in${missed > 1 ? 's' : ''} — ${missed * pen} points lost, streak reset` });
-    }
+    // Photos live in this device's photo store (IndexedDB), so they arrive a moment after the
+    // first render. The missed check-in rule needs them, so it runs once they are in.
+    this.hydratePhotos().then(() => this.missedCheckins());
     if (this._migrated) { this._migrated = false; this.save({}, { kind: 'change', text: `Seeded ${this.state.cycles.length} cleaning & maintenance cycles` }); }
     if (this._refunded) {
       const n = this._refunded; this._refunded = 0;
@@ -2694,6 +2678,119 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
   }
 
   /* A verdict belongs to one weekly photo: retaking the photo clears it. */
+  /* Missed photo check-ins. Since Phase 5 a check-in can be done by eye anywhere (self-score),
+     so one can be missed as soon as a standard photo exists; Claude is no longer required. */
+  missedCheckins() {
+    const s = this.state, D = this.D;
+    const strict = this.isStrict();
+    const pen = strict ? 30 : 15;
+    const dow = this.ciDay() === 'Sunday' ? 0 : 6;
+    const canCheckIn = (s.areas || []).some(a => a.ideal);
+    const from = Math.max(s.penalized || 0, s.lastCheck || 0, s.installed || 0);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    let d = new Date(from + D); d.setHours(0, 0, 0, 0);
+    let missed = 0;
+    while (canCheckIn && d.getTime() < today.getTime() && missed < 52) {
+      if (d.getDay() === dow && d.getTime() > from) missed++;
+      d = new Date(d.getTime() + D);
+    }
+    // Nothing to miss yet: keep the window moving so photos added later don't back-charge old weeks.
+    if (!canCheckIn && from < today.getTime() - D) this.save({ penalized: Date.now() });
+    if (missed > 0) {
+      const msg = strict
+        ? `${missed} check-in${missed > 1 ? 's' : ''} skipped. −${missed * pen} points and streak reset. No excuses this week.`
+        : `You missed ${missed} photo check-in${missed > 1 ? 's' : ''} (−${missed * pen} points). Fresh week, fresh start — you've got this!`;
+      this.save({ points: Math.max(0, s.points - missed * pen), streak: 0, penalized: Date.now(), lastPenalty: Date.now(), notice: msg },
+        { kind: 'penalty', text: `Missed ${missed} check-in${missed > 1 ? 's' : ''} — ${missed * pen} points lost, streak reset` });
+    }
+  }
+
+  /* ---------- Photo store (Phase 5) ----------
+     Photos used to sit inside the saved state in localStorage (about 5 MB per site), which is
+     what filled the browser up. They now live in IndexedDB on this device, one record per
+     photo ('<areaId>:ideal' / '<areaId>:current'). The saved state keeps ideal/current = null.
+     Until the store has been read (hydratePhotos) nothing is deleted from it, so an early save
+     can never wipe a photo. If IndexedDB is unavailable, photos stay inline as before. */
+  PDB = 'sukkiri_photos_v1';
+  photoDb() {
+    if (this._pdb) return this._pdb;
+    this._pdb = new Promise((res, rej) => {
+      try {
+        if (!window.indexedDB) throw new Error('no IndexedDB');
+        const rq = indexedDB.open(this.PDB, 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('photos');
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error || new Error('open failed'));
+      } catch (e) { rej(e); }
+    });
+    this._pdb.catch(() => { this._idbOff = true; });
+    return this._pdb;
+  }
+  async photoTx(fn) {
+    const db = await this.photoDb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite'), st = tx.objectStore('photos');
+      const out = fn(st);
+      tx.oncomplete = () => res(out && out.result);
+      tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('aborted'));
+    });
+  }
+  photosOut(areas) {
+    if (this._idbOff || !Array.isArray(areas)) return areas;
+    this._pSig = this._pSig || {};
+    const put = [], del = [];
+    const out = areas.map(a => {
+      const o = { ...a };
+      for (const k of ['ideal', 'current']) {
+        const key = a.id + ':' + k, v = a[k];
+        if (typeof v === 'string' && v.startsWith('data:')) {
+          if (this._pSig[key] !== this.photoSig(v)) put.push([key, v]);
+          o[k] = null;
+        } else if (!v && this._photosReady && this._pSig[key]) del.push(key);
+      }
+      return o;
+    });
+    if (put.length || del.length) {
+      put.forEach(([k, v]) => { this._pSig[k] = this.photoSig(v); });
+      del.forEach(k => { delete this._pSig[k]; });
+      this.photoTx(st => { put.forEach(([k, v]) => st.put(v, k)); del.forEach(k => st.delete(k)); })
+        .catch(() => {
+          // The store refused (private mode, full disk): keep photos inline so nothing is lost.
+          this._idbOff = true; put.forEach(([k]) => { delete this._pSig[k]; });
+          this.save({}, null, { fromSync: true });
+        });
+    }
+    return out;
+  }
+  async hydratePhotos() {
+    try {
+      const got = {};
+      await this.photoTx(st => {
+        const rq = st.openCursor();
+        rq.onsuccess = () => { const c = rq.result; if (c) { got[c.key] = c.value; c.continue(); } };
+        return null;
+      });
+      this._pSig = {};
+      Object.keys(got).forEach(k => { this._pSig[k] = this.photoSig(got[k]); });
+      this._photosReady = true;
+      const areas = this.state.areas || [];
+      let changed = false, legacy = false;
+      const next = areas.map(a => {
+        const o = { ...a };
+        for (const k of ['ideal', 'current']) {
+          const key = a.id + ':' + k;
+          if (a[k]) { if (this._pSig[key] !== this.photoSig(a[k])) legacy = true; } // still inline (older build): move it
+          else if (got[key]) { o[k] = got[key]; changed = true; }
+        }
+        return o;
+      });
+      if (changed) await new Promise(r => this.setState({ areas: next }, r));
+      if (legacy) this.save({}, null, { fromSync: true }); // writes them to the store, drops them from localStorage
+    } catch (e) {
+      this._idbOff = true; this._photosReady = true;
+    }
+  }
+
   photoSig(u) { return u ? u.length + ':' + u.slice(-16) : ''; }
 
   /* Check-in by eye: the user compares each spot's weekly photo with its standard
@@ -2716,7 +2813,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       v.cut = String(cut);
       v.sliderAria = `Slide between the standard photo and this week's photo of ${a.name}`;
       v.marked = !!verdict; v.unmarked = !verdict;
-      v.verdictText = verdict === 'ok' ? '✓ Matches the standard photo' : verdict === 'tidy' ? 'Needs tidying, added to Today' : '';
+      const lvl = this.SCORES.find(x => x.id === a.scoreId) || null;
+      v.verdictText = !verdict ? '' : (lvl ? `${lvl.label} (${lvl.score})` : verdict === 'ok' ? '✓ Matches the standard photo' : 'Needs tidying') + (verdict === 'tidy' ? ', added to Today' : '');
+      v.scoreOpts = this.SCORES.map(x => ({ ...x, area: a.id, aria: `${a.name}: ${x.label}, ${x.score} out of 100` }));
       const st = !a.ideal ? ['Needs a standard photo', 'var(--surface-sunken)', 'var(--txt2)']
         : verdict === 'ok' ? ['Matches', 'color-mix(in srgb,var(--accent) 10%,var(--card-bg))', 'color-mix(in srgb,var(--btn) 85%,black)']
         : verdict === 'tidy' ? ['Needs tidying', 'var(--sk-warn-bg)', 'var(--sk-warn)']
@@ -2726,10 +2825,20 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     });
   }
 
+  /* Self-score: four plain levels instead of a yes/no. The top two count as matching; the
+     bottom two add a tidy-up to Today. The scores make a report like Claude's would. */
+  SCORES = [
+    { id: 'spotless', label: 'Spotless', score: 100, v: 'ok', sub: 'Looks like the standard photo', border: 'var(--btn)', bg: 'var(--btn)', color: '#fff' },
+    { id: 'mostly', label: 'Mostly tidy', score: 75, v: 'ok', sub: 'A thing or two out of place', border: 'var(--btn)', bg: 'var(--card-bg)', color: 'var(--accent)' },
+    { id: 'tidy', label: 'Needs tidying', score: 50, v: 'tidy', sub: 'Adds a tidy-up to Today', border: 'var(--sk-warn)', bg: 'var(--sk-warn-bg)', color: 'var(--sk-warn)' },
+    { id: 'messy', label: 'Messy', score: 25, v: 'tidy', sub: 'Adds a tidy-up to Today', border: 'var(--sk-danger)', bg: 'var(--sk-danger-bg)', color: 'var(--sk-danger)' }
+  ];
   markSpot(id, v) {
     const S = this.state, a = (S.areas || []).find(x => x.id === id);
-    if (!a || !a.ideal || !a.current || (v !== 'ok' && v !== 'tidy')) return;
-    const areas = S.areas.map(x => x.id === id ? { ...x, verdict: v, verdictSig: this.photoSig(x.current) } : x);
+    const lvl = this.SCORES.find(x => x.id === v) || (v === 'ok' ? this.SCORES[0] : v === 'tidy' ? this.SCORES[2] : null);
+    if (!a || !a.ideal || !a.current || !lvl) return;
+    v = lvl.v;
+    const areas = S.areas.map(x => x.id === id ? { ...x, verdict: v, scoreId: lvl.id, verdictSig: this.photoSig(x.current) } : x);
     let tidy = (S.tidy || []).filter(t => t.area !== id);
     if (v === 'tidy') tidy = [...tidy, { id: this.uid('t'), area: id, name: a.name, ts: Date.now() }];
     const spots = areas.filter(x => x.ideal);
@@ -2740,11 +2849,20 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     }
     // Every spot that has a standard photo is checked: this week's check-in is done.
     const bad = spots.filter(x => x.verdict === 'tidy').length, good = spots.length - bad;
+    const lv = x => this.SCORES.find(l => l.id === x.scoreId) || (x.verdict === 'ok' ? this.SCORES[0] : this.SCORES[2]);
+    const overall = Math.round(spots.reduce((n, x) => n + lv(x).score, 0) / spots.length);
+    const report = {
+      id: this.uid('r'), date: Date.now(), self: true, overall,
+      summary: bad ? `Your own check: ${good} of ${spots.length} spots tidy, ${bad} added to Today.` : `Your own check: all ${spots.length} spots tidy. Lovely.`,
+      areas: spots.map(x => ({ area: x.name, score: lv(x).score, verdict: lv(x).v === 'ok' ? 'clean' : lv(x).score <= 25 ? 'untidy' : 'needs attention',
+        issues: [], instructions: lv(x).v === 'ok' ? [] : [`Tidy the ${x.name.toLowerCase()} until it matches its standard photo.`], suggestedItems: [] }))
+    };
     this.save({
-      areas: areas.map(x => ({ ...x, current: null, verdict: null, verdictSig: null })), tidy,
+      areas: areas.map(x => ({ ...x, current: null, verdict: null, verdictSig: null, scoreId: null })), tidy,
+      reports: [report, ...(S.reports || [])],
       points: S.points + 20, streak: S.streak + 1, lastCheck: Date.now(), penalized: Date.now(),
-      notice: `Check-in done: ${good} of ${spots.length} spots match. +20 points.`
-    }, { kind: 'inspect', text: `Photo check-in by eye: ${good}/${spots.length} spots match${bad ? `, ${bad} to tidy` : ''} (+20)` });
+      notice: `Check-in done: score ${overall}, ${good} of ${spots.length} spots tidy. +20 points.`
+    }, { kind: 'inspect', text: `Photo check-in, own score ${overall}/100: ${good}/${spots.length} spots tidy${bad ? `, ${bad} to tidy` : ''} (+20)` });
   }
 
   uiVals(S, ctx) {
@@ -2967,14 +3085,14 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         : 'Take one photo of each spot while it is empty and tidy, with no bags or clutter. Every weekly photo is compared with it.',
       stdPct: String(Math.round(std / Math.max(1, areas.length) * 100)),
       checkinStatus,
-      checkinHint: 'Slide between the two photos, then mark each spot. Finishing every spot gives +20 points.' + (this.inspectAvailable() ? ' Claude can also compare them for you.' : ''),
+      checkinHint: 'Slide between the two photos, then mark each spot. Finishing every spot gives +20 points and a report.' + (this.inspectAvailable() ? ' Claude can also compare them for you.' : ''),
       showClaude: this.inspectAvailable(),
       setCmpMode: e => { const { area, mode } = e.currentTarget.dataset, c = S.cmp || {}; this.setState({ cmp: { ...c, [area]: { ...(c[area] || {}), mode } } }); },
       onCmp: e => { const t = e.currentTarget, c = S.cmp || {}, area = t.dataset.area; this.setState({ cmp: { ...c, [area]: { ...(c[area] || {}), cut: Math.max(0, Math.min(100, parseInt(t.value, 10) || 0)) } } }); },
       markSpot: e => this.markSpot(e.currentTarget.dataset.area, e.currentTarget.dataset.v),
       clearSpot: e => {
         const id = e.currentTarget.dataset.area;
-        this.save({ areas: S.areas.map(x => x.id === id ? { ...x, verdict: null, verdictSig: null } : x), tidy: tidyOpen.filter(t => t.area !== id) });
+        this.save({ areas: S.areas.map(x => x.id === id ? { ...x, verdict: null, verdictSig: null, scoreId: null } : x), tidy: tidyOpen.filter(t => t.area !== id) });
       }
     };
   }
@@ -3310,7 +3428,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const pointRows = [
       { pts: '+10', text: 'Mark a task done (✓, a finished task timer, or the risk card).', color: 'var(--sk-ok)' },
       { pts: '+20', text: `Finish the weekly photo check-in. It also adds a week to your streak.`, color: 'var(--sk-ok)' },
-      { pts: '−' + pen, text: `Miss a ${day} check-in. Your streak goes back to 0. This only counts once you have standard photos and Claude can compare them.`, color: 'var(--sk-danger)' },
+      { pts: '−' + pen, text: `Miss a ${day} check-in. Your streak goes back to 0. This only counts once you have at least one standard photo.`, color: 'var(--sk-danger)' },
       { pts: 'Undo', text: 'Tapped ✓ by mistake? Undo in the message at the bottom gives the 10 points back.', color: 'var(--txt2)' }
     ];
     return { themeOpts, setTheme,
