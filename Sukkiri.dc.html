@@ -98,6 +98,7 @@ html, body { margin:0; padding:0; background:var(--bg); font-family:var(--b-font
 [role="button"] { cursor:pointer; }
 .sk-hit { position:relative; }
 .sk-hit::after { content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%); }
+.sk-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 a { color:var(--accent); } a:hover { color:var(--sk-accent); }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* When the phone asks for less motion, nothing slides or animates except the small
@@ -599,6 +600,36 @@ html.sk-measure .sk-page { height: auto !important; }
         </div>
 
         <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px; margin-bottom:18px;">
+          <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; color:var(--txt); margin-bottom:4px;">📷 Check-ins and points</div>
+          <div id="sk-ci-day-lbl" style="font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:12px 0 6px;">Photo check-in day</div>
+          <div role="group" aria-labelledby="sk-ci-day-lbl" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <sc-for list="{{ ciOpts }}" as="co" hint-placeholder-count="2">
+              <button type="button" onClick="{{ setCiDay }}" data-id="{{ co.id }}" aria-pressed="{{ co.on }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; border:2px solid {{ co.border }}; background:{{ co.bg }}; color:{{ co.color }};">{{ co.label }}</button>
+            </sc-for>
+          </div>
+          <div style="font-size:12.5px; color:var(--txt2); font-weight:600; margin-top:6px;">Pick a day you're usually home. Changing it never costs points.</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+            <div style="min-width:0;">
+              <div style="font-size:var(--fs-control); font-weight:800; color:var(--txt);">Strict mode</div>
+              <div style="font-size:12.5px; color:var(--txt2); font-weight:600; line-height:1.4;">{{ strictSub }}</div>
+            </div>
+            <button type="button" onClick="{{ toggleStrict }}" aria-pressed="{{ strictOn }}" aria-label="Strict mode: {{ strictLabel }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; flex-shrink:0; border:2px solid {{ strictBorder }}; background:{{ strictBg }}; color:{{ strictColor }};">{{ strictLabel }}</button>
+          </div>
+          <details style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+            <summary style="cursor:pointer; min-height:32px; font-size:var(--fs-control); font-weight:800; color:var(--txt);">How points work</summary>
+            <div style="margin-top:8px;">
+              <sc-for list="{{ pointRows }}" as="pr" hint-placeholder-count="4">
+                <div style="display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);">
+                  <span style="flex-shrink:0; min-width:44px; font-weight:900; font-size:var(--fs-control); color:{{ pr.color }};">{{ pr.pts }}</span>
+                  <span style="font-size:13px; color:var(--txt); font-weight:600; line-height:1.4;">{{ pr.text }}</span>
+                </div>
+              </sc-for>
+              <div style="font-size:12.5px; color:var(--txt2); font-weight:600; margin-top:8px; line-height:1.4;">Points are just for you: they show how steady you've been. Your streak counts check-ins in a row.</div>
+            </div>
+          </details>
+        </div>
+
+        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px; margin-bottom:18px;">
           <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; color:var(--txt); margin-bottom:4px;">🎨 Appearance</div>
           <div style="font-size:var(--fs-stats); color:var(--txt2); font-weight:600; margin-bottom:14px;">Pick the look you like. It only changes this device.</div>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
@@ -639,7 +670,11 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
 
           <sc-if value="{{ locEditable }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ useMyLoc }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; margin:16px 10px 0 0; border:2px solid var(--accent); background:transparent; color:var(--accent);">📍 Use my location</button>
             <div role="button" sc-camel-tab-index="0" onClick="{{ saveLoc }}" style="display:inline-block; cursor:pointer; margin-top:16px; font-size:13.5px; font-weight:800; color:#fff; background:var(--btn); border-radius:var(--r-btn); padding:11px 22px;" style-hover="background:color-mix(in srgb,var(--btn) 85%,black);">Save location & refresh weather</div>
+          </sc-if>
+          <sc-if value="{{ hasLocMsg }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="font-size:13px; font-weight:700; color:var(--txt); background:var(--surface-sunken); border-radius:var(--r-btn); padding:9px 12px; margin-top:12px; line-height:1.4;">{{ locMsg }}</div>
           </sc-if>
           <div style="font-size:12.5px; font-weight:700; color:var(--txt2); margin-top:12px;">{{ wxUpdated }} · Your other apps use this same location.</div>
         </div>
@@ -666,6 +701,27 @@ html.sk-measure .sk-page { height: auto !important; }
             <div style="font-size:12.5px; color:var(--txt2); font-weight:600; line-height:1.35;">{{ coachMsg }}</div>
           </div>
         </div>
+
+        <sc-if value="{{ guideShow }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-guide-h" style="background:var(--card-bg); border:1.5px solid color-mix(in srgb,var(--sk-accent) 35%,transparent); border-radius:var(--r-panel); padding:12px 14px; margin-bottom:8px;">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+              <h2 id="sk-guide-h" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-stats); margin:0; color:var(--txt);">Get started: {{ guideCount }} of 3 done</h2>
+              <button type="button" onClick="{{ guideDismiss }}" style="cursor:pointer; min-height:44px; padding:0 8px; border:none; background:transparent; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; color:var(--txt2);">Hide</button>
+            </div>
+            <sc-for list="{{ guideSteps }}" as="gs" hint-placeholder-count="3">
+              <div style="display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent);">
+                <span aria-hidden="true" style="flex-shrink:0; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; background:{{ gs.dotBg }}; color:{{ gs.dotColor }};">{{ gs.mark }}</span>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:var(--fs-control); font-weight:800; color:var(--txt);">{{ gs.label }}<span class="sk-sr">{{ gs.srState }}</span></div>
+                  <div style="font-size:12.5px; color:var(--txt2); font-weight:600; line-height:1.35;">{{ gs.sub }}</div>
+                </div>
+                <sc-if value="{{ gs.open }}" hint-placeholder-val="{{ true }}">
+                  <button type="button" onClick="{{ guideAct }}" data-id="{{ gs.id }}" style="flex-shrink:0; cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800;">{{ gs.btn }}</button>
+                </sc-if>
+              </div>
+            </sc-for>
+          </section>
+        </sc-if>
 
         <sc-if value="{{ hasGarbReminder }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; align-items:center; gap:10px; background:{{ garbReminderBg }}; border:1px solid {{ garbReminderBorder }}; border-radius:var(--r-panel); padding:4px 6px 4px 12px; margin-bottom:8px;">
@@ -1592,11 +1648,11 @@ save(patch, entry, opts) {
      edit the backup needs, and the sync bookkeeping itself never travels to the cloud. */
   UI_ONLY = new Set(['screen', 'notice', 'form', 'cSel', 'cMon', 'timerPick', 'sheetFor', 'sheetDel', 'sheetEdit', 'tabDraft', 'cmp', 'openAreas', 'holDraft',
     'wx', 'wxErr', 'wxAt', 'wxStale', 'saveErr', 'cloud', 'authReady', 'inspecting', 'inspectError', 'localOnly', 'lastPush',
-    'localEdit', 'syncAt', 'syncLocal', 'syncPoints']);
+    'localEdit', 'syncAt', 'syncLocal', 'syncPoints', 'locMsg']);
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261228-r030';
+  BUILD = 'sk-20261230-r031';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1633,7 +1689,7 @@ save(patch, entry, opts) {
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
     delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
-    delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; // forecast is a local cache, not user data
+    delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; delete s.locMsg; // forecast is a local cache, not user data
     delete s.localEdit; delete s.syncAt; delete s.syncLocal; delete s.syncPoints; // this device's sync bookkeeping
     return s;
   }
@@ -2071,9 +2127,9 @@ save(patch, entry, opts) {
     window.addEventListener('resize', this._onFitResize);
     setTimeout(() => { if (this.state.screen === 'print') this.fitSheets(); }, 60);
     const s = this.state, D = this.D;
-    const strict = this.props.strictMode ?? false;
+    const strict = this.isStrict();
     const pen = strict ? 30 : 15;
-    const dow = (this.props.checkInDay ?? 'Saturday') === 'Sunday' ? 0 : 6;
+    const dow = this.ciDay() === 'Sunday' ? 0 : 6;
     // A check-in can only be missed once it is possible: at least one ideal photo exists and
     // the inspector is reachable. Otherwise every Saturday would cost 15 points for nothing.
     const canCheckIn = this.inspectAvailable() && (s.areas || []).some(a => a.ideal);
@@ -2366,6 +2422,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
 
   /* Room cleaning comes before washing on Today. A cycle's own prio wins; without one,
      laundry-type names (clothes, socks, sheets, towels) are 'normal', everything else 'high'. */
+  // Check-in day and strict mode are user settings now (Phase 4b). The DC props stay as defaults.
+  ciDay() { return this.state.checkInDay || this.props.checkInDay || 'Saturday'; }
+  isStrict() { return this.state.strictMode != null ? !!this.state.strictMode : !!this.props.strictMode; }
   prioOf(c) {
     if (c && (c.prio === 'high' || c.prio === 'normal')) return c.prio;
     return /cloth|laundry|sock|sheet|pillow|towel|duvet/i.test((c && c.name) || '') ? 'normal' : 'high';
@@ -2550,7 +2609,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
   fmtDate(ts) { return new Date(ts).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
   uid(p) { return p + Date.now() + Math.floor(Math.random() * 999); }
   nextCheckDate() {
-    const dow = (this.props.checkInDay ?? 'Saturday') === 'Sunday' ? 0 : 6;
+    const dow = this.ciDay() === 'Sunday' ? 0 : 6;
     const d = new Date(); d.setHours(0, 0, 0, 0);
     while (d.getDay() !== dow) d.setDate(d.getDate() + 1);
     return d;
@@ -2587,7 +2646,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       return;
     }
     this.setState({ inspecting: true, inspectError: '' });
-    const strict = this.props.strictMode ?? false;
+    const strict = this.isStrict();
     const tone = strict ? 'a strict, no-nonsense inspector' : 'a warm, encouraging cleaning coach';
     const content = [{
       type: 'text',
@@ -3195,6 +3254,34 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
      helmet script reads it before first paint, and it must not ride the cloud backup. */
   themeNow() { return document.documentElement.getAttribute('data-theme') === 'sk-classic' ? 'sk-classic' : '9'; }
 
+  /* First-run guide on Today (Phase 4b): area → check-in day → standard photos. Hidden once all
+     three are done, when hidden by hand (guideDone), or for an account that is clearly not new. */
+  guideVals(S) {
+    const WX = this.wxApi();
+    const loc = S.loc || (WX ? WX.readLoc() : {}) || {};
+    const doneCount = (S.log || []).filter(l => l.kind === 'done').length;
+    const steps = [
+      { id: 'loc', done: !!S.locOk, label: 'Check your area', btn: 'Looks right',
+        sub: S.locOk ? `${loc.label || loc.ward || 'Your area'}: weather and garbage days follow it.` : `Set to ${loc.label || loc.ward || 'Saitama-shi Minami-ku'}. Garbage days and weather follow it. Change it in Settings.` },
+      { id: 'day', done: !!S.checkInDay, label: 'Pick your check-in day', btn: 'Choose',
+        sub: S.checkInDay ? `Photo check-ins are on ${S.checkInDay}.` : 'Saturday or Sunday, whichever you are usually home.' },
+      { id: 'photo', done: (S.areas || []).some(a => a.ideal), label: 'Take your standard photos', btn: 'Open',
+        sub: 'One photo of each spot when it is tidy. Each week you compare against it.' }
+    ].map((st, i) => ({ ...st, open: !st.done, mark: st.done ? '✓' : String(i + 1), srState: st.done ? ' (done)' : '',
+      dotBg: st.done ? 'var(--sk-ok-bg)' : 'var(--surface-sunken)', dotColor: st.done ? 'var(--sk-ok)' : 'var(--txt2)' }));
+    const n = steps.filter(x => x.done).length;
+    return {
+      guideShow: !S.guideDone && n < 3 && doneCount < 5,
+      guideSteps: steps, guideCount: n,
+      guideDismiss: () => this.save({ guideDone: true }),
+      guideAct: e => {
+        const id = e.currentTarget.dataset.id;
+        if (id === 'loc') this.save({ locOk: true });
+        else this.save({ screen: id === 'photo' ? 'checkin' : 'settings', notice: '' });
+      }
+    };
+  }
+
   settingsVals(S) {
     const cur = this.themeNow();
     const themeOpts = [
@@ -3216,7 +3303,43 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       const patch = (k === 'lat' || k === 'lon') ? { [k]: parseFloat(v) } : { [k]: v };
       this.setState({ loc: { ...loc, ...patch } });
     };
+    const day = this.ciDay(), strictOn = this.isStrict(), pen = strictOn ? 30 : 15;
+    const pick = on => ({ border: on ? 'var(--btn)' : 'var(--border)', bg: on ? 'var(--btn)' : 'var(--card-bg)', color: on ? '#fff' : 'var(--txt)' });
+    const ciOpts = ['Saturday', 'Sunday'].map(d => ({ id: d, label: d, on: d === day ? 'true' : 'false', ...pick(d === day) }));
+    const sp = pick(strictOn);
+    const pointRows = [
+      { pts: '+10', text: 'Mark a task done (✓, a finished task timer, or the risk card).', color: 'var(--sk-ok)' },
+      { pts: '+20', text: `Finish the weekly photo check-in. It also adds a week to your streak.`, color: 'var(--sk-ok)' },
+      { pts: '−' + pen, text: `Miss a ${day} check-in. Your streak goes back to 0. This only counts once you have standard photos and Claude can compare them.`, color: 'var(--sk-danger)' },
+      { pts: 'Undo', text: 'Tapped ✓ by mistake? Undo in the message at the bottom gives the 10 points back.', color: 'var(--txt2)' }
+    ];
     return { themeOpts, setTheme,
+      ciOpts, pointRows,
+      setCiDay: e => {
+        const d = e.currentTarget.dataset.id === 'Sunday' ? 'Sunday' : 'Saturday';
+        if (d === this.ciDay()) return;
+        // penalized: now, so the switch itself never counts a "missed" day between the old and new day.
+        this.save({ checkInDay: d, penalized: Date.now() }, { kind: 'change', text: `Photo check-in day set to ${d}` });
+      },
+      strictOn: strictOn ? 'true' : 'false', strictLabel: strictOn ? 'On' : 'Off',
+      strictBorder: sp.border, strictBg: sp.bg, strictColor: sp.color,
+      strictSub: strictOn ? 'Short, direct messages. A missed check-in costs 30 points.' : 'Friendly messages. A missed check-in costs 15 points.',
+      toggleStrict: () => this.save({ strictMode: !this.isStrict() }, { kind: 'change', text: `Strict mode ${this.isStrict() ? 'off' : 'on'}` }),
+      hasLocMsg: !!S.locMsg, locMsg: S.locMsg || '',
+      useMyLoc: () => {
+        if (locked || !WX) return;
+        if (!navigator.geolocation) { this.setState({ locMsg: "This browser can't share your location. Type the numbers instead." }); return; }
+        this.setState({ locMsg: 'Finding you…' });
+        navigator.geolocation.getCurrentPosition(pos => {
+          const r = v => Math.round(v * 10000) / 10000;
+          let tz = loc.tz || 'Asia/Tokyo'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (er) {}
+          this.setState({ loc: { ...(this.state.loc || loc), lat: r(pos.coords.latitude), lon: r(pos.coords.longitude), tz },
+            locMsg: 'Found you. Check the place name and ward, then tap Save.' });
+        }, err => this.setState({ locMsg: err && err.code === 1
+          ? 'Location permission was turned down. You can allow it in your browser settings, or type the numbers.'
+          : "Couldn't find your location just now. Try again, or type the numbers." }),
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+      },
       isSettings: S.screen === 'settings',
       locLabel: loc.label || '', locLat: loc.lat == null ? '' : String(loc.lat), locLon: loc.lon == null ? '' : String(loc.lon),
       locTz: loc.tz || 'Asia/Tokyo', locWard: loc.ward || '',
@@ -3232,8 +3355,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       saveLoc: () => {
         if (!WX) return;
         const next = WX.writeLoc({ label: loc.label, lat: loc.lat, lon: loc.lon, tz: loc.tz, ward: loc.ward });
-        this.setState({ loc: next });
-        this.save({}, { kind: 'change', text: `Location set to ${next.label} (${next.lat}, ${next.lon})` });
+        this.setState({ loc: next, locMsg: '' });
+        this.save({ locOk: true }, { kind: 'change', text: `Location set to ${next.label} (${next.lat}, ${next.lon})` });
         this.loadWx(true);
       },
       wxUpdated: S.wxAt ? 'Forecast updated ' + new Date(S.wxAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'No forecast loaded yet.'
@@ -3442,8 +3565,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
 
   renderVals() {
     const S = this.state, D = this.D, now = Date.now();
-    const strict = this.props.strictMode ?? false;
-    const dayName = this.props.checkInDay ?? 'Saturday';
+    const strict = this.isStrict();
+    const dayName = this.ciDay();
 
     const ICON = {
       shirt: 'M9.5 3 C9.5 4.2 10.6 5 12 5 C13.4 5 14.5 4.2 14.5 3 H17 L21 6.5 L18.5 9.5 L17 8.3 V21 H7 V8.3 L5.5 9.5 L3 6.5 L7 3 Z',
@@ -3595,6 +3718,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       isSupplies: S.screen === 'supplies', isPrint: S.screen === 'print',
       isGarbage: S.screen === 'garbage', isMore: S.screen === 'more',
       ...this.uiVals(S, { tasks, overdue, checkinDue, isCheckDay, dayName, nextCheck }),
+      ...this.guideVals(S),
       ...this.suppliesVals(S, now), ...this.logVals(S), ...this.printVals(S), ...this.garbageVals(S),
       ...this.timerVals(S), ...risk, ...this.gridVals(S),
       ...this.calVals(S), ...this.settingsVals(S),
