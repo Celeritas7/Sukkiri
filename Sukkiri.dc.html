@@ -642,6 +642,30 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
         </div>
 
+        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px; margin-bottom:18px;">
+          <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; color:var(--txt); margin-bottom:4px;">🔔 Reminders</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:var(--fs-control); font-weight:800; color:var(--txt);">Garbage night-before reminder</div>
+              <div style="font-size:12.5px; color:var(--txt2); font-weight:600; line-height:1.4;">A notification the evening before each collection day, with the bag rule.</div>
+            </div>
+            <button type="button" onClick="{{ toggleGarbNotify }}" aria-pressed="{{ gnOn }}" aria-label="Garbage night-before reminder: {{ gnLabel }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; flex-shrink:0; border:2px solid {{ gnBorder }}; background:{{ gnBg }}; color:{{ gnColor }};">{{ gnLabel }}</button>
+          </div>
+          <sc-if value="{{ gnShowTimes }}" hint-placeholder-val="{{ false }}">
+            <div id="sk-gn-time-lbl" style="font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:14px 0 6px;">Remind me at</div>
+            <div role="group" aria-labelledby="sk-gn-time-lbl" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <sc-for list="{{ gnTimes }}" as="gt" hint-placeholder-count="3">
+                <button type="button" onClick="{{ setGarbNotifyAt }}" data-id="{{ gt.id }}" aria-pressed="{{ gt.on }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; border:2px solid {{ gt.border }}; background:{{ gt.bg }}; color:{{ gt.color }};">{{ gt.label }}</button>
+              </sc-for>
+              <button type="button" onClick="{{ testGarbNotify }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; border:2px solid var(--accent); background:transparent; color:var(--accent);">Send a test</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ hasGnMsg }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="font-size:13px; font-weight:700; color:var(--txt); background:var(--surface-sunken); border-radius:var(--r-btn); padding:9px 12px; margin-top:12px; line-height:1.4;">{{ gnMsg }}</div>
+          </sc-if>
+          <div style="font-size:12.5px; color:var(--txt2); font-weight:600; margin-top:10px; line-height:1.4;">It arrives while Sukkiri is open or running in the background on this device. A phone that has fully closed the app can't be reminded yet.</div>
+        </div>
+
         <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px;">
           <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; color:var(--txt); margin-bottom:4px;">📍 Location</div>
           <div style="font-size:var(--fs-control); font-weight:700; color:{{ locStatusColor }}; background:{{ locStatusBg }}; border-radius:var(--r-btn); padding:10px 13px; margin:10px 0 16px; line-height:1.5;">{{ locStatus }}</div>
@@ -805,6 +829,31 @@ html.sk-measure .sk-page { height: auto !important; }
             </div>
           </sc-for>
         </div>
+
+        <sc-if value="{{ wkShow }}" hint-placeholder-val="{{ false }}">
+          <details style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-panel); padding:4px 14px; margin-top:12px;">
+            <summary style="cursor:pointer; min-height:44px; display:flex; align-items:center; gap:8px; list-style:none;">
+              <span aria-hidden="true" style="font-size:18px;">🗓</span>
+              <span style="flex:1; min-width:0;"><span style="display:block; font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-stats); color:var(--txt);">{{ wkTitle }}</span><span style="display:block; font-size:12.5px; color:var(--txt2); font-weight:600;">{{ wkSub }}</span></span>
+              <span aria-hidden="true" style="font-size:12.5px; font-weight:800; color:var(--accent);">Plan ▾</span>
+            </summary>
+            <sc-for list="{{ wkDays }}" as="wd" hint-placeholder-count="2">
+              <div style="border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent); padding:8px 0;">
+                <div style="display:flex; justify-content:space-between; gap:8px; font-size:var(--fs-control); font-weight:800; color:var(--txt);"><span>{{ wd.label }}</span><span style="color:var(--txt2);">{{ wd.total }}</span></div>
+                <sc-if value="{{ wd.hasGarb }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:12.5px; font-weight:700; color:var(--sk-warn); margin-top:3px;">🗑 {{ wd.garb }}</div>
+                </sc-if>
+                <sc-for list="{{ wd.items }}" as="wi" hint-placeholder-count="2">
+                  <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:600; color:var(--txt); padding:3px 0;"><span>{{ wi.name }}<span style="color:{{ wi.tagColor }}; font-weight:700;">{{ wi.tag }}</span></span><span style="flex-shrink:0; color:var(--txt2);">{{ wi.mins }}</span></div>
+                </sc-for>
+                <sc-if value="{{ wd.empty }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:13px; font-weight:600; color:var(--txt2); padding:3px 0;">Nothing planned. A free day.</div>
+                </sc-if>
+              </div>
+            </sc-for>
+            <div style="font-size:12px; color:var(--txt2); font-weight:600; padding:4px 0 8px;">Times are estimates. Tap ▶ on a task above to time it.</div>
+          </details>
+        </sc-if>
 
         <sc-if value="{{ hasRiskShow }}" hint-placeholder-val="{{ false }}">
           <div style="margin-top:14px;">
@@ -1602,7 +1651,7 @@ class Component extends DCLogic {
         if (!saved.supplies) s.supplies = seed.supplies;
         if (!saved.costReset1) { Object.assign(s, this.freshCost(s)); this._migrated = true; }
         // A notice belongs to the visit that raised it; a saved one would reappear on every load.
-        s.notice = '';
+        s.notice = ''; s.locMsg = ''; s.gnMsg = ''; // per-visit messages
         if (!saved.penaltyRefund1) Object.assign(s, this.refundPenalties(s));
         // Phase 5 makes check-ins possible without Claude; weeks before this build never count.
         if (!saved.selfScore1) { s.penalized = Date.now(); s.selfScore1 = true; }
@@ -1653,11 +1702,11 @@ save(patch, entry, opts) {
      edit the backup needs, and the sync bookkeeping itself never travels to the cloud. */
   UI_ONLY = new Set(['screen', 'notice', 'form', 'cSel', 'cMon', 'timerPick', 'sheetFor', 'sheetDel', 'sheetEdit', 'tabDraft', 'cmp', 'openAreas', 'holDraft',
     'wx', 'wxErr', 'wxAt', 'wxStale', 'saveErr', 'cloud', 'authReady', 'inspecting', 'inspectError', 'localOnly', 'lastPush',
-    'localEdit', 'syncAt', 'syncLocal', 'syncPoints', 'locMsg']);
+    'localEdit', 'syncAt', 'syncLocal', 'syncPoints', 'locMsg', 'gnMsg']);
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261231-r032';
+  BUILD = 'sk-20261231-r033';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1694,7 +1743,7 @@ save(patch, entry, opts) {
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
     delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
-    delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; delete s.locMsg; // forecast is a local cache, not user data
+    delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; delete s.locMsg; delete s.gnMsg; // forecast is a local cache, not user data
     delete s.localEdit; delete s.syncAt; delete s.syncLocal; delete s.syncPoints; // this device's sync bookkeeping
     return s;
   }
@@ -2354,7 +2403,10 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     } catch (e) { return 'this device'; }
   }
   initTimers() {
-    this._tick = setInterval(() => { this.fireDue(); if ((this.state.timers || []).length) this.forceUpdate(); }, 1000);
+    this._tick = setInterval(() => {
+      this.fireDue(); if ((this.state.timers || []).length) this.forceUpdate();
+      if (Date.now() - (this._gnAt || 0) > 60000) { this._gnAt = Date.now(); this.garbNotifyCheck(); }
+    }, 1000);
     this._tpoll = setInterval(() => this.pullTimers(), 15000);
     this._onVis = () => { if (!document.hidden) { this.pullTimers(); if (typeof this.syncCloud === 'function' && this.uidCloud) this.syncCloud('focus'); } };
     document.addEventListener('visibilitychange', this._onVis);
@@ -2406,6 +2458,37 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
 
   /* Room cleaning comes before washing on Today. A cycle's own prio wins; without one,
      laundry-type names (clothes, socks, sheets, towels) are 'normal', everything else 'high'. */
+  /* Notifications (Phase 6). Android Chrome only shows them through the service worker;
+     desktop browsers accept either. */
+  notify(title, body, tag) {
+    try {
+      if (!window.Notification || Notification.permission !== 'granted') return false;
+      const opts = { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => { try { new Notification(title, opts); } catch (e) {} });
+      } else new Notification(title, opts);
+      return true;
+    } catch (e) { return false; }
+  }
+  garbNotifyText(d) {
+    const cats = this.garbOn(d); if (!cats.length) return null;
+    return { title: 'Garbage tomorrow: ' + cats.map(c => c.jp || c.label).join(' + '),
+      body: cats.map(c => c.label + (c.note ? ' · ' + c.note : '')).join('\n') + '\nOut by 8:30 tomorrow morning.' };
+  }
+  /* Evening-before garbage reminder: once per collection day per device (localStorage, so it is
+     neither synced nor sent twice from one device), from the chosen hour until midnight. */
+  garbNotifyCheck() {
+    const S = this.state; if (!S.garbNotify) return;
+    const now = new Date(), at = S.garbNotifyAt || 20;
+    if (now.getHours() < at) return;
+    const tom = new Date(now); tom.setHours(0, 0, 0, 0); tom.setDate(tom.getDate() + 1);
+    const key = tom.getFullYear() + '-' + String(tom.getMonth() + 1).padStart(2, '0') + '-' + String(tom.getDate()).padStart(2, '0');
+    let sent = ''; try { sent = localStorage.getItem('sukkiri_garb_notified') || ''; } catch (e) {}
+    if (sent === key) return;
+    const msg = this.garbNotifyText(tom);
+    if (!msg) return;
+    if (this.notify(msg.title, msg.body, 'sk-garb-' + key)) { try { localStorage.setItem('sukkiri_garb_notified', key); } catch (e) {} }
+  }
   // Check-in day and strict mode are user settings now (Phase 4b). The DC props stay as defaults.
   ciDay() { return this.state.checkInDay || this.props.checkInDay || 'Saturday'; }
   isStrict() { return this.state.strictMode != null ? !!this.state.strictMode : !!this.props.strictMode; }
@@ -2444,7 +2527,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     (this.state.timers || []).forEach(t => { if (t.endsAt <= now && !this._fired[t.id]) { this._fired[t.id] = 1; this.ring(t); } });
   }
   ring(t) {
-    try { if (window.Notification && Notification.permission === 'granted') new Notification('Sukkiri · ' + t.label, { body: t.mins + ' minutes are up.', tag: t.id }); } catch (e) {}
+    this.notify('Sukkiri · ' + t.label, t.mins + ' minutes are up.', t.id);
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       const ctx = this._actx || (this._actx = new AC());
@@ -2990,6 +3073,33 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     if (later.length) taskRows.push(head('h-later', 'Coming up', later.length, !taskRows.length), ...shape(later.map(row)));
     if (doneToday.length) taskRows.push(head('h-done', 'Done today', doneToday.length), ...shape(doneToday.map(row)));
 
+    // --- This weekend: what's due by Sunday, split by day, with time estimates (Phase 6) ---
+    const dow0 = new Date().getDay();
+    const wkOff = dow0 === 6 ? [0, 1] : dow0 === 0 ? [0] : [6 - dow0, 7 - dow0];
+    const hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
+    const dayAt = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d; };
+    const lastOff = wkOff[wkOff.length - 1];
+    const wkTasks = T.filter(t => !t._doneToday && t._days <= lastOff);
+    const wkDays = wkOff.map((off, i) => {
+      const d = dayAt(off);
+      const items = [
+        ...(i === 0 ? tidyOpen.map(x => ({ name: `Tidy the ${x.name.toLowerCase()}`, m: 15, tag: '', tagColor: 'var(--txt2)' })) : []),
+        ...wkTasks.filter(t => i === 0 ? t._days <= off : t._days > wkOff[0] && t._days <= off).sort(byPrio)
+          .map(t => ({ name: t.name, m: parseInt(t.sugMins, 10) || this.minsFor(t.name),
+            tag: t._days < 0 ? ` · ${-t._days}d late` : t.hasDry ? (t.dryFix ? ' ☔' : ' ☀︎') : '', tagColor: t._days < 0 ? 'var(--sk-danger)' : 'var(--txt2)' }))
+      ];
+      const mins = items.reduce((n, x) => n + x.m, 0), g = this.garbOn(d);
+      const name = off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'long' });
+      return { key: 'wk' + off, label: `${name}, ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+        total: items.length ? `${items.length} ${plural(items.length, 'task', 'tasks')} · ${hm(mins)}` : '', mins, n: items.length,
+        items: items.map((x, j) => ({ ...x, key: 'wi' + off + '-' + j, mins: hm(x.m) })), empty: !items.length,
+        hasGarb: g.length > 0, garb: g.map(c => (c.jp ? c.jp + ' ' : '') + c.label).join(' + ') + ' out by 8:30' };
+    });
+    const wkN = wkDays.reduce((n, d) => n + d.n, 0), wkM = wkDays.reduce((n, d) => n + d.mins, 0);
+    const wkVals = { wkShow: true, wkDays,
+      wkTitle: dow0 === 0 ? 'Rest of the weekend' : dow0 === 6 ? 'This weekend' : 'Plan for this weekend',
+      wkSub: wkN ? `${wkN} ${plural(wkN, 'task', 'tasks')} · about ${hm(wkM)}` : 'Nothing due. Enjoy it.' };
+
     // --- ⋯ sheet for one cycle ---
     const sc = S.sheetFor ? (S.cycles || []).find(c => c.id === S.sheetFor) : null;
     const st = sc ? T.find(t => t.id === sc.id) : null;
@@ -3001,7 +3111,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       : doneThisWeek ? `This week's check-in is done. Next one: ${nextLabel}`
       : `0 of ${std} ${plural(std, 'spot', 'spots')} checked this week`;
 
-    return {
+    return { ...wkVals,
       navItems, moreItems, taskRows, alertItems,
       hasAlerts: checkinAlert || alertItems.length > 0, checkinAlert,
       checkinAlertTitle: std === 0 ? 'Take your standard photos' : 'Weekly photo check-in',
@@ -3431,7 +3541,27 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       { pts: '−' + pen, text: `Miss a ${day} check-in. Your streak goes back to 0. This only counts once you have at least one standard photo.`, color: 'var(--sk-danger)' },
       { pts: 'Undo', text: 'Tapped ✓ by mistake? Undo in the message at the bottom gives the 10 points back.', color: 'var(--txt2)' }
     ];
+    const gnOn = !!S.garbNotify, gnp = pick(gnOn), gAt = S.garbNotifyAt || 20;
+    const perm = () => (window.Notification ? Notification.permission : 'unsupported');
     return { themeOpts, setTheme,
+      gnOn: gnOn ? 'true' : 'false', gnLabel: gnOn ? 'On' : 'Off', gnBorder: gnp.border, gnBg: gnp.bg, gnColor: gnp.color,
+      gnShowTimes: gnOn, hasGnMsg: !!S.gnMsg, gnMsg: S.gnMsg || '',
+      gnTimes: [18, 20, 21].map(h => ({ id: String(h), label: (h > 12 ? h - 12 : h) + ' pm', on: h === gAt ? 'true' : 'false', ...pick(h === gAt) })),
+      setGarbNotifyAt: e => this.save({ garbNotifyAt: parseInt(e.currentTarget.dataset.id, 10) || 20 }),
+      toggleGarbNotify: async () => {
+        if (S.garbNotify) { this.save({ garbNotify: false, gnMsg: '' }, { kind: 'change', text: 'Garbage reminder notifications off' }); return; }
+        if (perm() === 'unsupported') { this.setState({ gnMsg: "This browser can't show notifications. On iPad and iPhone, add Sukkiri to the Home Screen first." }); return; }
+        let p = perm();
+        if (p === 'default') { try { p = await Notification.requestPermission(); } catch (er) { p = perm(); } }
+        if (p !== 'granted') { this.setState({ gnMsg: 'Notifications are blocked for Sukkiri. Allow them in your browser or phone settings, then try again.' }); return; }
+        this.save({ garbNotify: true, gnMsg: `Done. You'll get a reminder at ${(gAt > 12 ? gAt - 12 : gAt)} pm the evening before each collection day.` }, { kind: 'change', text: 'Garbage reminder notifications on' });
+      },
+      testGarbNotify: () => {
+        const d = new Date(); let msg = null;
+        for (let i = 1; i <= 7 && !msg; i++) { const x = new Date(d); x.setDate(d.getDate() + i); msg = this.garbNotifyText(x); }
+        const ok = this.notify(msg ? msg.title : 'Sukkiri', msg ? msg.body : 'Reminders are working.', 'sk-garb-test');
+        this.setState({ gnMsg: ok ? 'Test sent. If nothing appeared, check that notifications are allowed for this app.' : 'Notifications are blocked for Sukkiri. Allow them in your browser or phone settings.' });
+      },
       ciOpts, pointRows,
       setCiDay: e => {
         const d = e.currentTarget.dataset.id === 'Sunday' ? 'Sunday' : 'Saturday';
