@@ -1708,7 +1708,7 @@ save(patch, entry, opts) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261231-r034';
+  BUILD = 'sk-20261231-r035';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1761,15 +1761,32 @@ save(patch, entry, opts) {
      edits too). Only then upload. Without this, the last device to save silently erased
      the other device's work (Dec 25 review). Runs one at a time. */
   syncCloud(reason) {
-    this._syncQ = (this._syncQ || Promise.resolve()).then(() => this._syncOnce(reason)).catch(e => this.cloudState('err', 'Backup failed: ' + ((e && e.message) || e)));
+    this._syncQ = (this._syncQ || Promise.resolve()).then(async () => {
+      // 'conflict' = another device wrote between our read and our write. Nothing was
+      // overwritten: read again, merge again, and try again.
+      for (let i = 0; i < 5; i++) {
+        if (await this._syncOnce(reason) !== 'conflict') return;
+        await new Promise(r => setTimeout(r, 150 + Math.random() * 350 * (i + 1)));
+      }
+      this.cloudState('busy', 'Another device is saving too. Trying again shortly…');
+      this.queueCloud();
+    }).catch(e => this.cloudState('err', 'Backup failed: ' + ((e && e.message) || e)));
     return this._syncQ;
   }
   async _syncOnce(reason) {
     if (!this.sb || !this.uidCloud) return;
-    const S = this.state;
     const { data, error } = await this.sb.from('sukkiri_state').select('payload').eq('user_id', this.uidCloud).maybeSingle();
     if (error) { this.cloudState('err', 'Backup check failed: ' + error.message); return; }
     const p = data && data.payload;
+    // Look at this device only now: something ticked while the cloud was being read is an edit too.
+    let S = this.state;
+    // An upload whose answer got lost did land if the cloud holds exactly that version. Count it
+    // as synced, or the merge would add this device's points a second time.
+    const tried = this.syncTry();
+    if (p && tried && tried.syncAt === p.savedAt && S.syncAt !== p.savedAt) {
+      S = { ...S, ...tried };
+      this.save(tried, null, { fromSync: true });
+    }
     const dirty = (S.localEdit || 0) > (S.syncLocal || 0);
     const cloudMoved = !!p && (p.savedAt || 0) !== (S.syncAt || 0);
     if (p && cloudMoved && !dirty) { this.adoptCloud(p); return; }
@@ -1779,29 +1796,51 @@ save(patch, entry, opts) {
       // This device has never synced with the account (new install, cleared storage, or a load
       // that fell back to the seed). Its "edits" may be just defaults, so the cloud copy wins
       // every conflict and only items this device created on its own are added.
-      over = this.mergeStates(p, this.state, { cloudWins: true });
+      over = this.mergeStates(p, S, { cloudWins: true });
       over.log = [{ ts: Date.now(), kind: 'change', text: 'Joined your account backup on this device' }, ...over.log].slice(0, 400);
       this.save(over, null, { fromSync: true });
     } else if (p && cloudMoved && dirty) {
-      over = this.mergeStates(this.state, p);
+      over = this.mergeStates(S, p);
       over.log = [{ ts: Date.now(), kind: 'change', text: 'Merged changes from your other device' }, ...over.log].slice(0, 400);
       this.save(over, null, { fromSync: true });
     }
-    await this.cloudPushNow(true, over);
+    return this.cloudPushNow(reason !== 'manual', over, p || null);
+  }
+  /* The last upload this device started: { syncAt, syncLocal, syncPoints }. Kept outside the
+     app state so it survives the page closing before the answer arrives. */
+  syncTry(v) {
+    try {
+      const k = 'sukkiri_sync_try:' + this.uidCloud;
+      if (v) localStorage.setItem(k, JSON.stringify(v));
+      return JSON.parse(localStorage.getItem(k) || 'null');
+    } catch (e) { return null; }
   }
 
-  async cloudPushNow(quiet, over) {
+  /* Write the backup only if the cloud still holds `base`, the version just read. The check and
+     the write are one database statement, so two devices saving at the same moment can't
+     overwrite each other: the second matches no row and gets 'conflict'. Only _syncOnce calls this. */
+  async cloudPushNow(quiet, over, base) {
     if (!this.sb || !this.uidCloud) return;
     this.cloudState('busy', 'Backing up…');
     const payload = this.payload(over), at = Date.now();
-    const { error } = await this.sb.from('sukkiri_state').upsert(
-      { user_id: this.uidCloud, payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    if (error) this.cloudState('err', 'Backup failed: ' + error.message);
-    else {
-      // The cloud now holds exactly this version: remember it, so the next sync can tell another device's write from ours.
-      this.save({ syncAt: payload.savedAt, syncLocal: at, syncPoints: payload.points || 0 }, null, { fromSync: true });
-      this.syncCal(this.state); this.cloudState('on', 'Backed up ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })); if (!quiet) this.save({ notice: 'Backed up to your account.' });
+    const mark = { syncAt: payload.savedAt, syncLocal: at, syncPoints: payload.points || 0 };
+    this.syncTry(mark);
+    const row = { payload, updated_at: new Date().toISOString() }, tbl = this.sb.from('sukkiri_state');
+    let error, wrote;
+    if (base) {
+      const q = tbl.update(row).eq('user_id', this.uidCloud);
+      const r = await (base.savedAt ? q.eq('payload->>savedAt', String(base.savedAt)) : q.is('payload->>savedAt', null)).select('user_id');
+      error = r.error; wrote = !!(r.data && r.data.length);
+    } else {
+      const r = await tbl.insert({ user_id: this.uidCloud, ...row });
+      error = r.error; wrote = !error;
+      if (error && error.code === '23505') return 'conflict'; // another device made the first backup
     }
+    if (error) { this.cloudState('err', 'Backup failed: ' + error.message); return; }
+    if (!wrote) return 'conflict';
+    // The cloud now holds exactly this version: remember it, so the next sync can tell another device's write from ours.
+    this.save(mark, null, { fromSync: true });
+    this.syncCal(this.state); this.cloudState('on', 'Backed up ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })); if (!quiet) this.save({ notice: 'Backed up to your account.' });
   }
 
   /* One-time refund (R020): builds before R018 charged missed check-ins even when no ideal
@@ -1879,7 +1918,8 @@ save(patch, entry, opts) {
       lastCheck: Math.max(L.lastCheck || 0, C.lastCheck || 0) || null,
       penalized: Math.max(L.penalized || 0, C.penalized || 0) || null,
       ...(first ? { areas: (L.areas || []).map(a => { const mine = (C.areas || []).find(x => x.id === a.id); return mine ? { ...a, ideal: mine.ideal, current: mine.current } : a; }) } : {}),
-      syncAt: (first ? L.savedAt : C.savedAt) || 0,
+      // The merge already holds the cloud's points, so a second merge must count from them.
+      syncAt: (first ? L.savedAt : C.savedAt) || 0, syncPoints: (first ? L.points : C.points) || 0,
       // cloudWins: every other key (budget, tabs, garbage rules, print…) comes from the cloud copy
       ...(first ? Object.fromEntries(Object.entries(L).filter(([k]) => !this.UI_ONLY.has(k) && !['cycles', 'removedIds', 'log', 'dayNotes', 'holidays', 'reports', 'tidy', 'shop', 'supplies', 'costReqs', 'pool', 'points', 'streak', 'lastCheck', 'penalized', 'areas', 'savedAt'].includes(k))) : {})
     };
@@ -1892,7 +1932,7 @@ save(patch, entry, opts) {
     const { data, error } = await this.sb.from('sukkiri_state').select('payload').eq('user_id', this.uidCloud).maybeSingle();
     if (error) { this.cloudState('err', 'Restore failed: ' + error.message); return; }
     const p = data && data.payload;
-    if (!p) { this.cloudState('on', 'No backup yet — saving this device.'); this.cloudPushNow(true); return; }
+    if (!p) { this.cloudState('on', 'No backup yet — saving this device.'); this.syncCloud('save'); return; }
     this.adoptCloud(p);
     this.save({}, { kind: 'change', text: 'Restored data from your account' }, { fromSync: true });
   }
@@ -2350,7 +2390,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     cycles.forEach(c => {
       const d = this.dueAt(c), key = this.dkey(d.getTime());
       const days = Math.round((d.getTime() - today.getTime()) / D);
-      (byDay[key] = byDay[key] || []).push(c);
+      if (c.days !== 1) (byDay[key] = byDay[key] || []).push(c); // a daily chore never makes a day "stacked"
       const gaps = c.gaps || [];
       const avg = gaps.length >= 2 ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : 0;
       if (days < 0) raw.push({ id: c.id, sev: 'late', name: c.name, why: `The ${c.days}-day slot passed ${-days} day${-days > 1 ? 's' : ''} ago and it is still open`, act: 'Mark done', actKind: 'done', order: -1000 + days });
@@ -3695,7 +3735,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       cloudTitle: S.cloud.email ? 'Cloud backup · ' + S.cloud.email : 'Cloud backup',
       cloudSub: S.cloud.msg,
       buildId: this.BUILD,
-      cloudPush: () => this.cloudPushNow(false),
+      cloudPush: () => typeof this.syncCloud === 'function' ? this.syncCloud('manual') : this.cloudPushNow(false),
       cloudPull: () => this.cloudPull(false),
       cloudIn: () => this.cloudAuth('in'),
       cloudUp: () => this.cloudAuth('up'),
@@ -3980,7 +4020,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       ...(() => {
         // Health is what the rest of the screen says: overdue cycles, open risk flags
         // (missed > clash/stack > slipping) and a recent penalty all pull it down.
-        let h = 100 - overdue * 18;
+        // A daily chore is due every morning, so it only counts here once it is a day late.
+        let h = 100 - tasks.filter(t => !t._doneToday && (t.every === 1 ? t._days < 0 : t._days <= 0)).length * 18;
         risk.riskItems.forEach(r => { h -= r.sev === 'late' ? 10 : r.sev === 'slip' ? 3 : 6; });
         if (!checkWithin7 && S.lastCheck) h -= 12;
         if (S.lastPenalty && now - S.lastPenalty < 7 * D) h -= 10;
