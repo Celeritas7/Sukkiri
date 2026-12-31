@@ -41,6 +41,11 @@ Then make the data yours: delete cycles you don't do (⋯ → Delete), fix inter
 (⋯ → Edit name and interval), set supply prices and refill intervals, and add long holidays in
 Deep clean.
 
+## Room feels too messy? Start with a Room reset
+On Today, tap **Set up Room reset** (also in Settings). Pick your days and check the zones. On those days Today shows
+one zone with a 15 minute timer; everything else is folded away. If you miss a day, the same zone waits, and you lose no
+points. After photos stay on the device you took them with; the days, zones and progress sync.
+
 ## 4. Weekly rhythm
 
 - **Every day:** open Today and tap ✓ on what you did (+10 each; Undo if you tapped by mistake).

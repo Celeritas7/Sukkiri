@@ -600,6 +600,12 @@ html.sk-measure .sk-page { height: auto !important; }
         </div>
 
         <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px; margin-bottom:18px;">
+          <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; color:var(--txt); margin-bottom:4px;">🌱 Room reset</div>
+          <div style="font-size:13px; color:var(--txt2); font-weight:600; line-height:1.45; margin-bottom:10px;">{{ rsSetText }}</div>
+          <button type="button" onClick="{{ rsSetup }}" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:800;">{{ rsSetBtn }}</button>
+        </div>
+
+        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px; margin-bottom:18px;">
           <div style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; color:var(--txt); margin-bottom:4px;">📷 Check-ins and points</div>
           <div id="sk-ci-day-lbl" style="font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:12px 0 6px;">Photo check-in day</div>
           <div role="group" aria-labelledby="sk-ci-day-lbl" style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -716,6 +722,7 @@ html.sk-measure .sk-page { height: auto !important; }
           <h1 style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:22px; margin:0; color:var(--txt);">Today</h1>
           <div style="font-size:13.5px; color:var(--txt2); font-weight:700;">{{ todayLabel }}</div>
         </div>
+        <sc-if value="{{ usualShow }}" hint-placeholder-val="{{ true }}"><div>
         <div style="display:flex; align-items:center; gap:10px; background:color-mix(in srgb,var(--accent) 10%,var(--card-bg)); border:1px solid color-mix(in srgb,var(--accent) 28%,transparent); border-radius:var(--r-panel); padding:6px 12px; margin-bottom:8px;">
           <div role="img" aria-label="Room health {{ health }} out of 100" style="position:relative; width:40px; height:40px; flex-shrink:0; border-radius:50%; background:conic-gradient({{ ringGrad }}); display:flex; align-items:center; justify-content:center;">
             <div style="width:31px; height:31px; border-radius:50%; background:var(--card-bg); display:flex; align-items:center; justify-content:center; font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:var(--fs-control); color:var(--txt);">{{ health }}</div>
@@ -747,6 +754,123 @@ html.sk-measure .sk-page { height: auto !important; }
           </section>
         </sc-if>
 
+        </div></sc-if>
+
+        <sc-if value="{{ rsInvite }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-rs-i" data-reset="invite" style="background:var(--card-bg); border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent); border-radius:var(--r-panel); padding:12px 14px; margin-bottom:8px;">
+            <h2 id="sk-rs-i" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-stats); margin:0; color:var(--txt);">🌱 Room feeling too messy to start?</h2>
+            <div style="font-size:13px; color:var(--txt2); font-weight:600; line-height:1.45; margin-top:2px;">Clear it one small zone at a time. 15 minutes, on days you pick.</div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button type="button" onClick="{{ rsSetup }}" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:800;">Set up Room reset</button>
+              <button type="button" onClick="{{ rsHide }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800;">Not now</button>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ rsSetting }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-rs-s" data-reset="setup" style="background:var(--card-bg); border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent); border-radius:var(--r-card); padding:16px; margin-bottom:10px;">
+            <h2 id="sk-rs-s" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; margin:0; color:var(--txt);">🌱 Room reset</h2>
+            <div style="font-size:13px; color:var(--txt2); font-weight:600; line-height:1.45; margin-top:4px;">On the days you pick, Today shows one zone and nothing else. If you miss a day, the zone waits for you. No points are lost while a reset is running.</div>
+            <div id="sk-rs-days" style="font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:14px 0 6px;">Which days suit you?</div>
+            <div role="group" aria-labelledby="sk-rs-days" style="display:flex; gap:5px;">
+              <sc-for list="{{ rsDayOpts }}" as="rd" hint-placeholder-count="7">
+                <button type="button" onClick="{{ rsDay }}" data-d="{{ rd.d }}" aria-label="{{ rd.name }}" aria-pressed="{{ rd.on }}" style="cursor:pointer; flex:1; min-width:0; min-height:44px; padding:0; border-radius:var(--r-input); border:2px solid {{ rd.border }}; background:{{ rd.bg }}; color:{{ rd.color }}; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:12.5px; font-weight:800;">{{ rd.short }}</button>
+              </sc-for>
+            </div>
+            <div role="status" style="font-size:13px; color:var(--txt2); font-weight:600; line-height:1.45; margin-top:8px;">{{ rsEstimate }}</div>
+            <details style="margin-top:10px; border-top:1px solid var(--border); padding-top:6px;">
+              <summary style="cursor:pointer; min-height:44px; line-height:44px; font-size:var(--fs-control); font-weight:800; color:var(--txt);">Change the zones ({{ rsZoneCount }})</summary>
+              <sc-for list="{{ rsZoneRows }}" as="zr" hint-placeholder-count="10">
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+                  <input value="{{ zr.name }}" data-id="{{ zr.id }}" onChange="{{ rsRename }}" aria-label="{{ zr.aria }}" style="flex:1; min-width:0; min-height:44px; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--r-input); padding:8px 12px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:16px; font-weight:600; color:var(--txt); background:var(--card-bg);">
+                  <button type="button" onClick="{{ rsRemove }}" data-id="{{ zr.id }}" aria-label="{{ zr.rmAria }}" style="cursor:pointer; width:44px; height:44px; flex-shrink:0; border:none; background:transparent; color:var(--txt2); font-size:16px; font-weight:900;">✕</button>
+                </div>
+              </sc-for>
+              <div style="display:flex; align-items:flex-end; gap:6px;">
+                <label style="display:block; flex:1; min-width:0;"><span style="display:block; font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:4px 0 5px;">Add a zone</span><input value="{{ rsNew }}" onChange="{{ rsNewName }}" placeholder="e.g. Under the bed" style="width:100%; min-height:44px; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--r-input); padding:8px 12px; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:16px; font-weight:600; color:var(--txt); background:var(--card-bg);"></label>
+                <button type="button" onClick="{{ rsAdd }}" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:800;">Add</button>
+              </div>
+            </details>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
+              <button type="button" onClick="{{ rsSave }}" aria-disabled="{{ rsCantSave }}" style="cursor:pointer; min-height:48px; padding:0 18px; border:none; border-radius:var(--r-pill); background:var(--btn); color:#fff; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); font-weight:800; opacity:{{ rsSaveOp }};">{{ rsSaveText }}</button>
+              <button type="button" onClick="{{ rsCancel }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800;">Cancel</button>
+              <sc-if value="{{ rsEditing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ rsStop }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800;">Stop the reset</button></sc-if>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ rsZone }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-rs-z" data-reset="zone" style="background:color-mix(in srgb,var(--accent) 7%,var(--card-bg)); border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent); border-radius:var(--r-card); padding:16px; margin-bottom:10px;">
+            <div style="font-size:13px; font-weight:800; color:var(--txt2);">🌱 Room reset · {{ rsCount }}</div>
+            <h2 id="sk-rs-z" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:24px; line-height:1.25; margin:4px 0 2px; color:var(--txt);">Today, just: {{ rsName }}</h2>
+            <div style="font-size:14px; color:var(--txt2); font-weight:600;">That's it. Stop when the timer ends, even if it isn't perfect.</div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <sc-if value="{{ rsIdle }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ startPreset }}" data-label="{{ rsTimerLabel }}" data-mins="{{ rsMins }}" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:800; flex:1; min-height:48px;">▶ Start {{ rsMins }} min</button></sc-if>
+              <sc-if value="{{ rsRunning }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ stopTimer }}" data-id="{{ rsRunId }}" aria-label="Stop the zone timer" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:800; flex:1; min-height:48px;">■ {{ rsLeft }}</button></sc-if>
+              <button type="button" onClick="{{ rsDone }}" style="cursor:pointer; min-height:48px; padding:0 18px; border:none; border-radius:var(--r-pill); background:var(--btn); color:#fff; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-input); font-weight:800; flex:1;">✓ Done</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
+              <button type="button" onClick="{{ rsPhoto }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800;">📷 {{ rsPhotoText }}</button>
+              <sc-if value="{{ rsHasPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ rsPhotoUrl }}" alt="Your after photo of this zone" style="width:64px; height:44px; object-fit:cover; border-radius:8px;"></sc-if>
+            </div>
+            <div role="group" aria-label="Your zones" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(74px, 1fr)); gap:6px; margin-top:12px;">
+              <sc-for list="{{ rsCells }}" as="rz" hint-placeholder-count="10">
+                <button type="button" onClick="{{ rsPick }}" data-id="{{ rz.id }}" aria-label="{{ rz.aria }}" aria-disabled="{{ rz.isDone }}" aria-current="{{ rz.cur }}" style="position:relative; overflow:hidden; min-height:58px; padding:4px; border-radius:var(--r-input); border:{{ rz.border }}; background:{{ rz.bg }}; color:{{ rz.color }}; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:11.5px; font-weight:800; line-height:1.2; cursor:{{ rz.cursor }};">
+                  <sc-if value="{{ rz.hasPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ rz.photo }}" alt="" style="display:block; width:100%; height:34px; object-fit:cover; border-radius:6px; margin-bottom:3px;"></sc-if>
+                  <span style="display:block;">{{ rz.text }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;">
+              <span style="font-size:12.5px; color:var(--txt2); font-weight:600;">Tap another zone to do that one instead.</span>
+              <button type="button" onClick="{{ rsSetup }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; flex-shrink:0;">Change</button>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ rsRest }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-rs-r" data-reset="rest" style="background:var(--sk-ok-bg); border:1.5px solid color-mix(in srgb,var(--sk-ok) 30%,transparent); border-radius:var(--r-card); padding:16px; margin-bottom:10px;">
+            <h2 id="sk-rs-r" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; margin:0; color:var(--txt);">That's it for today ✧</h2>
+            <div style="font-size:14px; color:var(--txt); font-weight:600; margin-top:3px; line-height:1.45;">{{ rsRestText }}</div>
+            <div role="group" aria-label="Your zones" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(74px, 1fr)); gap:6px; margin-top:12px;">
+              <sc-for list="{{ rsCells }}" as="rz" hint-placeholder-count="10">
+                <button type="button" onClick="{{ rsPick }}" data-id="{{ rz.id }}" aria-label="{{ rz.aria }}" aria-disabled="{{ rz.isDone }}" aria-current="{{ rz.cur }}" style="position:relative; overflow:hidden; min-height:58px; padding:4px; border-radius:var(--r-input); border:{{ rz.border }}; background:{{ rz.bg }}; color:{{ rz.color }}; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:11.5px; font-weight:800; line-height:1.2; cursor:{{ rz.cursor }};">
+                  <sc-if value="{{ rz.hasPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ rz.photo }}" alt="" style="display:block; width:100%; height:34px; object-fit:cover; border-radius:6px; margin-bottom:3px;"></sc-if>
+                  <span style="display:block;">{{ rz.text }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button type="button" onClick="{{ rsMore }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; color:var(--txt);">Do one more</button>
+              <button type="button" onClick="{{ rsSetup }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; color:var(--txt);">Change</button>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ rsOff }}" hint-placeholder-val="{{ false }}">
+          <div data-reset="off" style="display:flex; align-items:center; gap:8px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-panel); padding:4px 6px 4px 12px; margin-bottom:8px;">
+            <div style="flex:1; min-width:0; font-size:13px; font-weight:700; color:var(--txt); line-height:1.35;">🌱 {{ rsCount }}. Next: {{ rsNextDay }}</div>
+            <button type="button" onClick="{{ rsMore }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; flex-shrink:0; color:var(--accent);">Do one anyway</button>
+            <button type="button" onClick="{{ rsSetup }}" aria-label="Change Room reset" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; flex-shrink:0; min-width:44px; padding:0;">⚙︎</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ rsFinished }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-rs-f" data-reset="finished" style="background:var(--sk-ok-bg); border:1.5px solid color-mix(in srgb,var(--sk-ok) 30%,transparent); border-radius:var(--r-card); padding:16px; margin-bottom:10px;">
+            <h2 id="sk-rs-f" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:24px; margin:0; color:var(--txt);">Your room is clear ✧</h2>
+            <div style="font-size:14px; color:var(--txt); font-weight:600; margin-top:3px; line-height:1.45;">{{ rsFinText }}</div>
+            <div role="group" aria-label="Your zones" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(74px, 1fr)); gap:6px; margin-top:12px;">
+              <sc-for list="{{ rsCells }}" as="rz" hint-placeholder-count="10">
+                <button type="button" onClick="{{ rsPick }}" data-id="{{ rz.id }}" aria-label="{{ rz.aria }}" aria-disabled="{{ rz.isDone }}" aria-current="{{ rz.cur }}" style="position:relative; overflow:hidden; min-height:58px; padding:4px; border-radius:var(--r-input); border:{{ rz.border }}; background:{{ rz.bg }}; color:{{ rz.color }}; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:11.5px; font-weight:800; line-height:1.2; cursor:{{ rz.cursor }};">
+                  <sc-if value="{{ rz.hasPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ rz.photo }}" alt="" style="display:block; width:100%; height:34px; object-fit:cover; border-radius:6px; margin-bottom:3px;"></sc-if>
+                  <span style="display:block;">{{ rz.text }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <button type="button" onClick="{{ rsClose }}" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); border:1.5px solid var(--btn); background:transparent; color:var(--accent); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13.5px; font-weight:800; margin-top:12px;">Back to my usual list</button>
+          </section>
+        </sc-if>
+
         <sc-if value="{{ hasGarbReminder }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; align-items:center; gap:10px; background:{{ garbReminderBg }}; border:1px solid {{ garbReminderBorder }}; border-radius:var(--r-panel); padding:4px 6px 4px 12px; margin-bottom:8px;">
             <div aria-hidden="true" style="font-size:18px;">🗑</div>
@@ -758,6 +882,11 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
         </sc-if>
 
+        <sc-if value="{{ rsFold }}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{ rsToggle }}" aria-expanded="{{ rsOpenAttr }}" style="cursor:pointer; min-height:44px; padding:0 10px; border:none; background:transparent; color:var(--txt2); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:13px; font-weight:800; width:100%;">{{ rsToggleText }}</button>
+        </sc-if>
+
+        <sc-if value="{{ usualShow }}" hint-placeholder-val="{{ true }}"><div>
         <sc-if value="{{ hasAlerts }}" hint-placeholder-val="{{ false }}">
           <div role="group" aria-label="Needs a look" style="display:flex; gap:6px; overflow-x:auto; margin-bottom:8px; padding-bottom:2px;">
             <sc-if value="{{ checkinAlert }}" hint-placeholder-val="{{ false }}">
@@ -901,6 +1030,7 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
           <div style="font-size:var(--fs-hint); color:var(--txt2); font-weight:600; margin-top:8px;">Cycles regenerate automatically each time you mark them done.</div>
         </div>
+        </div></sc-if>
       </div>
     </sc-if>
 
@@ -1632,7 +1762,7 @@ class Component extends DCLogic {
       lastCheck: null, penalized: null, installed: now,
       notice: '', inspecting: false, inspectError: '',
       timers: [], timerRev: 0, gMon: 0, riskAck: {},
-      tabs: ['today', 'cal', 'shop', 'garbage'], tidy: [],
+      tabs: ['today', 'cal', 'shop', 'garbage'], tidy: [], reset: null,
       cloud: { status: 'off', email: '', msg: 'Local only — sign in to back up.' }
     };
   }
@@ -1643,7 +1773,7 @@ class Component extends DCLogic {
       const raw = localStorage.getItem('sukkiri_v1');
       if (raw) {
         const saved = JSON.parse(raw);
-        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {}, openAreas: {} });
+        const s = Object.assign({}, seed, saved, { inspecting: false, inspectError: '', cloud: seed.cloud, authReady: false, sheetFor: '', sheetDel: false, tabDraft: null, cmp: {}, openAreas: {}, rsDraft: null, rsOpen: false });
         s.form = Object.assign({}, seed.form, saved.form || {});
         // Seed cycles the user deleted stay deleted: removedIds is the tombstone list.
         const gone = new Set(s.removedIds || []);
@@ -1688,7 +1818,7 @@ save(patch, entry, opts) {
       const s = { ...this.state, inspecting: false, inspectError: '', savedAt: Date.now() };
       s.areas = this.photosOut(s.areas); // photos go to the device photo store, not localStorage
       delete s.cloud; delete s.authReady; delete s.saveErr;
-      delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft; // open menus and pickers belong to this visit
+      delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft; delete s.rsDraft; delete s.rsOpen; // open menus and pickers belong to this visit
       // A full localStorage (photos are stored inline) used to fail silently here and every
       // later change was lost on reload. Surface it instead, and clear it once a save lands.
       let ok = true;
@@ -1702,13 +1832,13 @@ save(patch, entry, opts) {
 
   /* State keys that describe this visit or this device, not your data: changing them is not an
      edit the backup needs, and the sync bookkeeping itself never travels to the cloud. */
-  UI_ONLY = new Set(['screen', 'notice', 'form', 'cSel', 'cMon', 'timerPick', 'sheetFor', 'sheetDel', 'sheetEdit', 'tabDraft', 'cmp', 'openAreas', 'holDraft',
+  UI_ONLY = new Set(['screen', 'notice', 'form', 'cSel', 'cMon', 'timerPick', 'sheetFor', 'sheetDel', 'sheetEdit', 'tabDraft', 'cmp', 'openAreas', 'holDraft', 'rsDraft', 'rsOpen',
     'wx', 'wxErr', 'wxAt', 'wxStale', 'saveErr', 'cloud', 'authReady', 'inspecting', 'inspectError', 'localOnly', 'lastPush',
     'localEdit', 'syncAt', 'syncLocal', 'syncPoints', 'locMsg', 'gnMsg']);
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261231-r035';
+  BUILD = 'sk-20261231-r036';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1743,7 +1873,7 @@ save(patch, entry, opts) {
   payload(over) {
     const s = { ...this.state, ...(over || {}), savedAt: Date.now() };
     delete s.cloud; delete s.inspecting; delete s.inspectError; delete s.notice;
-    delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft;
+    delete s.sheetFor; delete s.sheetDel; delete s.sheetEdit; delete s.tabDraft; delete s.cmp; delete s.openAreas; delete s.holDraft; delete s.rsDraft; delete s.rsOpen;
     s.areas = (s.areas || []).map(a => ({ ...a, ideal: null, current: null }));
     delete s.wx; delete s.wxErr; delete s.wxAt; delete s.wxStale; delete s.locMsg; delete s.gnMsg; // forecast is a local cache, not user data
     delete s.localEdit; delete s.syncAt; delete s.syncLocal; delete s.syncPoints; // this device's sync bookkeeping
@@ -1910,6 +2040,7 @@ save(patch, entry, opts) {
       cycles, removedIds: removed, log: logs.slice(0, 400), dayNotes: notes, holidays,
       reports: union(L.reports, C.reports).sort((a, b) => (b.date || 0) - (a.date || 0)),
       tidy: union(L.tidy, C.tidy),
+      reset: this.mergeReset(L.reset, C.reset), resetHide: !!(L.resetHide || C.resetHide),
       shop: union(L.shop, C.shop, 'id', (x, y) => (y.bought && !x.bought) || (y.reqKey && !x.reqKey) ? { ...x, ...y } : x),
       supplies: union(L.supplies, C.supplies, 'id', (x, y) => ({ ...later(x, y, 'last'), owned: !!(x.owned || y.owned), ownedAt: Math.max(x.ownedAt || 0, y.ownedAt || 0) || undefined })),
       costReqs: union(L.costReqs, C.costReqs, 'key', (x, y) => (y.status && !x.status) || (y.sent === 'hub' && x.sent !== 'hub') ? y : x),
@@ -1921,7 +2052,7 @@ save(patch, entry, opts) {
       // The merge already holds the cloud's points, so a second merge must count from them.
       syncAt: (first ? L.savedAt : C.savedAt) || 0, syncPoints: (first ? L.points : C.points) || 0,
       // cloudWins: every other key (budget, tabs, garbage rules, print…) comes from the cloud copy
-      ...(first ? Object.fromEntries(Object.entries(L).filter(([k]) => !this.UI_ONLY.has(k) && !['cycles', 'removedIds', 'log', 'dayNotes', 'holidays', 'reports', 'tidy', 'shop', 'supplies', 'costReqs', 'pool', 'points', 'streak', 'lastCheck', 'penalized', 'areas', 'savedAt'].includes(k))) : {})
+      ...(first ? Object.fromEntries(Object.entries(L).filter(([k]) => !this.UI_ONLY.has(k) && !['cycles', 'removedIds', 'log', 'dayNotes', 'holidays', 'reports', 'tidy', 'reset', 'resetHide', 'shop', 'supplies', 'costReqs', 'pool', 'points', 'streak', 'lastCheck', 'penalized', 'areas', 'savedAt'].includes(k))) : {})
     };
   }
 
@@ -1954,7 +2085,7 @@ save(patch, entry, opts) {
   onSignedIn(u) {
     this.uidCloud = u.id;
     this.cloudState('on', 'Signed in — syncing.', u.email);
-    this.syncCloud('signin').then(() => setTimeout(() => { this.watchCost(); this.autoSend(); }, 300));
+    this.syncCloud('signin').then(() => { this._signedSync = true; setTimeout(() => { this.watchCost(); this.autoSend(); }, 300); });
     this.pullCalAway();
   }
 
@@ -2224,7 +2355,12 @@ save(patch, entry, opts) {
     setTimeout(() => { if (this.state.screen === 'print') this.fitSheets(); }, 60);
     // Photos live in this device's photo store (IndexedDB), so they arrive a moment after the
     // first render. The missed check-in rule needs them, so it runs once they are in.
-    this.hydratePhotos().then(() => this.missedCheckins());
+    // Signed in, it also waits (a few seconds at most) for the account's copy: a check-in or a
+    // Room reset on another device must count before anything is charged here.
+    this.hydratePhotos().then(async () => {
+      for (let i = 0; i < 32 && !(this.state.authReady && (!this.uidCloud || this._signedSync)); i++) await new Promise(r => setTimeout(r, 250));
+      this.missedCheckins();
+    });
     if (this._migrated) { this._migrated = false; this.save({}, { kind: 'change', text: `Seeded ${this.state.cycles.length} cleaning & maintenance cycles` }); }
     if (this._refunded) {
       const n = this._refunded; this._refunded = 0;
@@ -2557,6 +2693,128 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     return 'room';
   }
 
+  /* ---------- Room reset ----------
+     Clears a messy room one zone at a time, on days the user picks (docs/vision.md).
+     state.reset = { id, days: [0-6], zones: [{ id, name, done: ts|0, at }], pick, extra: 'YYYY-MM-DD',
+     started, finished, stopped, closed, rev }. `rev` = last change to days/zones/status,
+     zone.at = last change to that zone's done; mergeReset uses both. */
+  RESET_MINS = 15;
+  RESET_ZONES = [['bed', 'Bed'], ['desk', 'Desk'], ['door', 'Floor by the door'], ['bedfloor', 'Floor by the bed'], ['wardrobe', 'Wardrobe'],
+    ['laundry', 'Laundry corner'], ['shelves', 'Shelves'], ['bins', 'Bins'], ['kitchen', 'Kitchen and fridge'], ['bath', 'Bathroom']];
+  // Zones that are also a photo check-in spot: their after photo can be that spot's standard photo.
+  RESET_SPOTS = { bed: 'bed', desk: 'desk', bedfloor: 'floor', wardrobe: 'wardrobe', laundry: 'laundry' };
+  resetOn(S) { const r = S && S.reset; return !!(r && !r.stopped && !r.finished); }
+  mergeReset(a, b) {
+    if (!a || !b) return a || b || null;
+    const base = (b.rev || 0) > (a.rev || 0) ? b : a, other = base === a ? b : a;
+    if (a.id !== b.id) return base;
+    const zones = base.zones.map(z => { const o = other.zones.find(x => x.id === z.id); return o && (o.at || 0) > (z.at || 0) ? { ...z, done: o.done, at: o.at } : z; });
+    const all = zones.length > 0 && zones.every(z => z.done);
+    return { ...base, zones, finished: all ? Math.max(a.finished || 0, b.finished || 0) || Date.now() : 0 };
+  }
+  /* Keep a zone's after photo on this device. An unlocked check-in spot with no standard photo gets it too. */
+  zonePhoto(zid, url) {
+    const S = this.state, r = S.reset; if (!r) return;
+    const key = `zone:${r.id}:${zid}`;
+    this._zPh = { ...(this._zPh || {}), [key]: url };
+    const spot = (S.areas || []).find(a => a.id === this.RESET_SPOTS[zid] && !a.ideal);
+    this.save({ ...(spot ? { areas: S.areas.map(a => a.id === spot.id ? { ...a, ideal: url } : a) } : {}),
+      notice: spot ? `Photo saved. It's also the standard photo for "${spot.name}".` : 'Photo saved on this device.' });
+    this.photoTx(st => { st.put(url, key); }).catch(() => this.save({ notice: "This photo couldn't be stored, so it will be gone after you close the app." }));
+  }
+  resetVals(S) {
+    const r = S.reset, on = this.resetOn(S), d = S.rsDraft, now = Date.now(), today = this.dkey(now), t0 = new Date().setHours(0, 0, 0, 0);
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const zones = (r && r.zones) || [], open = zones.filter(z => !z.done), nDone = zones.length - open.length;
+    const cur = open.find(z => z.id === r.pick) || open[0] || null;
+    const pickDay = on && r.days.includes(new Date().getDay()), extra = on && r.extra === today;
+    const doneToday = zones.some(z => z.done >= t0);
+    const showZone = on && !d && !!cur && (extra || (pickDay && !doneToday)), rest = on && !d && !showZone && doneToday;
+    const finished = !!(r && r.finished && !r.stopped && !r.closed) && !d;
+    let nextDay = '';
+    if (on) for (let i = pickDay && !doneToday ? 0 : 1; i <= 7 && !nextDay; i++) {
+      const x = new Date(t0); x.setDate(x.getDate() + i);
+      if (r.days.includes(x.getDay())) nextDay = i === 0 ? 'today' : i === 1 ? 'tomorrow' : DAYS[x.getDay()];
+    }
+    const fold = pickDay && !d, label = cur ? `Room reset: ${cur.name}` : '';
+    const tm = (S.timers || []).find(t => label && t.label === label), left = tm ? Math.max(0, Math.ceil((tm.endsAt - now) / 1000)) : 0;
+    const ph = z => (this._zPh || {})[`zone:${r.id}:${z.id}`] || '';
+    const put = (p, entry) => this.save({ reset: { ...this.state.reset, ...p } }, entry);
+    const draft = p => this.setState({ rsDraft: { ...this.state.rsDraft, ...p } });
+    const dz = d ? d.zones.filter(z => z.name.trim()) : [], dLeft = dz.filter(z => !z.done).length, dn = d ? d.days.length : 0;
+    const ok = dn > 0 && dLeft > 0, wks = ok ? Math.ceil(dLeft / dn) : 0;
+    const took = r && r.finished ? Math.max(1, Math.round((new Date(r.finished).setHours(0, 0, 0, 0) - new Date(r.started).setHours(0, 0, 0, 0)) / this.D) + 1) : 0;
+    return {
+      usualShow: !finished && (!fold || !!S.rsOpen), rsFold: fold, rsOpenAttr: S.rsOpen ? 'true' : 'false',
+      rsToggle: () => this.setState({ rsOpen: !this.state.rsOpen }), rsToggleText: S.rsOpen ? 'Hide my usual list ▴' : 'Show my usual list ▾',
+      rsInvite: !d && !on && !finished && !r && !S.resetHide, rsSetting: !!d, rsZone: showZone, rsRest: rest, rsOff: on && !d && !showZone && !rest, rsFinished: finished,
+      rsHide: () => this.save({ resetHide: true, notice: 'No problem. You can start it any time from Settings.' }),
+      rsCount: `${nDone} of ${zones.length} zones done`, rsName: cur ? cur.name : '', rsNextDay: nextDay,
+      rsRestText: `${nDone} of ${zones.length} zones done. Next: ${cur ? cur.name : ''}, ${nextDay}.`,
+      rsFinText: `All ${zones.length} zones done in ${took} day${took === 1 ? '' : 's'}. You did that one corner at a time. Your usual routines will help keep it this way.`,
+      rsCells: zones.map(z => { const isCur = showZone && cur && z.id === cur.id, p = z.done ? ph(z) : ''; return { id: z.id, isDone: z.done ? 'true' : 'false', cur: isCur ? 'true' : 'false', text: (z.done ? '✓ ' : '') + z.name,
+        hasPhoto: !!p, photo: p, aria: z.done ? `${z.name}, done` : isCur ? `${z.name}, today's zone` : `Do ${z.name} instead`,
+        bg: z.done ? 'var(--btn)' : 'var(--card-bg)', color: z.done ? '#fff' : 'var(--txt)', cursor: z.done ? 'default' : 'pointer',
+        border: isCur ? '2.5px solid var(--accent)' : z.done ? '1px solid var(--btn)' : '1px dashed var(--border)' }; }),
+      rsPick: e => { const z = open.find(x => x.id === e.currentTarget.dataset.id); if (on && z) put({ pick: z.id, ...(showZone ? {} : { extra: today }) }); },
+      rsMore: () => put({ extra: today }),
+      rsMins: String(this.RESET_MINS), rsTimerLabel: label, rsIdle: !tm, rsRunning: !!tm, rsRunId: tm ? tm.id : '', rsLeft: left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Time is up',
+      rsPhoto: () => { if (!cur) return; this.pending = { area: cur.id, kind: 'zone' }; if (this.fileEl) this.fileEl.click(); },
+      rsHasPhoto: !!(cur && ph(cur)), rsPhotoUrl: cur ? ph(cur) : '', rsPhotoText: cur && ph(cur) ? 'Retake photo' : 'Take an after photo (optional)',
+      rsDone: () => {
+        const s = this.state, at = Date.now(); if (!cur || !this.resetOn(s)) return;
+        const zs = s.reset.zones.map(z => z.id === cur.id ? { ...z, done: at, at } : z), all = zs.every(z => z.done);
+        const notice = `Nice work! ${cur.name} is done. +10 points`;
+        this._undo = { kind: 'zone', reset: s.reset.id, zone: cur.id, name: cur.name, notice };
+        const p = { reset: { ...s.reset, zones: zs, pick: '', extra: '', finished: all ? at : 0 }, points: (s.points || 0) + 10, notice };
+        if (all) p.penalized = at; // check-ins start counting again from here
+        const timers = (s.timers || []).filter(t => t.label !== label), stopped = timers.length !== (s.timers || []).length;
+        if (stopped) { p.timers = timers; p.timerRev = at; }
+        this.save(p, { kind: 'done', text: `Room reset: ${cur.name} done (+10)` });
+        if (stopped) { try { localStorage.setItem(this.TKEY, JSON.stringify({ timers, rev: at })); } catch (e) {} this.pushTimers(timers, at); }
+      },
+      rsClose: () => put({ closed: Date.now(), rev: Date.now() }),
+      // --- setup and changes
+      rsSetup: () => { this.save({ screen: 'today', rsDraft: on ? { days: [...r.days], zones: zones.map(z => ({ ...z })), text: '', edit: true }
+        : { days: [], zones: this.RESET_ZONES.map(([id, name]) => ({ id, name, done: 0, at: 0 })), text: '', edit: false } }); window.scrollTo(0, 0); },
+      rsEditing: !!(d && d.edit),
+      rsDayOpts: [1, 2, 3, 4, 5, 6, 0].map(n => { const x = !!d && d.days.includes(n); return { d: String(n), name: DAYS[n], short: DAYS[n].slice(0, 3), on: x ? 'true' : 'false',
+        border: x ? 'var(--btn)' : 'var(--border)', bg: x ? 'var(--btn)' : 'transparent', color: x ? '#fff' : 'var(--txt)' }; }),
+      rsDay: e => { const n = +e.currentTarget.dataset.d, ds = this.state.rsDraft.days; draft({ days: ds.includes(n) ? ds.filter(x => x !== n) : [...ds, n] }); },
+      rsEstimate: !d ? '' : !dn ? 'Pick at least one day. You can change it later.' : !dLeft ? 'Add at least one zone to clear.' : `${dLeft} zone${dLeft === 1 ? '' : 's'}, ${dn} day${dn === 1 ? '' : 's'} a week: about ${wks} week${wks === 1 ? '' : 's'}.`,
+      rsZoneCount: String(dz.length),
+      rsZoneRows: d ? d.zones.map((z, i) => ({ id: z.id, name: z.name, aria: `Zone ${i + 1} name`, rmAria: `Remove ${z.name || 'zone ' + (i + 1)}` })) : [],
+      rsRename: e => { const id = e.currentTarget.dataset.id, v = e.target.value; draft({ zones: this.state.rsDraft.zones.map(z => z.id === id ? { ...z, name: v } : z) }); },
+      rsRemove: e => { const id = e.currentTarget.dataset.id; draft({ zones: this.state.rsDraft.zones.filter(z => z.id !== id) }); },
+      rsNew: d ? d.text : '', rsNewName: e => draft({ text: e.target.value }),
+      rsAdd: () => { const c = this.state.rsDraft, name = c.text.trim(); if (name) draft({ zones: [...c.zones, { id: this.uid('z'), name, done: 0, at: 0 }], text: '' }); },
+      rsCantSave: ok ? 'false' : 'true', rsSaveOp: ok ? '1' : '0.6', rsSaveText: d && d.edit ? 'Save changes' : 'Start my reset',
+      rsCancel: () => this.setState({ rsDraft: null }),
+      rsSave: () => {
+        if (!ok) return;
+        const at = Date.now(), zs = dz.map(z => ({ ...z, name: z.name.trim() }));
+        if (d.edit && this.resetOn(this.state)) {
+          // Take "done" from the live reset: a zone may have been finished on another device meanwhile.
+          const live = this.state.reset, keep = zs.map(z => { const o = live.zones.find(x => x.id === z.id); return o ? { ...z, done: o.done, at: o.at } : z; });
+          this.save({ reset: { ...live, days: d.days, zones: keep, rev: at, finished: keep.every(z => z.done) ? at : 0 }, rsDraft: null, notice: 'Room reset updated.' }, { kind: 'change', text: 'Changed Room reset days or zones' });
+          return;
+        }
+        const old = Object.keys(this._zPh || {}).filter(k => k.startsWith('zone:'));
+        this._zPh = {};
+        if (old.length) this.photoTx(st => { old.forEach(k => st.delete(k)); }).catch(() => {});
+        this.save({ reset: { id: this.uid('rs'), days: d.days, zones: zs, pick: '', extra: '', started: at, finished: 0, stopped: 0, closed: 0, rev: at }, rsDraft: null, rsOpen: false, penalized: at },
+          { kind: 'change', text: `Room reset started: ${zs.length} zones` });
+      },
+      rsStop: () => {
+        if (!window.confirm('Stop the Room reset? Your points stay, and Today goes back to your usual list.')) return;
+        const at = Date.now();
+        this.save({ reset: { ...this.state.reset, stopped: at, rev: at }, rsDraft: null, penalized: at, notice: 'Room reset stopped. Start again any time from Settings.' }, { kind: 'change', text: 'Room reset stopped' });
+      },
+      rsSetText: on ? `Running: ${nDone} of ${zones.length} zones done. No points are lost while it runs.` : 'Clear a messy room one zone at a time, 15 minutes each, on days you pick.',
+      rsSetBtn: on ? 'Change days or zones' : r ? 'Start a new reset' : 'Set up Room reset'
+    };
+  }
+
   startTimer(label, mins, cycleId) {
     mins = Math.max(1, Math.min(600, Math.round(mins) || 20));
     if (window.Notification && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
@@ -2808,6 +3066,8 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
      so one can be missed as soon as a standard photo exists; Claude is no longer required. */
   missedCheckins() {
     const s = this.state, D = this.D;
+    // While a Room reset runs, check-ins are paused: move the window along, charge nothing.
+    if (this.resetOn(s)) { if ((s.penalized || 0) < new Date().setHours(0, 0, 0, 0)) this.save({ penalized: Date.now() }); return; }
     const strict = this.isStrict();
     const pen = strict ? 30 : 15;
     const dow = this.ciDay() === 'Sunday' ? 0 : 6;
@@ -2899,8 +3159,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       this._pSig = {};
       Object.keys(got).forEach(k => { this._pSig[k] = this.photoSig(got[k]); });
       this._photosReady = true;
+      this._zPh = { ...got, ...(this._zPh || {}) }; // Room reset after photos: 'zone:<resetId>:<zoneId>'
       const areas = this.state.areas || [];
-      let changed = false, legacy = false;
+      let changed = Object.keys(got).some(k => k.startsWith('zone:')), legacy = false;
       const next = areas.map(a => {
         const o = { ...a };
         for (const k of ['ideal', 'current']) {
@@ -3013,14 +3274,14 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const std = areas.filter(a => a.ideal).length;
     const checkedNow = areas.filter(a => a.ideal && a.current && a.verdictSig === this.photoSig(a.current)).length;
     const doneThisWeek = S.lastCheck && now - S.lastCheck < 7 * D;
-    const checkinAlert = std === 0 || ctx.checkinDue;
+    const checkinAlert = !this.resetOn(S) && (std === 0 || ctx.checkinDue);
     const supDue = (S.supplies || []).filter(p => p.kind === 'refill' && (p.last || 0) + (p.every || 30) * D <= now);
     const shopBad = (S.shop || []).filter(i => !i.bought && ['rejected', 'error'].includes(this.reqStatusOf(i)));
     const hol = [...(S.holidays || [])].filter(x => { const t = new Date(x.date + 'T00:00:00').getTime(); return t >= now - D && t - now <= 14 * D && (x.tasks || []).some(k => !k.done); })
       .sort((a, b) => a.date < b.date ? -1 : 1)[0];
     const tidyOpen = S.tidy || [];
     const badges = {
-      today: ctx.overdue + tidyOpen.length, checkin: checkinAlert ? 1 : 0, supplies: supDue.length,
+      today: this.resetVals(S).rsFold ? 0 : ctx.overdue + tidyOpen.length, checkin: checkinAlert ? 1 : 0, supplies: supDue.length,
       shop: shopBad.length, deep: hol ? 1 : 0
     };
     const alertItems = [];
@@ -3166,6 +3427,12 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       undoLast: () => {
         const u = this._undo; this._undo = null;
         const cur = this.state;
+        if (u && u.kind === 'zone') {
+          const r = cur.reset; if (!r || r.id !== u.reset) return;
+          const at = Date.now(), zones = r.zones.map(z => z.id === u.zone ? { ...z, done: 0, at } : z);
+          this.save({ reset: { ...r, zones, finished: 0, pick: u.zone, extra: this.dkey(at) }, points: Math.max(0, (cur.points || 0) - 10), notice: `"${u.name}" is back to not done.` }, { kind: 'change', text: `Undid Room reset zone: ${u.name}` });
+          return;
+        }
         if (u && u.kind === 'done') {
           if (!(cur.cycles || []).some(c => c.id === u.cycle.id)) return;
           this.save({ cycles: cur.cycles.map(c => c.id === u.cycle.id ? u.cycle : c), points: Math.max(0, (cur.points || 0) - u.points), notice: `"${u.cycle.name}" is back to not done.` }, { kind: 'change', text: `Undid done: ${u.cycle.name} (−${u.points})` });
@@ -3579,9 +3846,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     const ciOpts = ['Saturday', 'Sunday'].map(d => ({ id: d, label: d, on: d === day ? 'true' : 'false', ...pick(d === day) }));
     const sp = pick(strictOn);
     const pointRows = [
-      { pts: '+10', text: 'Mark a task done (✓, a finished task timer, or the risk card).', color: 'var(--sk-ok)' },
+      { pts: '+10', text: 'Mark a task done (✓, a finished task timer, or the risk card), or finish a Room reset zone.', color: 'var(--sk-ok)' },
       { pts: '+20', text: `Finish the weekly photo check-in. It also adds a week to your streak.`, color: 'var(--sk-ok)' },
-      { pts: '−' + pen, text: `Miss a ${day} check-in. Your streak goes back to 0. This only counts once you have at least one standard photo.`, color: 'var(--sk-danger)' },
+      { pts: '−' + pen, text: `Miss a ${day} check-in. Your streak goes back to 0. This only counts once you have at least one standard photo, and never while a Room reset is running.`, color: 'var(--sk-danger)' },
       { pts: 'Undo', text: 'Tapped ✓ by mistake? Undo in the message at the bottom gives the 10 points back.', color: 'var(--txt2)' }
     ];
     const gnOn = !!S.garbNotify, gnp = pick(gnOn), gAt = S.garbNotifyAt || 20;
@@ -3923,7 +4190,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
 
     const overdue = tasks.filter(t => t._days <= 0 && !t._doneToday).length;
     const risk = this.riskVals(S);
-    const coachMsg = strict
+    const coachMsg = this.resetOn(S) ? 'Your Room reset is running. One zone at a time is enough.' : strict
       ? (overdue ? `${overdue} cycle${overdue > 1 ? 's' : ''} due. Handle them before anything else.` : 'Nothing due. Keep it that way.')
       : (overdue ? `${overdue} cycle${overdue > 1 ? 's are' : ' is'} calling for you today — knock ${overdue > 1 ? 'them' : 'it'} out and enjoy that fresh-room feeling ✧`
         : risk.hasRisk ? 'Nothing overdue, but a few cycles need a nudge — see the flags below.'
@@ -4009,7 +4276,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       isSupplies: S.screen === 'supplies', isPrint: S.screen === 'print',
       isGarbage: S.screen === 'garbage', isMore: S.screen === 'more',
       ...this.uiVals(S, { tasks, overdue, checkinDue, isCheckDay, dayName, nextCheck }),
-      ...this.guideVals(S),
+      ...this.guideVals(S), ...this.resetVals(S),
       ...this.suppliesVals(S, now), ...this.logVals(S), ...this.printVals(S), ...this.garbageVals(S),
       ...this.timerVals(S), ...risk, ...this.gridVals(S),
       ...this.calVals(S), ...this.settingsVals(S),
@@ -4027,7 +4294,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         if (S.lastPenalty && now - S.lastPenalty < 7 * D) h -= 10;
         if (S.reports.length) h = Math.round((h + S.reports[0].overall) / 2);
         h = Math.max(5, Math.min(100, h));
-        const hero = h >= 90 ? 'Your room is sukkiri ✧' : h >= 60 ? 'Almost there — small tidy-ups today' : 'Time for a rescue mission';
+        const hero = this.resetOn(S) && h < 90 ? 'Getting there, zone by zone' : h >= 90 ? 'Your room is sukkiri ✧' : h >= 60 ? 'Almost there — small tidy-ups today' : 'Time for a rescue mission';
         return { health: String(h), ringGrad: `var(--sk-accent) ${Math.round(h * 3.6)}deg, color-mix(in srgb,var(--card-bg) 75%,transparent) 0deg`, heroTitle: strict ? `Room health: ${h}/100` : hero };
       })(),
       hasNotice: !!S.notice, noticeText: S.notice,
@@ -4107,6 +4374,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       onFileChosen: e => {
         const f = e.target.files && e.target.files[0]; e.target.value = '';
         if (!f || !this.pending) return;
+        if (this.pending.kind === 'zone') { const zid = this.pending.area; this.compress(f).then(url => this.zonePhoto(zid, url)).catch(() => this.save({ notice: 'Could not read that photo. Try another one.' })); return; }
         const { area, kind } = this.pending;
         this.compress(f).then(url => {
           this.save({ areas: this.state.areas.map(a => a.id === area ? { ...a, [kind]: url } : a) });
