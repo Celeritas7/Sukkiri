@@ -45,6 +45,8 @@ Deep clean.
 On Today, tap **Set up Room reset** (also in Settings). Pick your days and check the zones. On those days Today shows
 one zone with a 15 minute timer; everything else is folded away. If you miss a day, the same zone waits, and you lose no
 points. After photos stay on the device you took them with; the days, zones and progress sync.
+When you finish (or stop), your routines start again gently: a few on each of your days, nothing late. For a nudge on
+your days, turn on **Settings → Reminders → Room reset reminder**.
 
 ## 4. Weekly rhythm
 
