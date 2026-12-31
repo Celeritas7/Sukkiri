@@ -1589,7 +1589,9 @@ class Component extends DCLogic {
         { id: 'c9', name: 'Trash bins wash', days: 30, last: now - 22 * D, wk: true },
         { id: 'c10', name: 'Desk wipe-down', days: 7, last: now - 4 * D, wk: true },
         { id: 'c11', name: 'Socks wash', days: 4, last: now - 2 * D, wk: true },
-        { id: 'c12', name: 'Doormat cleaning', days: 14, last: now - 10 * D, wk: true }
+        { id: 'c12', name: 'Doormat cleaning', days: 14, last: now - 10 * D, wk: true },
+        // Every day, so not weekend-preferred. About 90 seconds; the whole room looks different.
+        { id: 'c13', name: 'Make your bed', days: 1, last: now - D, wk: false }
       ],
       supplies: [
         { id: 'p1', name: 'Room fragrance', kind: 'refill', every: 30, price: 600, last: now - 24 * D, link: '' },
@@ -1706,7 +1708,7 @@ save(patch, entry, opts) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261231-r033';
+  BUILD = 'sk-20261231-r034';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -2448,6 +2450,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
   }
   minsFor(name) {
     const s = (name || '').toLowerCase();
+    if (/make (your |the )?bed|bed ?making/.test(s)) return 2;
     if (/cloth|wash|laundry|sock/.test(s)) return 45;
     if (/bath|scrub|shower/.test(s)) return 25;
     if (/sweep|mop|floor|vacuum/.test(s)) return 20;
@@ -3047,7 +3050,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         ...timerBits(runFor['l:' + name], '15', name) };
     });
     const rank = t => (t._days < 0 ? 0 : 2) + (t.prio === 'high' ? 0 : 1);
-    const byPrio = (a, b) => rank(a) - rank(b) || a._days - b._days;
+    const byPrio = (a, b) => rank(a) - rank(b) || (a.every === 1 ? 0 : 1) - (b.every === 1 ? 0 : 1) || a._days - b._days;
     const T = ctx.tasks, dueNow = T.filter(t => t._days <= 0 && !t._doneToday).sort(byPrio), doneToday = T.filter(t => t._doneToday), later = T.filter(t => t._days > 0 && !t._doneToday);
     const missed = dueNow.filter(t => t._days < 0), dueRest = dueNow.filter(t => t._days >= 0);
     // Due now: one folder per area. A closed folder shows its next task (or the one with a
@@ -3146,7 +3149,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       saveEdit: () => {
         const ed = this.state.sheetEdit; if (!sc || !ed) return;
         const name = (ed.name || '').trim() || sc.name, days = Math.max(1, Math.min(365, parseInt(ed.days, 10) || sc.days));
-        const changes = [name !== sc.name && `renamed to ${name}`, days !== sc.days && `every ${days} days`].filter(Boolean);
+        const changes = [name !== sc.name && `renamed to ${name}`, days !== sc.days && (days === 1 ? 'every day' : `every ${days} days`)].filter(Boolean);
         this.closeTransient();
         if (!changes.length) return;
         this.save({ cycles: S.cycles.map(c => c.id === sc.id ? { ...c, name, days } : c), notice: `${sc.name}: ${changes.join(', ')}.` }, { kind: 'change', text: `Edited ${sc.name}: ${changes.join(', ')}` });
@@ -3861,7 +3864,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           dryFlag = `${dd.icon} good drying (${dry.out}/100)`;
         }
       }
-      return { id: c.id, name: c.name, sub: `Every ${c.days} days · last done ${this.fmtDate(c.last)}`,
+      return { id: c.id, name: c.name, every: c.days, sub: `${c.days === 1 ? 'Every day' : `Every ${c.days} days`} · last done ${this.fmtDate(c.last)}`,
         prio: this.prioOf(c), area: this.areaOf(c), sugMins: String(sug),
         dryFlag, dryFix, hasDry: !!dryFlag,
         dryBg: dryFix ? 'var(--sk-danger-bg)' : 'var(--sk-ok-bg)', dryColor: dryFix ? 'var(--sk-danger)' : 'var(--sk-ok)',
@@ -3873,7 +3876,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         })),
         wkMark: c.wk ? '🗓 weekend' : '🗓 any day',
         wkBg: c.wk ? 'color-mix(in srgb,var(--accent) 10%,var(--card-bg))' : 'transparent', wkColor: c.wk ? 'var(--accent)' : 'var(--txt2)', wkBorder: c.wk ? 'color-mix(in srgb,var(--accent) 28%,transparent)' : 'var(--border)',
-        meta: `every ${c.days} days${c.wk ? ' · weekends' : ''}`, doneLabel: `Mark ${c.name} done, plus 10 points`,
+        meta: `${c.days === 1 ? 'every day' : `every ${c.days} days`}${c.wk ? ' · weekends' : ''}`, doneLabel: `Mark ${c.name} done, plus 10 points`,
         _doneToday: (c.last || 0) >= new Date().setHours(0, 0, 0, 0),
         dueLabel, chipBg, chipColor, _days: days, icon: iconFor(c.name), iconBg: days < 0 ? 'var(--sk-danger-bg)' : 'var(--surface-sunken)', iconColor: days < 0 ? 'var(--sk-danger)' : 'var(--accent)' };
     }).sort((a, b) => a._days - b._days);
