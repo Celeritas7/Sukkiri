@@ -666,10 +666,24 @@ html.sk-measure .sk-page { height: auto !important; }
               <button type="button" onClick="{{ testGarbNotify }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; border:2px solid var(--accent); background:transparent; color:var(--accent);">Send a test</button>
             </div>
           </sc-if>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+            <div style="min-width:0;">
+              <div style="font-size:var(--fs-control); font-weight:800; color:var(--txt);">Room reset reminder</div>
+              <div style="font-size:12.5px; color:var(--txt2); font-weight:600; line-height:1.4;">One friendly line on the days you picked, only if that day's zone isn't done.</div>
+            </div>
+            <button type="button" onClick="{{ toggleResetNotify }}" aria-pressed="{{ rnOn }}" aria-label="Room reset reminder: {{ rnLabel }}" style="cursor:pointer; min-height:44px; padding:0 16px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; flex-shrink:0; border:2px solid {{ rnBorder }}; background:{{ rnBg }}; color:{{ rnColor }};">{{ rnLabel }}</button>
+          </div>
+          <sc-if value="{{ rnShowTimes }}" hint-placeholder-val="{{ false }}">
+            <div role="group" aria-label="Room reset reminder time" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <sc-for list="{{ rnTimes }}" as="rt" hint-placeholder-count="4">
+                <button type="button" onClick="{{ setResetNotifyAt }}" data-id="{{ rt.id }}" aria-pressed="{{ rt.on }}" style="cursor:pointer; min-height:44px; padding:0 14px; border-radius:var(--r-pill); font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800; border:2px solid {{ rt.border }}; background:{{ rt.bg }}; color:{{ rt.color }};">{{ rt.label }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
           <sc-if value="{{ hasGnMsg }}" hint-placeholder-val="{{ false }}">
             <div role="status" style="font-size:13px; font-weight:700; color:var(--txt); background:var(--surface-sunken); border-radius:var(--r-btn); padding:9px 12px; margin-top:12px; line-height:1.4;">{{ gnMsg }}</div>
           </sc-if>
-          <div style="font-size:12.5px; color:var(--txt2); font-weight:600; margin-top:10px; line-height:1.4;">It arrives while Sukkiri is open or running in the background on this device. A phone that has fully closed the app can't be reminded yet.</div>
+          <div style="font-size:12.5px; color:var(--txt2); font-weight:600; margin-top:10px; line-height:1.4;">Reminders arrive while Sukkiri is open or running in the background on this device. A phone that has fully closed the app can't be reminded yet.</div>
         </div>
 
         <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--r-box); padding:20px 22px;">
@@ -770,7 +784,7 @@ html.sk-measure .sk-page { height: auto !important; }
         <sc-if value="{{ rsSetting }}" hint-placeholder-val="{{ false }}">
           <section aria-labelledby="sk-rs-s" data-reset="setup" style="background:var(--card-bg); border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent); border-radius:var(--r-card); padding:16px; margin-bottom:10px;">
             <h2 id="sk-rs-s" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:900; font-size:19px; margin:0; color:var(--txt);">🌱 Room reset</h2>
-            <div style="font-size:13px; color:var(--txt2); font-weight:600; line-height:1.45; margin-top:4px;">On the days you pick, Today shows one zone and nothing else. If you miss a day, the zone waits for you. No points are lost while a reset is running.</div>
+            <div style="font-size:13px; color:var(--txt2); font-weight:600; line-height:1.45; margin-top:4px;">On the days you pick, Today shows one zone and nothing else. If you miss a day, the zone waits for you. No points are lost while a reset is running. Want a nudge? Turn on the reminder in Settings.</div>
             <div id="sk-rs-days" style="font-size:var(--fs-control); font-weight:800; color:var(--txt); margin:14px 0 6px;">Which days suit you?</div>
             <div role="group" aria-labelledby="sk-rs-days" style="display:flex; gap:5px;">
               <sc-for list="{{ rsDayOpts }}" as="rd" hint-placeholder-count="7">
@@ -1838,7 +1852,7 @@ save(patch, entry, opts) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261231-r036';
+  BUILD = 'sk-20261231-r037';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -1913,9 +1927,10 @@ save(patch, entry, opts) {
     // An upload whose answer got lost did land if the cloud holds exactly that version. Count it
     // as synced, or the merge would add this device's points a second time.
     const tried = this.syncTry();
-    if (p && tried && tried.syncAt === p.savedAt && S.syncAt !== p.savedAt) {
-      S = { ...S, ...tried };
-      this.save(tried, null, { fromSync: true });
+    if (p && tried && tried.saveId && tried.saveId === p.saveId && S.syncAt !== p.savedAt) {
+      const { saveId, ...mark } = tried;
+      S = { ...S, ...mark };
+      this.save(mark, null, { fromSync: true });
     }
     const dirty = (S.localEdit || 0) > (S.syncLocal || 0);
     const cloudMoved = !!p && (p.savedAt || 0) !== (S.syncAt || 0);
@@ -1954,7 +1969,9 @@ save(patch, entry, opts) {
     this.cloudState('busy', 'Backing up…');
     const payload = this.payload(over), at = Date.now();
     const mark = { syncAt: payload.savedAt, syncLocal: at, syncPoints: payload.points || 0 };
-    this.syncTry(mark);
+    // The time alone isn't enough: two devices can start an upload in the same millisecond.
+    payload.saveId = this.uid('sv') + Math.random().toString(36).slice(2);
+    this.syncTry({ ...mark, saveId: payload.saveId });
     const row = { payload, updated_at: new Date().toISOString() }, tbl = this.sb.from('sukkiri_state');
     let error, wrote;
     if (base) {
@@ -2020,7 +2037,13 @@ save(patch, entry, opts) {
     };
     const removed = [...new Set([...(L.removedIds || []), ...(C.removedIds || [])])];
     const later = (x, y, f) => (!first && (y[f] || 0) > (x[f] || 0) ? y : x);
-    const cycles = union(L.cycles, C.cycles, 'id', (x, y) => later(x, y, 'last')).filter(c => !removed.includes(c.id));
+    const reset = this.mergeReset(L.reset, C.reset), ended = r => !!(r && r.finished);
+    // Same completion on both sides: the newer moved due date (gentle restart) wins.
+    let cycles = union(L.cycles, C.cycles, 'id', (x, y) => (x.last === y.last && (y.movedAt || 0) > (x.movedAt || 0))
+      ? { ...x, nextAt: y.nextAt, nextFrom: y.nextFrom, gentle: y.gentle, movedAt: y.movedAt } : later(x, y, 'last')).filter(c => !removed.includes(c.id));
+    // Each device did one of the last zones: the reset finishes here, in the merge.
+    const endsNow = ended(reset) && !ended(L.reset) && !ended(C.reset);
+    if (endsNow) cycles = this.gentleRestart(cycles, reset.days);
     const logKey = e => e.ts + '|' + e.text;
     const logs = [...(L.log || [])]; const seen = new Set(logs.map(logKey));
     (C.log || []).forEach(e => { if (!seen.has(logKey(e))) { seen.add(logKey(e)); logs.push(e); } });
@@ -2040,14 +2063,14 @@ save(patch, entry, opts) {
       cycles, removedIds: removed, log: logs.slice(0, 400), dayNotes: notes, holidays,
       reports: union(L.reports, C.reports).sort((a, b) => (b.date || 0) - (a.date || 0)),
       tidy: union(L.tidy, C.tidy),
-      reset: this.mergeReset(L.reset, C.reset), resetHide: !!(L.resetHide || C.resetHide),
+      reset, resetHide: !!(L.resetHide || C.resetHide),
       shop: union(L.shop, C.shop, 'id', (x, y) => (y.bought && !x.bought) || (y.reqKey && !x.reqKey) ? { ...x, ...y } : x),
       supplies: union(L.supplies, C.supplies, 'id', (x, y) => ({ ...later(x, y, 'last'), owned: !!(x.owned || y.owned), ownedAt: Math.max(x.ownedAt || 0, y.ownedAt || 0) || undefined })),
       costReqs: union(L.costReqs, C.costReqs, 'key', (x, y) => (y.status && !x.status) || (y.sent === 'hub' && x.sent !== 'hub') ? y : x),
       pool: [...new Set([...(L.pool || []), ...(C.pool || [])])],
       points, streak: first ? (L.streak || 0) : Math.max(L.streak || 0, C.streak || 0),
       lastCheck: Math.max(L.lastCheck || 0, C.lastCheck || 0) || null,
-      penalized: Math.max(L.penalized || 0, C.penalized || 0) || null,
+      penalized: Math.max(L.penalized || 0, C.penalized || 0, endsNow ? Date.now() : 0) || null,
       ...(first ? { areas: (L.areas || []).map(a => { const mine = (C.areas || []).find(x => x.id === a.id); return mine ? { ...a, ideal: mine.ideal, current: mine.current } : a; }) } : {}),
       // The merge already holds the cloud's points, so a second merge must count from them.
       syncAt: (first ? L.savedAt : C.savedAt) || 0, syncPoints: (first ? L.points : C.points) || 0,
@@ -2526,7 +2549,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     cycles.forEach(c => {
       const d = this.dueAt(c), key = this.dkey(d.getTime());
       const days = Math.round((d.getTime() - today.getTime()) / D);
-      if (c.days !== 1) (byDay[key] = byDay[key] || []).push(c); // a daily chore never makes a day "stacked"
+      if (c.days !== 1 && !this.gentle(c)) (byDay[key] = byDay[key] || []).push(c); // neither a daily chore nor a gentle restart makes a day "stacked"
       const gaps = c.gaps || [];
       const avg = gaps.length >= 2 ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : 0;
       if (days < 0) raw.push({ id: c.id, sev: 'late', name: c.name, why: `The ${c.days}-day slot passed ${-days} day${-days > 1 ? 's' : ''} ago and it is still open`, act: 'Mark done', actKind: 'done', order: -1000 + days });
@@ -2554,7 +2577,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       riskAct: e => {
         const ds = e.currentTarget.dataset, c = cycles.find(x => x.id === ds.id); if (!c) return;
         if (ds.kind === 'done') this.save({
-          cycles: cycles.map(x => x.id === c.id ? { ...x, last: Date.now(), gaps: [...(x.gaps || []), Math.max(1, Math.round((Date.now() - x.last) / D))].slice(-5) } : x),
+          cycles: cycles.map(x => x.id === c.id ? { ...x, last: Date.now(), gaps: this.gapsAfter(x) } : x),
           points: S.points + 10
         }, { kind: 'done', text: `Done: ${c.name} (+10) — cleared from the risk radar` });
         else if (ds.kind === 'pull') {
@@ -2583,7 +2606,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
   initTimers() {
     this._tick = setInterval(() => {
       this.fireDue(); if ((this.state.timers || []).length) this.forceUpdate();
-      if (Date.now() - (this._gnAt || 0) > 60000) { this._gnAt = Date.now(); this.garbNotifyCheck(); }
+      if (Date.now() - (this._gnAt || 0) > 60000) { this._gnAt = Date.now(); this.garbNotifyCheck(); this.resetNotifyCheck(); }
     }, 1000);
     this._tpoll = setInterval(() => this.pullTimers(), 15000);
     this._onVis = () => { if (!document.hidden) { this.pullTimers(); if (typeof this.syncCloud === 'function' && this.uidCloud) this.syncCloud('focus'); } };
@@ -2668,6 +2691,23 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     if (!msg) return;
     if (this.notify(msg.title, msg.body, 'sk-garb-' + key)) { try { localStorage.setItem('sukkiri_garb_notified', key); } catch (e) {} }
   }
+  /* Room reset reminder: one friendly line on a picked day whose zone isn't done yet. Once per
+     day per device, from the chosen hour. A missed day is never mentioned. */
+  resetNotifyText(S) {
+    const r = S.reset; if (!this.resetOn(S)) return null;
+    const open = r.zones.filter(z => !z.done), z = open.find(x => x.id === r.pick) || open[0];
+    return z ? { title: `Today, just: ${z.name}`, body: `${this.RESET_MINS} minutes, then you're done.` } : null;
+  }
+  resetNotifyCheck() {
+    const S = this.state, now = new Date(); if (!S.resetNotify || !this.resetOn(S)) return;
+    if (!S.reset.days.includes(now.getDay()) || now.getHours() < (S.resetNotifyAt || 9)) return;
+    if (S.reset.zones.some(z => z.done >= new Date().setHours(0, 0, 0, 0))) return;
+    const key = this.dkey(now.getTime());
+    let sent = ''; try { sent = localStorage.getItem('sukkiri_reset_notified') || ''; } catch (e) {}
+    if (sent === key) return;
+    const msg = this.resetNotifyText(S);
+    if (msg && this.notify(msg.title, msg.body, 'sk-reset-' + key)) { try { localStorage.setItem('sukkiri_reset_notified', key); } catch (e) {} }
+  }
   // Check-in day and strict mode are user settings now (Phase 4b). The DC props stay as defaults.
   ciDay() { return this.state.checkInDay || this.props.checkInDay || 'Saturday'; }
   isStrict() { return this.state.strictMode != null ? !!this.state.strictMode : !!this.props.strictMode; }
@@ -2698,6 +2738,26 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
      state.reset = { id, days: [0-6], zones: [{ id, name, done: ts|0, at }], pick, extra: 'YYYY-MM-DD',
      started, finished, stopped, closed, rev }. `rev` = last change to days/zones/status,
      zone.at = last change to that zone's done; mergeReset uses both. */
+  /* Gentle restart: when a reset ends, routines that came due meanwhile are spread over the
+     user's cleaning days in the next 3 weeks (one-off nextAt, like Skip), so nothing starts out
+     late. `last` is untouched. c.gentle = the `last` it was set against: it retires on completion. */
+  gentle(c) { return !!c && c.gentle != null && c.gentle === c.last && this.moved(c); }
+  gentleRestart(cycles, days) {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const at = i => { const x = new Date(t0); x.setDate(x.getDate() + i); return x; };
+    const slots = []; for (let i = 1; i <= 21; i++) if ((days || []).includes(at(i).getDay())) slots.push(at(i).getTime());
+    const due = (cycles || []).filter(c => (c.last || 0) < t0.getTime() && this.dueAt(c).getTime() <= t0.getTime());
+    const rest = due.filter(c => c.days !== 1).sort((a, b) => (this.prioOf(a) === 'high' ? 0 : 1) - (this.prioOf(b) === 'high' ? 0 : 1) || a.days - b.days);
+    const per = Math.max(2, Math.ceil(rest.length / Math.max(1, slots.length))), to = {};
+    due.forEach(c => { if (c.days === 1) to[c.id] = at(1).getTime(); });
+    if (slots.length) rest.forEach((c, i) => { to[c.id] = slots[rest.length <= slots.length ? i : Math.floor(i / per)]; });
+    const now = Date.now();
+    return (cycles || []).map(c => to[c.id] ? { ...c, nextAt: to[c.id], nextFrom: c.last, gentle: c.last, movedAt: now } : c);
+  }
+  /* Gap history feeds the SLIPPING flag. The long pause of a Room reset isn't a habit, so it's left out. */
+  gapsAfter(c) {
+    return this.gentle(c) ? (c.gaps || []) : [...(c.gaps || []), Math.max(1, Math.round((Date.now() - c.last) / this.D))].slice(-5);
+  }
   RESET_MINS = 15;
   RESET_ZONES = [['bed', 'Bed'], ['desk', 'Desk'], ['door', 'Floor by the door'], ['bedfloor', 'Floor by the bed'], ['wardrobe', 'Wardrobe'],
     ['laundry', 'Laundry corner'], ['shelves', 'Shelves'], ['bins', 'Bins'], ['kitchen', 'Kitchen and fridge'], ['bath', 'Bathroom']];
@@ -2751,7 +2811,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       rsHide: () => this.save({ resetHide: true, notice: 'No problem. You can start it any time from Settings.' }),
       rsCount: `${nDone} of ${zones.length} zones done`, rsName: cur ? cur.name : '', rsNextDay: nextDay,
       rsRestText: `${nDone} of ${zones.length} zones done. Next: ${cur ? cur.name : ''}, ${nextDay}.`,
-      rsFinText: `All ${zones.length} zones done in ${took} day${took === 1 ? '' : 's'}. You did that one corner at a time. Your usual routines will help keep it this way.`,
+      rsFinText: `All ${zones.length} zones done in ${took} day${took === 1 ? '' : 's'}. You did that one corner at a time. Your usual routines start again gently: a few on each of your days, and nothing is late.`,
       rsCells: zones.map(z => { const isCur = showZone && cur && z.id === cur.id, p = z.done ? ph(z) : ''; return { id: z.id, isDone: z.done ? 'true' : 'false', cur: isCur ? 'true' : 'false', text: (z.done ? '✓ ' : '') + z.name,
         hasPhoto: !!p, photo: p, aria: z.done ? `${z.name}, done` : isCur ? `${z.name}, today's zone` : `Do ${z.name} instead`,
         bg: z.done ? 'var(--btn)' : 'var(--card-bg)', color: z.done ? '#fff' : 'var(--txt)', cursor: z.done ? 'default' : 'pointer',
@@ -2767,7 +2827,11 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         const notice = `Nice work! ${cur.name} is done. +10 points`;
         this._undo = { kind: 'zone', reset: s.reset.id, zone: cur.id, name: cur.name, notice };
         const p = { reset: { ...s.reset, zones: zs, pick: '', extra: '', finished: all ? at : 0 }, points: (s.points || 0) + 10, notice };
-        if (all) p.penalized = at; // check-ins start counting again from here
+        if (all) {
+          p.penalized = at; // check-ins start counting again from here
+          this._undo.cycles = s.cycles;
+          p.cycles = this.gentleRestart(s.cycles, s.reset.days);
+        }
         const timers = (s.timers || []).filter(t => t.label !== label), stopped = timers.length !== (s.timers || []).length;
         if (stopped) { p.timers = timers; p.timerRev = at; }
         this.save(p, { kind: 'done', text: `Room reset: ${cur.name} done (+10)` });
@@ -2796,7 +2860,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         if (d.edit && this.resetOn(this.state)) {
           // Take "done" from the live reset: a zone may have been finished on another device meanwhile.
           const live = this.state.reset, keep = zs.map(z => { const o = live.zones.find(x => x.id === z.id); return o ? { ...z, done: o.done, at: o.at } : z; });
-          this.save({ reset: { ...live, days: d.days, zones: keep, rev: at, finished: keep.every(z => z.done) ? at : 0 }, rsDraft: null, notice: 'Room reset updated.' }, { kind: 'change', text: 'Changed Room reset days or zones' });
+          this.save({ reset: { ...live, days: d.days, zones: keep, rev: at, finished: keep.every(z => z.done) ? at : 0 }, ...(keep.every(z => z.done) ? { cycles: this.gentleRestart(this.state.cycles, d.days), penalized: at } : {}), rsDraft: null, notice: 'Room reset updated.' }, { kind: 'change', text: 'Changed Room reset days or zones' });
           return;
         }
         const old = Object.keys(this._zPh || {}).filter(k => k.startsWith('zone:'));
@@ -2806,9 +2870,9 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           { kind: 'change', text: `Room reset started: ${zs.length} zones` });
       },
       rsStop: () => {
-        if (!window.confirm('Stop the Room reset? Your points stay, and Today goes back to your usual list.')) return;
+        if (!window.confirm('Stop the Room reset? Your points stay, and your usual routines start again gently.')) return;
         const at = Date.now();
-        this.save({ reset: { ...this.state.reset, stopped: at, rev: at }, rsDraft: null, penalized: at, notice: 'Room reset stopped. Start again any time from Settings.' }, { kind: 'change', text: 'Room reset stopped' });
+        this.save({ reset: { ...this.state.reset, stopped: at, rev: at }, cycles: this.gentleRestart(this.state.cycles, this.state.reset.days), rsDraft: null, penalized: at, notice: 'Room reset stopped. Your routines start again gently, with nothing late.' }, { kind: 'change', text: 'Room reset stopped' });
       },
       rsSetText: on ? `Running: ${nDone} of ${zones.length} zones done. No points are lost while it runs.` : 'Clear a messy room one zone at a time, 15 minutes each, on days you pick.',
       rsSetBtn: on ? 'Change days or zones' : r ? 'Start a new reset' : 'Set up Room reset'
@@ -2896,7 +2960,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         const timers = (S.timers || []).filter(x => x.id !== id), rev = Date.now();
         const patch = { timers, timerRev: rev };
         if (t && t.cycleId && (S.cycles || []).some(c => c.id === t.cycleId)) {
-          patch.cycles = S.cycles.map(c => c.id === t.cycleId ? { ...c, last: Date.now(), gaps: [...(c.gaps || []), Math.max(1, Math.round((Date.now() - c.last) / this.D))].slice(-5) } : c);
+          patch.cycles = S.cycles.map(c => c.id === t.cycleId ? { ...c, last: Date.now(), gaps: this.gapsAfter(c) } : c);
           patch.points = S.points + 10;
         }
         this.save(patch, { kind: 'done', text: t ? `${t.label} finished${patch.cycles ? ' (+10, cycle regenerated)' : ''}` : 'Timer finished' });
@@ -3430,7 +3494,10 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         if (u && u.kind === 'zone') {
           const r = cur.reset; if (!r || r.id !== u.reset) return;
           const at = Date.now(), zones = r.zones.map(z => z.id === u.zone ? { ...z, done: 0, at } : z);
-          this.save({ reset: { ...r, zones, finished: 0, pick: u.zone, extra: this.dkey(at) }, points: Math.max(0, (cur.points || 0) - 10), notice: `"${u.name}" is back to not done.` }, { kind: 'change', text: `Undid Room reset zone: ${u.name}` });
+          // Finishing moved the due routines: put back the ones not done since.
+          const was = new Map((u.cycles || []).map(c => [c.id, c]));
+          const cycles = u.cycles ? cur.cycles.map(c => { const o = was.get(c.id); return o && o.last === c.last ? { ...c, nextAt: o.nextAt, nextFrom: o.nextFrom, gentle: o.gentle, movedAt: at } : c; }) : cur.cycles;
+          this.save({ cycles, reset: { ...r, zones, finished: 0, pick: u.zone, extra: this.dkey(at) }, points: Math.max(0, (cur.points || 0) - 10), notice: `"${u.name}" is back to not done.` }, { kind: 'change', text: `Undid Room reset zone: ${u.name}` });
           return;
         }
         if (u && u.kind === 'done') {
@@ -3853,17 +3920,30 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
     ];
     const gnOn = !!S.garbNotify, gnp = pick(gnOn), gAt = S.garbNotifyAt || 20;
     const perm = () => (window.Notification ? Notification.permission : 'unsupported');
+    const allowed = async () => {
+        if (perm() === 'unsupported') { this.setState({ gnMsg: "This browser can't show notifications. On iPad and iPhone, add Sukkiri to the Home Screen first." }); return false; }
+        let p = perm();
+        if (p === 'default') { try { p = await Notification.requestPermission(); } catch (er) { p = perm(); } }
+        if (p !== 'granted') { this.setState({ gnMsg: 'Notifications are blocked for Sukkiri. Allow them in your browser or phone settings, then try again.' }); return false; }
+        return true;
+    };
+    const rnOn = !!S.resetNotify, rnp = pick(rnOn), rAt = S.resetNotifyAt || 9, hr = h => (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm');
     return { themeOpts, setTheme,
+      rnOn: rnOn ? 'true' : 'false', rnLabel: rnOn ? 'On' : 'Off', rnBorder: rnp.border, rnBg: rnp.bg, rnColor: rnp.color, rnShowTimes: rnOn,
+      rnTimes: [9, 13, 18, 20].map(h => ({ id: String(h), label: hr(h), on: h === rAt ? 'true' : 'false', ...pick(h === rAt) })),
+      setResetNotifyAt: e => this.save({ resetNotifyAt: parseInt(e.currentTarget.dataset.id, 10) || 9 }),
+      toggleResetNotify: async () => {
+        if (S.resetNotify) { this.save({ resetNotify: false, gnMsg: '' }, { kind: 'change', text: 'Room reset reminder off' }); return; }
+        if (!await allowed()) return;
+        this.save({ resetNotify: true, gnMsg: `Done. On your Room reset days you'll get one line at ${hr(rAt)}.` }, { kind: 'change', text: 'Room reset reminder on' });
+      },
       gnOn: gnOn ? 'true' : 'false', gnLabel: gnOn ? 'On' : 'Off', gnBorder: gnp.border, gnBg: gnp.bg, gnColor: gnp.color,
       gnShowTimes: gnOn, hasGnMsg: !!S.gnMsg, gnMsg: S.gnMsg || '',
       gnTimes: [18, 20, 21].map(h => ({ id: String(h), label: (h > 12 ? h - 12 : h) + ' pm', on: h === gAt ? 'true' : 'false', ...pick(h === gAt) })),
       setGarbNotifyAt: e => this.save({ garbNotifyAt: parseInt(e.currentTarget.dataset.id, 10) || 20 }),
       toggleGarbNotify: async () => {
         if (S.garbNotify) { this.save({ garbNotify: false, gnMsg: '' }, { kind: 'change', text: 'Garbage reminder notifications off' }); return; }
-        if (perm() === 'unsupported') { this.setState({ gnMsg: "This browser can't show notifications. On iPad and iPhone, add Sukkiri to the Home Screen first." }); return; }
-        let p = perm();
-        if (p === 'default') { try { p = await Notification.requestPermission(); } catch (er) { p = perm(); } }
-        if (p !== 'granted') { this.setState({ gnMsg: 'Notifications are blocked for Sukkiri. Allow them in your browser or phone settings, then try again.' }); return; }
+        if (!await allowed()) return;
         this.save({ garbNotify: true, gnMsg: `Done. You'll get a reminder at ${(gAt > 12 ? gAt - 12 : gAt)} pm the evening before each collection day.` }, { kind: 'change', text: 'Garbage reminder notifications on' });
       },
       testGarbNotify: () => {
@@ -4319,7 +4399,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
         const notice = strict ? `Done: ${cyc.name}. Next cycle scheduled.` : `Nice work! +10 points — ${cyc.name} done.`;
         this._undo = { kind: 'done', notice, cycle: cyc, points: 10 };
         this.save({
-          cycles: S.cycles.map(c => c.id === id ? { ...c, last: Date.now(), gaps: [...(c.gaps || []), Math.max(1, Math.round((Date.now() - c.last) / this.D))].slice(-5) } : c),
+          cycles: S.cycles.map(c => c.id === id ? { ...c, last: Date.now(), gaps: this.gapsAfter(c) } : c),
           points: S.points + 10,
           notice
         }, { kind: 'done', text: `Done: ${cyc.name} (+10) — next in ${cyc.days} days` });

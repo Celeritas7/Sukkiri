@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url)),stage=path.join(root,'access/.n5c-stage');
 const pins={
- 'Sukkiri.dc.html':'028ad55aa1efd4a249acfd7e88d3eaa39ba01a94',
+ 'Sukkiri.dc.html':'e3fd6c56320d7a0ce3f0591cbd062b2ed646d8a8',
  'js/adapters/sukkiri-adapter.js':'5235ed08fc4b2c826ad766db368790dfbed50ace',
  'js/akatsuki-client.js':'cdda0bbcc93872031dc02de43069e7c0d8815b6c',
  'support.js':'cb009b69ec6b5e00f48c6287a587fe7e0c6c421b'
@@ -43,7 +43,7 @@ method('\n  load() {','\n  // ---------- Supabase cloud sync',
  '\n  load() { return window.SkN5CPreview.load(this.seed()); }\n  save(patch, entry) { return window.SkN5CPreview.save(this,patch,entry); }');
 once("  SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';","  SB_URL = 'synthetic-only';",'hosted URL removed');
 once("  SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';","  SB_KEY = 'synthetic-only';",'hosted key removed');
-once("  BUILD = 'sk-20261231-r036';","  BUILD = 'sk-n5c-synthetic';",'build identity');
+once("  BUILD = 'sk-20261231-r037';","  BUILD = 'sk-n5c-synthetic';",'build identity');
 method('\n  async initCloud() {','\n  payload(over) {',
  '\n  async initCloud() { /* synthetic account selected by the isolated preview */ }');
 method('\n  queueCloud() {','\n  /* One-time refund',
