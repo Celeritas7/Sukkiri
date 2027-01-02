@@ -747,6 +747,16 @@ html.sk-measure .sk-page { height: auto !important; }
           </div>
         </div>
 
+        <sc-if value="{{ freshShow }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="sk-fresh-h" data-fresh="1" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:var(--card-bg); border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent); border-radius:var(--r-panel); padding:10px 14px; margin-bottom:8px;">
+            <div style="flex:1; min-width:180px;">
+              <h2 id="sk-fresh-h" style="font-family:var(--h-font),var(--jp-font),serif; font-weight:700; font-size:var(--fs-stats); margin:0; color:var(--txt);">{{ freshTitle }}</h2>
+              <div style="font-size:12.5px; color:var(--txt2); font-weight:600; line-height:1.4;">{{ freshText }}</div>
+            </div>
+            <button type="button" onClick="{{ startFresh }}" style="cursor:pointer; min-height:44px; padding:0 16px; border:none; border-radius:var(--r-pill); background:var(--btn); color:#fff; font-family:var(--b-font),var(--jp-font),sans-serif; font-size:var(--fs-control); font-weight:800;">Start fresh</button>
+          </section>
+        </sc-if>
+
         <sc-if value="{{ guideShow }}" hint-placeholder-val="{{ false }}">
           <section aria-labelledby="sk-guide-h" style="background:var(--card-bg); border:1.5px solid color-mix(in srgb,var(--sk-accent) 35%,transparent); border-radius:var(--r-panel); padding:12px 14px; margin-bottom:8px;">
             <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
@@ -1852,7 +1862,7 @@ save(patch, entry, opts) {
 
   // ---------- Supabase cloud sync (sukkiri_state) ----------
   SB_URL = 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-  BUILD = 'sk-20261231-r037';
+  BUILD = 'sk-20270102-r038';
   akLog(...a) { try { if (localStorage.getItem('akatsuki_debug') === '1') console.log('[ak]', ...a); } catch (e) {} }
   SB_KEY = 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
@@ -2742,17 +2752,40 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
      user's cleaning days in the next 3 weeks (one-off nextAt, like Skip), so nothing starts out
      late. `last` is untouched. c.gentle = the `last` it was set against: it retires on completion. */
   gentle(c) { return !!c && c.gentle != null && c.gentle === c.last && this.moved(c); }
-  gentleRestart(cycles, days) {
+  gentleRestart(cycles, days, lateOnly) {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
     const at = i => { const x = new Date(t0); x.setDate(x.getDate() + i); return x; };
     const slots = []; for (let i = 1; i <= 21; i++) if ((days || []).includes(at(i).getDay())) slots.push(at(i).getTime());
-    const due = (cycles || []).filter(c => (c.last || 0) < t0.getTime() && this.dueAt(c).getTime() <= t0.getTime());
+    const due = (cycles || []).filter(c => (c.last || 0) < t0.getTime() && this.dueAt(c).getTime() <= t0.getTime() - (lateOnly ? 1 : 0));
     const rest = due.filter(c => c.days !== 1).sort((a, b) => (this.prioOf(a) === 'high' ? 0 : 1) - (this.prioOf(b) === 'high' ? 0 : 1) || a.days - b.days);
     const per = Math.max(2, Math.ceil(rest.length / Math.max(1, slots.length))), to = {};
     due.forEach(c => { if (c.days === 1) to[c.id] = at(1).getTime(); });
     if (slots.length) rest.forEach((c, i) => { to[c.id] = slots[rest.length <= slots.length ? i : Math.floor(i / per)]; });
     const now = Date.now();
     return (cycles || []).map(c => to[c.id] ? { ...c, nextAt: to[c.id], nextFrom: c.last, gentle: c.last, movedAt: now } : c);
+  }
+  /* Put moved due dates back (Undo), only for routines not done since. */
+  restoreDates(cycles, before, at) {
+    const was = new Map((before || []).map(c => [c.id, c]));
+    return cycles.map(c => { const o = was.get(c.id); return o && o.last === c.last ? { ...c, nextAt: o.nextAt, nextFrom: o.nextFrom, gentle: o.gentle, movedAt: at } : c; });
+  }
+  /* Start fresh: the same gentle spread on demand, for a pile of late routines. Uses the Room
+     reset days if there are any, otherwise the weekend. */
+  freshVals(S, tasks) {
+    const late = tasks.filter(t => t._days < 0 && !t._doneToday).length;
+    const days = S.reset && S.reset.days && S.reset.days.length ? S.reset.days : [6, 0];
+    const names = [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d)).map(d => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d]);
+    const plural = names.map(n => n + 's'), when = names.length === 7 ? 'the coming days' : 'the next few ' + (names.length > 1 ? plural.slice(0, -1).join(', ') + ' and ' + plural[names.length - 1] : plural[0]);
+    return {
+      freshShow: late >= 3, freshTitle: `${late} tasks have piled up`,
+      freshText: `Spread them over ${when}, a few at a time. Nothing will show as late.`,
+      startFresh: () => {
+        if (!window.confirm(`Start fresh? ${late} late tasks get new dates a few at a time. Your history stays as it is.`)) return;
+        const cur = this.state, cycles = this.gentleRestart(cur.cycles, days, true), notice = 'Fresh start. A few at a time from here.';
+        this._undo = { kind: 'fresh', cycles: cur.cycles, notice };
+        this.save({ cycles, notice }, { kind: 'change', text: `Started fresh: ${late} late tasks spread out` });
+      }
+    };
   }
   /* Gap history feeds the SLIPPING flag. The long pause of a Room reset isn't a habit, so it's left out. */
   gapsAfter(c) {
@@ -3495,9 +3528,12 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
           const r = cur.reset; if (!r || r.id !== u.reset) return;
           const at = Date.now(), zones = r.zones.map(z => z.id === u.zone ? { ...z, done: 0, at } : z);
           // Finishing moved the due routines: put back the ones not done since.
-          const was = new Map((u.cycles || []).map(c => [c.id, c]));
-          const cycles = u.cycles ? cur.cycles.map(c => { const o = was.get(c.id); return o && o.last === c.last ? { ...c, nextAt: o.nextAt, nextFrom: o.nextFrom, gentle: o.gentle, movedAt: at } : c; }) : cur.cycles;
+          const cycles = u.cycles ? this.restoreDates(cur.cycles, u.cycles, at) : cur.cycles;
           this.save({ cycles, reset: { ...r, zones, finished: 0, pick: u.zone, extra: this.dkey(at) }, points: Math.max(0, (cur.points || 0) - 10), notice: `"${u.name}" is back to not done.` }, { kind: 'change', text: `Undid Room reset zone: ${u.name}` });
+          return;
+        }
+        if (u && u.kind === 'fresh') {
+          this.save({ cycles: this.restoreDates(cur.cycles, u.cycles, Date.now()), notice: 'Your earlier dates are back.' }, { kind: 'change', text: 'Undid start fresh' });
           return;
         }
         if (u && u.kind === 'done') {
@@ -4356,7 +4392,7 @@ good: 'M1.6 5.8h20.8v3H1.6z M5.6 8.8h4.8v7.8H5.6z M13.6 8.8h4.8v7.8h-4.8z',
       isSupplies: S.screen === 'supplies', isPrint: S.screen === 'print',
       isGarbage: S.screen === 'garbage', isMore: S.screen === 'more',
       ...this.uiVals(S, { tasks, overdue, checkinDue, isCheckDay, dayName, nextCheck }),
-      ...this.guideVals(S), ...this.resetVals(S),
+      ...this.guideVals(S), ...this.resetVals(S), ...this.freshVals(S, tasks),
       ...this.suppliesVals(S, now), ...this.logVals(S), ...this.printVals(S), ...this.garbageVals(S),
       ...this.timerVals(S), ...risk, ...this.gridVals(S),
       ...this.calVals(S), ...this.settingsVals(S),

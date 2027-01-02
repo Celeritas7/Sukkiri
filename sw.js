@@ -12,7 +12,7 @@
  * - Live data (Supabase, Open-Meteo) and anything that is not a GET: never touched,
  *   straight to the network. The app already falls back to localStorage for those.
  */
-const VERSION = 'sk-20261231-r037';
+const VERSION = 'sk-20270102-r038';
 const CACHE = 'sukkiri-' + VERSION;
 
 const SHELL = [
