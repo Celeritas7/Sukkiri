@@ -48,6 +48,10 @@ points. After photos stay on the device you took them with; the days, zones and 
 When you finish (or stop), your routines start again gently: a few on each of your days, nothing late. For a nudge on
 your days, turn on **Settings → Reminders → Room reset reminder**.
 
+## Lots of late tasks? Start fresh
+With three or more late tasks, Today offers **Start fresh**. It gives them new dates a few at a time, so nothing shows
+as late. Your "last done" history stays.
+
 ## 4. Weekly rhythm
 
 - **Every day:** open Today and tap ✓ on what you did (+10 each; Undo if you tapped by mistake).
