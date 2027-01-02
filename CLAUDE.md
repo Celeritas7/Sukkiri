@@ -77,6 +77,7 @@ Legacy `sukkiri_cost_requests` localStorage push + clipboard JSON removed 2026-0
 
 ## Offline / install (R023)
 - Hosted on GitHub Pages: `https://celeritas7.github.io/Sukkiri/` (repo Settings → Pages → main / root). Install from there: Android Chrome "Install app", iPad Safari Share → "Add to Home Screen".
+- **`.nojekyll` must stay at the repo root**: Pages otherwise drops `_ds/` and the live app loses all design tokens (broke Dec 2026; local servers don't show it, so after a deploy check a `_ds/…/tokens/*.css` URL returns 200).
 - `manifest.webmanifest` (start `./Sukkiri.dc.html`, standalone, icons 192/512/180) + `sw.js`, registered from the real `<head>` of `Sukkiri.dc.html` (plus `navigator.storage.persist()`).
 - `sw.js` **`VERSION` must be bumped with every `BUILD`** (AKATSUKI rule). Same-origin files: network-first, cache fallback. unpkg/jsdelivr/Google Fonts/Akatsuki broadcast: stale-while-revalidate, precached in CORS mode so support.js's SRI checks pass offline. Supabase + Open-Meteo: never intercepted. Add any new local script/stylesheet to `SHELL` (with its exact `?v=` query).
 - Each installed copy has its own localStorage (iPad home-screen app ≠ Safari tab); sign in to sync between devices.
